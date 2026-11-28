@@ -29,7 +29,7 @@
         const link = document.createElement('link');
         link.type = 'image/png';
         link.rel = 'shortcut icon';
-        link.href = 'icons/owner-icon-512.png' + Date.now();
+        link.href = 'icons/owner-icon-512.png?v=' + Date.now();
         document.head.appendChild(link);
       } catch (e) { }
     })();
