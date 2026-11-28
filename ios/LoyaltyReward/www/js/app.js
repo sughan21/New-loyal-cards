@@ -67,8 +67,12 @@ class LoyaltyApp {
     this.customerResetOtp = '';
     this.customerResetPhone = '';
     this.repeatApprovalPollTimer = null;
-    this.appVersion = "1.0.3";
-    this.versionCode = 40;
+    this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
+      ? window.AndroidBridge.getAppVersionName()
+      : "1.0.3";
+    this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
+      ? Number(window.AndroidBridge.getAppVersionCode())
+      : 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -465,18 +469,26 @@ class LoyaltyApp {
     const targetVer = (isUpdateAlert && latestEvent.targetVersion)
       ? latestEvent.targetVersion
       : (remoteMe.updateAlert ? remoteMe.updateAlert.targetVersion : null);
-    const isOutdated = targetVer ? this.isUpdateAvailable(targetVer, this.appVersion) : false;
+    const targetCode = (isUpdateAlert && latestEvent.versionCode) ? Number(latestEvent.versionCode) : undefined;
+    const isOutdated = targetVer ? this.isUpdateAvailable(targetVer, this.appVersion, targetCode, this.versionCode) : false;
 
     if (isOutdated && (isUpdateAlert || remoteMe.updateAlert)) {
       const alertMsg = (isUpdateAlert && latestEvent.note)
         ? latestEvent.note
         : `A new Loyalty Pass update (v${targetVer}) has been pushed by the Store Owner! Tap to install.`;
-      
-      this.showOwnerUpdateAlertModal(alertMsg, targetVer);
+
+      const isSnoozed = sessionStorage.getItem('customer_update_snooze_session') === 'true';
+      if (!isSnoozed) {
+        this.showOwnerUpdateAlertModal(alertMsg, targetVer);
+      }
       this.renderUpdateTopBanner(true, targetVer);
 
       if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
-        window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
+        const lastNotifiedVer = localStorage.getItem('last_native_update_alert_ver');
+        if (lastNotifiedVer !== String(targetVer)) {
+          window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
+          localStorage.setItem('last_native_update_alert_ver', String(targetVer));
+        }
       }
       this.checkForAppUpdates(false);
     } else {
@@ -3410,8 +3422,9 @@ class LoyaltyApp {
     const history = Array.isArray(this.currentUser.history) ? this.currentUser.history : [];
     const latestEvent = history.length > 0 ? history[0] : null;
     const hasPendingAlert = latestEvent && latestEvent.type === 'update_alert';
-    const targetVer = (hasPendingAlert && latestEvent.targetVersion) || (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version)) || "1.6.9";
-    const isOutdated = this.isUpdateAvailable(targetVer, this.appVersion);
+    const targetVer = (hasPendingAlert && latestEvent.targetVersion) || (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version)) || this.appVersion;
+    const targetCode = (hasPendingAlert && latestEvent.versionCode) ? Number(latestEvent.versionCode) : undefined;
+    const isOutdated = this.isUpdateAvailable(targetVer, this.appVersion, targetCode, this.versionCode);
     this.renderUpdateTopBanner(isOutdated && hasPendingAlert, targetVer);
 
     const headerSub = document.getElementById('appHeaderSubtitle');

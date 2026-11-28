@@ -286,8 +286,13 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                                 val note = latest.optString("note")
                                 val dateStr = latest.optString("date")
                                 if (type == "update_alert") {
-                                    val lastAlertNotified = prefs.getString("last_notified_alert_date", "")
-                                    if (lastAlertNotified != dateStr) {
+                                    val targetVer = latest.optString("targetVersion", "").trim().removePrefix("v")
+                                    val targetCode = latest.optInt("versionCode", 0)
+                                    val isActuallyNewer = (targetCode > 0 && targetCode > BuildConfig.VERSION_CODE) ||
+                                        (targetCode == 0 && targetVer.isNotEmpty() && isSemverNewer(targetVer, BuildConfig.VERSION_NAME.removePrefix("v")))
+                                    val alertKey = "${targetVer}_${targetCode}_${dateStr}"
+                                    val lastAlertKey = prefs.getString("last_notified_alert_key", "")
+                                    if (isActuallyNewer && lastAlertKey != alertKey) {
                                         showSystemNotification(
                                             context,
                                             "⚡ App Update Notice from Store Owner",
@@ -295,7 +300,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                                             NOTIFICATION_ID_ALERT,
                                             CHANNEL_ID
                                         )
-                                        prefs.edit().putString("last_notified_alert_date", dateStr).apply()
+                                        prefs.edit().putString("last_notified_alert_key", alertKey).apply()
                                     }
                                 }
                             }
