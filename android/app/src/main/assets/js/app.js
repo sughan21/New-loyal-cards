@@ -2896,18 +2896,37 @@ class LoyaltyApp {
     let isBroadcastedByOwner = false;
 
     // 1. Primary priority: Check Owner Broadcast from Supabase Realtime Cloud (__APP_CONFIG_VERSION__)
+    let cloudConfig = null;
     if (window.loyaltyDb && window.loyaltyDb.isReady) {
       try {
-        const cloudConfig = await window.loyaltyDb.fetchAppVersion();
-        if (cloudConfig) {
-          const targetCustomerVer = cloudConfig.broadcastVersion || cloudConfig.customerVersion || cloudConfig.version;
-          const targetCustomerCode = cloudConfig.broadcastVersionCode || cloudConfig.customerVersionCode || cloudConfig.versionCode;
-          if (cloudConfig.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, targetCustomerCode, this.versionCode)) {
-            updateData = cloudConfig;
-            isBroadcastedByOwner = true;
+        cloudConfig = await window.loyaltyDb.fetchAppVersion();
+      } catch (e) {}
+    }
+    // Direct REST fallback if supabase-js client is still initializing
+    if (!cloudConfig) {
+      try {
+        const resp = await fetch(`https://rhqpiskqgfmotazjzbnm.supabase.co/rest/v1/customers?phone=eq.__APP_CONFIG_VERSION__&select=name,stamps,history&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'apikey': 'sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY',
+            'Authorization': 'Bearer sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY'
+          }
+        });
+        if (resp.ok) {
+          const rows = await resp.json();
+          if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].history) && rows[0].history.length > 0) {
+            cloudConfig = rows[0].history[0];
           }
         }
       } catch (e) {}
+    }
+    if (cloudConfig) {
+      const targetCustomerVer = cloudConfig.broadcastVersion || cloudConfig.customerVersion || cloudConfig.version;
+      const targetCustomerCode = cloudConfig.broadcastVersionCode || cloudConfig.customerVersionCode || cloudConfig.versionCode;
+      if (cloudConfig.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, targetCustomerCode, this.versionCode)) {
+        updateData = cloudConfig;
+        isBroadcastedByOwner = true;
+      }
     }
 
     // 2. Secondary check: Direct updateAlert sent to this customer's card by Store Owner
