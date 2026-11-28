@@ -734,6 +734,26 @@ class LoyaltySupabaseRepository {
     }
   }
 
+  async fetchCravingAlert() {
+    if (!this.isReady) return null;
+    try {
+      const { data, error } = await this.client
+        .from('customers')
+        .select('name,history,last_updated')
+        .eq('phone', '__APP_CONFIG_CRAVING__')
+        .maybeSingle();
+      if (error || !data) return null;
+      const item = (Array.isArray(data.history) && data.history.length > 0) ? data.history[0] : {};
+      return {
+        title: item.title || "💛 A Sweet Note from Sugar Cubes Hopes",
+        message: item.message || data.name || "",
+        sentAt: Number(item.sentAt || data.last_updated || 0)
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   unsubscribe(channelName) {
     if (this.activeChannels.has(channelName)) {
       const ch = this.activeChannels.get(channelName);
