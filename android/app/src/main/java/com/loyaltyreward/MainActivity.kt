@@ -591,6 +591,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getAppVersionName(): String {
+            return BuildConfig.VERSION_NAME
+        }
+
+        @JavascriptInterface
+        fun getAppVersionCode(): Int {
+            return BuildConfig.VERSION_CODE
+        }
+
+        @JavascriptInterface
         fun savePersistentSession(phone: String, userJson: String) {
             try {
                 val prefs = context.getSharedPreferences("loyalty_app_prefs", android.content.Context.MODE_PRIVATE)

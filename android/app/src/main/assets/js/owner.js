@@ -61,8 +61,12 @@ class StoreOwnerApp {
     this.syncTimer = null;
     this.knownPendingRequestIds = new Set();
     this.expandedCustomerPhones = new Set();
-    this.appVersion = "1.0.3";
-    this.versionCode = 40;
+    this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
+      ? window.AndroidBridge.getAppVersionName()
+      : "1.0.3";
+    this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
+      ? Number(window.AndroidBridge.getAppVersionCode())
+      : 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -1194,8 +1198,8 @@ class StoreOwnerApp {
     const remoteOwnerCode = updateData.ownerVersionCode;
 
     const hasNewVersion = remoteOwnerVer 
-      ? this.isNewerVersion(remoteOwnerVer, this.appVersion)
-      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion));
+      ? this.isNewerVersion(remoteOwnerVer, this.appVersion, remoteOwnerCode, this.versionCode)
+      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion, updateData.versionCode, this.versionCode));
 
     const ownerBadgeIds = ['ownerSettingsUpdateBadge', 'ownerDashboardSettingsBadge'];
     const updateIconPulse = document.getElementById('ownerUpdateIconPulse');
