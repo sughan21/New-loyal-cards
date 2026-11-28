@@ -839,13 +839,13 @@
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
           <input type="text" id="cravingAlertTitleInput" class="custom-input" placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
-            style="font-size: 0.82rem; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px;">
-          <textarea id="cravingAlertMessageInput" rows="2" class="custom-input" placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
-            style="font-size: 0.8rem; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
-          <button id="pushCravingAlertBtn" type="button" class="primary-btn" style="padding: 9px 14px; margin: 0; font-size: 0.82rem;">
+            style="font-size: 0.85rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
+          <textarea id="cravingAlertMessageInput" rows="3" class="custom-input" placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
+            style="font-size: 0.82rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; resize: vertical; font-family: inherit; line-height: 1.45;"></textarea>
+          <button id="pushCravingAlertBtn" type="button" class="primary-btn" style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
             💛 Send Sweet Alert to All Customers
           </button>
-          <div id="cravingPushStatus" style="font-size: 0.72rem; color: #34d399; display: none;"></div>
+          <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;"></div>
         </div>
       </div>
 
@@ -857,21 +857,21 @@
         </p>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="broadcastVersionInput" class="custom-input" placeholder="e.g. 1.0.2"
-              style="flex: 1; font-size: 0.85rem; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px;">
-            <button id="broadcastVersionBtn" class="primary-btn" style="white-space: nowrap; padding: 8px 14px; margin: 0; font-size: 0.8rem;">
+            <input type="text" id="broadcastVersionInput" class="custom-input" placeholder="e.g. 1.0.3"
+              style="flex: 1; font-size: 0.85rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
+            <button id="broadcastVersionBtn" class="primary-btn" style="white-space: nowrap; padding: 9px 14px; margin: 0; font-size: 0.8rem;">
               📢 Broadcast to Customers
             </button>
           </div>
-          <input type="text" id="broadcastNotesInput" class="custom-input" placeholder="What's new in this release for customers (e.g. 1-Tap updates, Faster sync, New gift rewards)"
-            style="font-size: 0.78rem; padding: 7px 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 8px;">
+          <input type="text" id="broadcastNotesInput" class="custom-input" placeholder="What's new in this release for customers (e.g. Emotional reminders, faster sync)"
+            style="font-size: 0.8rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px;">
 
           <!-- Customer Release Status Banner -->
-          <div id="broadcastStatusInfo" style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); margin-top: 4px;">
+          <div id="broadcastStatusInfo" style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 9px 12px; border-radius: 10px; background: #faf6ef; border: 1px solid #e6dccb; margin-top: 4px;">
             <span style="color: var(--text-secondary); display: flex; align-items: center; gap: 5px;">
               <span>📡 Customer Broadcast:</span>
             </span>
-            <span id="currentBroadcastVerDisplay" style="color: #34d399; font-weight: 700;">Active: v1.6.25 ✅</span>
+            <span id="currentBroadcastVerDisplay" style="color: #059669; font-weight: 700;">Active: v1.0.2 ✅</span>
           </div>
         </div>
       </div>

@@ -550,7 +550,65 @@ class LoyaltyApp {
           }
         }
       );
+
+      // Realtime listener for Owner Emotional Dessert Craving Specials
+      window.loyaltyDb.subscribeToCustomerUpdates(
+        '__APP_CONFIG_CRAVING__',
+        (configRow) => {
+          if (configRow) {
+            const item = (Array.isArray(configRow.history) && configRow.history.length > 0) ? configRow.history[0] : {};
+            this.handleOwnerCravingAlert({
+              title: item.title || "💛 A Sweet Note from Sugar Cubes Hopes",
+              message: item.message || configRow.name || "",
+              sentAt: Number(item.sentAt || configRow.lastUpdated || 0)
+            });
+          }
+        }
+      );
+
+      // Also check latest craving special on initial connect/resume
+      if (typeof window.loyaltyDb.fetchCravingAlert === 'function') {
+        window.loyaltyDb.fetchCravingAlert().then(craving => {
+          if (craving) this.handleOwnerCravingAlert(craving);
+        }).catch(() => {});
+      }
     }
+  }
+
+  handleOwnerCravingAlert(craving) {
+    try {
+      if (!craving || !craving.message || !craving.sentAt) return;
+      const enabled = (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function')
+        ? window.AndroidBridge.isDailyCravingsEnabled()
+        : (localStorage.getItem('loyalty_daily_cravings_enabled') !== 'false');
+      if (!enabled) return;
+
+      const eighteenHoursMs = 18 * 60 * 60 * 1000;
+      if (Date.now() - Number(craving.sentAt) > eighteenHoursMs) return;
+
+      const lastSeen = Number(localStorage.getItem('last_seen_owner_craving_ts') || 0);
+      if (Number(craving.sentAt) <= lastSeen) return;
+      localStorage.setItem('last_seen_owner_craving_ts', String(craving.sentAt));
+
+      const rawName = (this.currentUser && this.currentUser.name && this.currentUser.name !== 'Valued Customer')
+        ? this.currentUser.name.trim().split(' ')[0]
+        : 'friend';
+      const stamps = this.currentUser ? Number(this.currentUser.stamps || 0) : 0;
+      let progress = 'Start collecting your 11-tick VIP rewards today!';
+      if (stamps >= 11) progress = '🎁 Your FREE GIFT Voucher is unlocked & waiting for you!';
+      else if (stamps === 10) progress = '🎁 Just 1 MORE TICK to unlock your FREE GIFT!';
+      else if (stamps === 7) progress = '⚡ You are JUST 1 TICK away from 50% OFF!';
+      else if (stamps === 4) progress = '🔥 You are JUST 1 TICK away from 20% OFF!';
+      else if (stamps > 0) progress = `Collect Tick #${stamps + 1} of 11 on your visit!`;
+
+      const title = String(craving.title).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
+      const body = String(craving.message).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
+        window.AndroidBridge.postNativeNotification(title, body);
+      }
+      this.showToast(`${title} — ${body}`, 'gold');
+    } catch (_) {}
   }
 
   // --- Bind Event Handlers ---
