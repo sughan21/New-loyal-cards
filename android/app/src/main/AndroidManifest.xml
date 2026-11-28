@@ -59,6 +59,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="com.loyaltyreward.CHECK_UPDATE" />
+                <action android:name="com.loyaltyreward.CRAVING_SLOT" />
             </intent-filter>
         </receiver>
     </application>

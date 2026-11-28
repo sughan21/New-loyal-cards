@@ -21,6 +21,7 @@ if ($LASTEXITCODE -eq 0) {
     Copy-Item "app\build\outputs\apk\owner\release\app-owner-release.apk" -Destination "$PSScriptRoot\apks\StoreTerminal-Owner.apk" -Force
     Copy-Item "app\build\outputs\apk\owner\release\app-owner-release.apk" -Destination "$PSScriptRoot\download\apks\StoreTerminal-Owner.apk" -Force
     Write-Host "APKs copied successfully!" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "Build Failed with code $LASTEXITCODE" -ForegroundColor Red
 }

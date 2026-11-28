@@ -809,6 +809,46 @@
         </button>
       </div>
 
+      <!-- Emotional Dessert Craving / Special Alert Broadcaster -->
+      <div class="settings-section">
+        <div class="settings-section-title">🍰 Push Emotional Dessert Special to Customers</div>
+        <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
+          Send a warm, heartfelt dessert message or fresh special straight to your customers' phones! Use placeholders <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
+            data-title="🍫 Warm Comfort Ready for You, {name}!"
+            data-msg="Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}">
+            🍫 Tough Day Comfort
+          </button>
+          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
+            data-title="🌧️ Cozy Sweet Mood, {name}!"
+            data-msg="This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}">
+            🌧️ Cozy Weather
+          </button>
+          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
+            data-title="✨ Fresh Batch Just Out, {name}!"
+            data-msg="We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}">
+            ✨ Fresh Batch
+          </button>
+          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
+            data-title="💛 We Miss Your Smile, {name}!"
+            data-msg="It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}">
+            💛 Miss You
+          </button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="cravingAlertTitleInput" class="custom-input" placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
+            style="font-size: 0.82rem; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px;">
+          <textarea id="cravingAlertMessageInput" rows="2" class="custom-input" placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
+            style="font-size: 0.8rem; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
+          <button id="pushCravingAlertBtn" type="button" class="primary-btn" style="padding: 9px 14px; margin: 0; font-size: 0.82rem;">
+            💛 Send Sweet Alert to All Customers
+          </button>
+          <div id="cravingPushStatus" style="font-size: 0.72rem; color: #34d399; display: none;"></div>
+        </div>
+      </div>
+
       <!-- Version Broadcast Controller for Owner -->
       <div class="settings-section">
         <div class="settings-section-title">Customer App Version Release (Broadcast to Customers)</div>

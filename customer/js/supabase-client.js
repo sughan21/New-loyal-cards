@@ -706,6 +706,34 @@ class LoyaltySupabaseRepository {
     }
   }
 
+  // --- Store Owner Emotional Craving / Special Alert Broadcast ---
+  async publishCravingAlert(cravingData) {
+    if (!this.isReady || !cravingData) return false;
+    try {
+      const now = Date.now();
+      const row = {
+        phone: '__APP_CONFIG_CRAVING__',
+        name: cravingData.message || '',
+        password: '',
+        stamps: 0,
+        gifts_earned: 0,
+        member_id: 'APP-CRAVING',
+        history: [{ ...cravingData, sentAt: now }],
+        last_stamp_date: null,
+        last_updated: now
+      };
+      const { error } = await this.client.from('customers').upsert(row, { onConflict: 'phone' });
+      if (error) {
+        console.warn("Supabase publishCravingAlert error:", error);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.warn("Supabase publishCravingAlert exception:", e);
+      return false;
+    }
+  }
+
   unsubscribe(channelName) {
     if (this.activeChannels.has(channelName)) {
       const ch = this.activeChannels.get(channelName);

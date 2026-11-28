@@ -61,8 +61,8 @@ class StoreOwnerApp {
     this.syncTimer = null;
     this.knownPendingRequestIds = new Set();
     this.expandedCustomerPhones = new Set();
-    this.appVersion = "1.0.2";
-    this.versionCode = 39;
+    this.appVersion = "1.0.3";
+    this.versionCode = 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -854,6 +854,20 @@ class StoreOwnerApp {
       broadcastVersionBtn.addEventListener('click', () => this.handleBroadcastVersion());
     }
 
+    const pushCravingAlertBtn = document.getElementById('pushCravingAlertBtn');
+    if (pushCravingAlertBtn) {
+      pushCravingAlertBtn.addEventListener('click', () => this.handlePushCravingAlert());
+    }
+
+    document.querySelectorAll('.craving-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = document.getElementById('cravingAlertTitleInput');
+        const m = document.getElementById('cravingAlertMessageInput');
+        if (t && btn.dataset.title) t.value = btn.dataset.title;
+        if (m && btn.dataset.msg) m.value = btn.dataset.msg;
+      });
+    });
+
     const ownerSoundToggle = document.getElementById('ownerSoundToggle');
     if (ownerSoundToggle) {
       const soundPref = localStorage.getItem('owner_sound_enabled');
@@ -1452,6 +1466,40 @@ class StoreOwnerApp {
       setTimeout(() => window.location.reload(true), 600);
     } catch (e) {
       window.location.reload(true);
+    }
+  }
+
+  async handlePushCravingAlert() {
+    const titleEl = document.getElementById('cravingAlertTitleInput');
+    const msgEl = document.getElementById('cravingAlertMessageInput');
+    const statusEl = document.getElementById('cravingPushStatus');
+    const title = titleEl ? titleEl.value.trim() : '';
+    const message = msgEl ? msgEl.value.trim() : '';
+
+    if (!message) {
+      this.showToast("Please enter an emotional sweet message or tap a quick preset above!", "error");
+      return;
+    }
+
+    const payload = {
+      title: title || "💛 A Sweet Note from Sugar Cubes Hopes, {name}!",
+      message,
+      sentByOwner: true
+    };
+
+    let saved = false;
+    if (window.loyaltyDb && window.loyaltyDb.isReady) {
+      saved = await window.loyaltyDb.publishCravingAlert(payload);
+    }
+
+    if (saved) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = `✅ Sent to all customer apps! ("${payload.title}")`;
+      }
+      this.showToast("💛 Sweet emotional alert pushed to all customers!", "success");
+    } else {
+      this.showToast("⚠️ Could not push to cloud. Please check internet connection.", "error");
     }
   }
 

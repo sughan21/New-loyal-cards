@@ -91,9 +91,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize notification channel and schedule background periodic update checks
+        // Initialize notification channel and schedule background periodic update & craving checks
         UpdateCheckReceiver.createNotificationChannel(this)
         UpdateCheckReceiver.schedulePeriodicCheck(this)
+        UpdateCheckReceiver.scheduleDailyCravingAlarms(this)
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -624,6 +625,34 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun postNativeNotification(title: String, message: String) {
             UpdateCheckReceiver.showSystemNotification(context, title, message)
+        }
+
+        @JavascriptInterface
+        fun setDailyCravingsEnabled(enabled: Boolean) {
+            try {
+                val prefs = context.getSharedPreferences("loyalty_app_prefs", android.content.Context.MODE_PRIVATE)
+                prefs.edit().putBoolean("daily_cravings_enabled", enabled).apply()
+                if (enabled) {
+                    UpdateCheckReceiver.scheduleDailyCravingAlarms(context)
+                }
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun isDailyCravingsEnabled(): Boolean {
+            return try {
+                val prefs = context.getSharedPreferences("loyalty_app_prefs", android.content.Context.MODE_PRIVATE)
+                prefs.getBoolean("daily_cravings_enabled", true)
+            } catch (_: Exception) { true }
+        }
+
+        @JavascriptInterface
+        fun triggerCravingPreviewNotification() {
+            Thread {
+                try {
+                    UpdateCheckReceiver.sendPreviewCravingNotification(context)
+                } catch (_: Exception) {}
+            }.start()
         }
 
         @JavascriptInterface

@@ -67,8 +67,8 @@ class LoyaltyApp {
     this.customerResetOtp = '';
     this.customerResetPhone = '';
     this.repeatApprovalPollTimer = null;
-    this.appVersion = "1.0.2";
-    this.versionCode = 39;
+    this.appVersion = "1.0.3";
+    this.versionCode = 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -766,6 +766,41 @@ class LoyaltyApp {
     const clearCacheReloadBtn = document.getElementById('clearCacheReloadBtn');
     if (clearCacheReloadBtn) {
       clearCacheReloadBtn.addEventListener('click', () => this.handleClearCache());
+    }
+
+    const settingCravingToggle = document.getElementById('settingCravingToggle');
+    if (settingCravingToggle) {
+      let enabled = true;
+      if (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function') {
+        enabled = window.AndroidBridge.isDailyCravingsEnabled();
+      } else {
+        const pref = localStorage.getItem('loyalty_daily_cravings_enabled');
+        if (pref !== null) enabled = (pref === 'true');
+      }
+      settingCravingToggle.checked = enabled;
+      settingCravingToggle.addEventListener('change', (e) => {
+        const isChecked = !!e.target.checked;
+        localStorage.setItem('loyalty_daily_cravings_enabled', isChecked);
+        if (window.AndroidBridge && typeof window.AndroidBridge.setDailyCravingsEnabled === 'function') {
+          window.AndroidBridge.setDailyCravingsEnabled(isChecked);
+        }
+        this.showToast(isChecked ? "💛 Daily sweet reminders enabled!" : "Daily reminders paused.", "success");
+      });
+    }
+
+    const settingCravingPreviewBtn = document.getElementById('settingCravingPreviewBtn');
+    if (settingCravingPreviewBtn) {
+      settingCravingPreviewBtn.addEventListener('click', () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.triggerCravingPreviewNotification === 'function') {
+          window.AndroidBridge.triggerCravingPreviewNotification();
+          this.showToast("🔔 Sent a live emotional reminder to your notification bar!", "success");
+        } else {
+          const name = (this.currentUser && this.currentUser.name) ? this.currentUser.name.split(' ')[0] : 'friend';
+          const stamps = this.currentUser ? Number(this.currentUser.stamps || 0) : 0;
+          const left = Math.max(0, 11 - stamps);
+          this.showToast(`💛 Hey ${name}! You deserve a sweet smile today — ${left > 0 ? `only ${left} ticks to Free Gift!` : 'your Free Gift is waiting!'}`, "success");
+        }
+      });
     }
 
     const settingSoundToggle = document.getElementById('settingSoundToggle');
