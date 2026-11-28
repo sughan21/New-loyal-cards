@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 import AVFoundation
 
-class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
 
     private var webView: WKWebView!
     private var progressView: UIProgressView!
@@ -24,21 +24,85 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
 
     private func setupWebView() {
         let userContentController = WKUserContentController()
+        userContentController.add(self, name: "iosAction")
 
-        // Prepare device info
-        let rawDeviceName = UIDevice.current.name.replacingOccurrences(of: "\"", with: "\\\"")
+        // Prepare device & persistent session info safely (base64-encoded for arbitrary UTF-8/emojis)
+        let rawDeviceName = UIDevice.current.name
         let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
-        let model = UIDevice.current.model.replacingOccurrences(of: "\"", with: "\\\"")
+        let model = UIDevice.current.model
         let iosVersion = "iOS " + UIDevice.current.systemVersion
+        let appVersionName = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.3"
+        let appVersionCodeStr = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "40"
+        let appVersionCode = Int(appVersionCodeStr) ?? 40
 
-        // Bridge Injection script for both IosBridge and AndroidBridge
+        let savedPhone = UserDefaults.standard.string(forKey: IosCravingNotifier.prefSavedPhone) ?? ""
+        let savedProfile = UserDefaults.standard.string(forKey: IosCravingNotifier.prefSavedProfile) ?? ""
+        let cravingsEnabled = IosCravingNotifier.isCravingsEnabled()
+
+        let deviceNameB64 = rawDeviceName.data(using: .utf8)?.base64EncodedString() ?? ""
+        let modelB64 = model.data(using: .utf8)?.base64EncodedString() ?? ""
+        let savedPhoneB64 = savedPhone.data(using: .utf8)?.base64EncodedString() ?? ""
+        let savedProfileB64 = savedProfile.data(using: .utf8)?.base64EncodedString() ?? ""
+
+        // Bridge injection providing full parity with AndroidBridge + IosBridge
         let bridgeScriptSource = """
         (function() {
+            function b64Decode(b64) {
+                if (!b64) return "";
+                try {
+                    var bin = atob(b64);
+                    var bytes = new Uint8Array(bin.length);
+                    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    return new TextDecoder().decode(bytes);
+                } catch (e) { return ""; }
+            }
+            var _phone = b64Decode("\(savedPhoneB64)");
+            var _profile = b64Decode("\(savedProfileB64)");
+            var _cravingsEnabled = \(cravingsEnabled ? "true" : "false");
+            var _deviceName = b64Decode("\(deviceNameB64)");
+            var _model = b64Decode("\(modelB64)");
+
+            function postMsg(type, payload) {
+                try {
+                    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosAction) {
+                        window.webkit.messageHandlers.iosAction.postMessage(Object.assign({ type: type }, payload || {}));
+                    }
+                } catch (e) {}
+            }
+
             var bridge = {
-                getUserDeviceName: function() { return "\(rawDeviceName)"; },
+                getUserDeviceName: function() { return _deviceName; },
                 getDeviceId: function() { return "\(deviceId)"; },
-                getDeviceName: function() { return "\(model)"; },
-                getIosVersion: function() { return "\(iosVersion)"; }
+                getDeviceName: function() { return _model; },
+                getIosVersion: function() { return "\(iosVersion)"; },
+                getAppVersionName: function() { return "\(appVersionName)"; },
+                getAppVersionCode: function() { return \(appVersionCode); },
+                savePersistentSession: function(phone, userJson) {
+                    _phone = String(phone || "");
+                    _profile = String(userJson || "");
+                    postMsg("saveSession", { phone: _phone, profile: _profile });
+                },
+                getPersistentSessionPhone: function() { return _phone; },
+                getPersistentSessionProfile: function() { return _profile; },
+                clearPersistentSession: function() {
+                    _phone = "";
+                    _profile = "";
+                    postMsg("clearSession");
+                },
+                isDailyCravingsEnabled: function() { return _cravingsEnabled; },
+                setDailyCravingsEnabled: function(enabled) {
+                    _cravingsEnabled = !!enabled;
+                    postMsg("setCravingsEnabled", { enabled: _cravingsEnabled });
+                },
+                triggerCravingPreviewNotification: function() {
+                    postMsg("previewCraving");
+                },
+                postNativeNotification: function(title, message) {
+                    postMsg("postNotification", { title: String(title || ""), message: String(message || "") });
+                },
+                openExternalUrl: function(url) {
+                    postMsg("openExternalUrl", { url: String(url || "") });
+                }
             };
             window.IosBridge = bridge;
             if (!window.AndroidBridge) {
@@ -77,6 +141,50 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+    }
+
+    // MARK: - WKScriptMessageHandler
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any],
+              let type = body["type"] as? String else { return }
+
+        switch type {
+        case "saveSession":
+            let phone = body["phone"] as? String ?? ""
+            let profile = body["profile"] as? String ?? ""
+            UserDefaults.standard.set(phone, forKey: IosCravingNotifier.prefSavedPhone)
+            UserDefaults.standard.set(profile, forKey: IosCravingNotifier.prefSavedProfile)
+            IosCravingNotifier.refreshAndScheduleAll()
+
+        case "clearSession":
+            UserDefaults.standard.removeObject(forKey: IosCravingNotifier.prefSavedPhone)
+            UserDefaults.standard.removeObject(forKey: IosCravingNotifier.prefSavedProfile)
+            IosCravingNotifier.refreshAndScheduleAll()
+
+        case "setCravingsEnabled":
+            let enabled = body["enabled"] as? Bool ?? true
+            IosCravingNotifier.setCravingsEnabled(enabled)
+
+        case "previewCraving":
+            IosCravingNotifier.sendPreviewNotification()
+
+        case "postNotification":
+            let title = body["title"] as? String ?? "Loyalty Reward"
+            let msg = body["message"] as? String ?? ""
+            if !msg.isEmpty {
+                IosCravingNotifier.postImmediateNotification(title: title, message: msg)
+            }
+
+        case "openExternalUrl":
+            if let urlStr = body["url"] as? String, let url = URL(string: urlStr) {
+                DispatchQueue.main.async {
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                }
+            }
+
+        default:
+            break
+        }
     }
 
     private func setupProgressBar() {
@@ -131,8 +239,8 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
             return
         }
 
-        // If local files not bundled, load hosted fallback URL
-        if let fallbackUrl = URL(string: "https://ended-degree-forest-vessels.trycloudflare.com") {
+        // If local files not bundled, load live GitHub Pages URL
+        if let fallbackUrl = URL(string: "https://sughan21.github.io/New-loyal-cards/index.html") {
             webView.load(URLRequest(url: fallbackUrl))
         }
     }
@@ -143,7 +251,22 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
         loadApplication(customParam: queryString)
     }
 
-    // MARK: - WKUIDelegate Camera Permissions (iOS 15+)
+    // MARK: - WKUIDelegate Camera Permissions & External target="_blank" Links
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+            let scheme = (url.scheme ?? "").lowercased()
+            if scheme == "http" || scheme == "https" || scheme == "tel" || scheme == "mailto" || scheme == "whatsapp" {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        }
+        return nil
+    }
+
     @available(iOS 15.0, *)
     func webView(
         _ webView: WKWebView,
@@ -156,6 +279,28 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     }
 
     // MARK: - WKNavigationDelegate
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        if let url = navigationAction.request.url {
+            let scheme = (url.scheme ?? "").lowercased()
+            if scheme == "tel" || scheme == "mailto" || scheme == "whatsapp" {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                decisionHandler(.cancel)
+                return
+            }
+            // Open external web links (Google Reviews, Maps, WhatsApp, etc.) in Safari/Maps outside WebView
+            if (scheme == "http" || scheme == "https"), navigationAction.navigationType == .linkActivated {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                decisionHandler(.cancel)
+                return
+            }
+        }
+        decisionHandler(.allow)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // Injected completion hook
     }
