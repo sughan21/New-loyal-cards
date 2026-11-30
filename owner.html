@@ -3,7 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Loyalty Reward — Store Owner Admin Portal</title>
   <meta name="description"
     content="Dedicated Store Owner Admin Portal for managing customer loyalty stamps, standee QR codes, and gift rewards.">
@@ -35,7 +36,7 @@
     })();
 
     // Bulletproof Owner Terminal Update Handlers (Available immediately before scripts load)
-    window.triggerOwnerAppUpdate = function() {
+    window.triggerOwnerAppUpdate = function () {
       var app = window.ownerApp || window.loyaltyOwnerApp;
       if (app && typeof app.handleApplyUpdate === 'function') {
         app.handleApplyUpdate();
@@ -53,7 +54,7 @@
         window.location.href = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk';
       }
     };
-    window.triggerOwnerRemindLater = function() {
+    window.triggerOwnerRemindLater = function () {
       var app = window.ownerApp || window.loyaltyOwnerApp;
       if (app && typeof app.remindLaterUpdate === 'function') {
         app.remindLaterUpdate();
@@ -65,7 +66,7 @@
         }
       }
     };
-    window.triggerOwnerCloseUpdateModal = function() {
+    window.triggerOwnerCloseUpdateModal = function () {
       var app = window.ownerApp || window.loyaltyOwnerApp;
       if (app && typeof app.closeOwnerUpdateModal === 'function') {
         app.closeOwnerUpdateModal();
@@ -107,6 +108,7 @@
       overflow: hidden !important;
       position: relative !important;
     }
+
     .update-version-strip.has-update .version-chip {
       display: flex !important;
       flex-direction: column !important;
@@ -122,10 +124,12 @@
       min-width: 0 !important;
       overflow: hidden !important;
     }
+
     .update-version-strip.has-update .version-chip.new-version-chip {
       background: #fefce8 !important;
       border-color: #fde68a !important;
     }
+
     .update-version-strip.has-update .version-chip-label {
       font-size: 0.58rem !important;
       font-weight: 800 !important;
@@ -139,9 +143,11 @@
       overflow: hidden !important;
       text-overflow: ellipsis !important;
     }
+
     .update-version-strip.has-update .version-chip.new-version-chip .version-chip-label {
       color: #b45309 !important;
     }
+
     .update-version-strip.has-update .version-chip-val {
       font-size: 1.15rem !important;
       font-weight: 900 !important;
@@ -154,6 +160,7 @@
       width: 100% !important;
       text-align: center !important;
     }
+
     .update-version-strip.has-update .version-num {
       font-size: 1.12rem !important;
       font-weight: 900 !important;
@@ -162,6 +169,7 @@
       text-align: center !important;
       white-space: nowrap !important;
     }
+
     .update-version-strip.has-update .version-chip-badge {
       font-size: 0.60rem !important;
       padding: 2px 6px !important;
@@ -174,6 +182,7 @@
       line-height: 1.2 !important;
       box-sizing: border-box !important;
     }
+
     .update-version-strip.has-update .version-chip-arrow {
       width: 28px !important;
       height: 28px !important;
@@ -198,10 +207,11 @@
 
   <!-- External Libraries with Local + CDN Fallbacks -->
   <script src="js/vendor/qrcode.min.js" onerror="this.onerror=null;this.src='qrcode.min.js'"></script>
-  <script>if(!window.QRCode)document.write('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>');</script>
+  <script>if (!window.QRCode) document.write('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>');</script>
 
-  <script src="js/vendor/confetti.browser.min.js" onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
-  <script>if(!window.confetti)document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
+  <script src="js/vendor/confetti.browser.min.js"
+    onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
+  <script>if (!window.confetti) document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
 </head>
 
 <body class="store-mode-active">
@@ -210,23 +220,26 @@
   <header class="app-header" style="display: none !important;">
     <div class="header-actions">
       <!-- Settings & Version Trigger -->
-      <button id="ownerOpenSettingsBtn" class="header-icon-btn" title="Settings & Version Manager" aria-label="Settings">
+      <button id="ownerOpenSettingsBtn" class="header-icon-btn" title="Settings & Version Manager"
+        aria-label="Settings">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
         </svg>
         <span id="ownerSettingsUpdateBadge" class="settings-update-badge" style="display: none;"></span>
       </button>
 
       <a href="../customer/" class="mode-toggle-btn" target="_blank" title="Open Customer App">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-        <polyline points="15 3 21 3 21 9"></polyline>
-        <line x1="10" y1="14" x2="21" y2="3"></line>
-      </svg>
-      Customer App Pass ↗
-    </a>
-  </div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        Customer App Pass ↗
+      </a>
+    </div>
   </header>
 
   <!-- Main Application Wrapper -->
@@ -238,7 +251,8 @@
            ===================================================================== -->
       <div id="ownerAuthSection" class="glass-panel auth-panel" style="max-width: 440px; margin: 30px auto;">
         <div class="auth-hero">
-          <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Loyalty App Logo" class="auth-hero-img">
+          <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+            alt="Loyalty App Logo" class="auth-hero-img">
           <h2>Store Owner Login</h2>
           <p>Access customer directory, real-time analytics, and counter standee QR.</p>
         </div>
@@ -270,13 +284,18 @@
               <span class="input-field-icon">🔑</span>
               <input type="password" id="ownerPassword" class="custom-input has-toggle" placeholder="e.g. admin123"
                 value="admin123" required>
-              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
-                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
-                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
@@ -305,7 +324,8 @@
         <div class="owner-header-bar">
           <div class="owner-title-wrap">
             <div class="owner-badge-icon">
-              <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Loyalty Reward Brand Logo" class="owner-badge-logo-img">
+              <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+                alt="Loyalty Reward Brand Logo" class="owner-badge-logo-img">
             </div>
             <div class="owner-title-text">
               <h3 id="ownerStoreTitleDisplay">Loyalty Reward • Store Owner Portal</h3>
@@ -319,10 +339,13 @@
               style="position: relative; display: inline-flex; align-items: center; gap: 6px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
               </svg>
               <span>Settings</span>
-              <span id="ownerDashboardSettingsBadge" class="settings-update-badge" style="display: none; top: 2px; right: 2px;"></span>
+              <span id="ownerDashboardSettingsBadge" class="settings-update-badge"
+                style="display: none; top: 2px; right: 2px;"></span>
             </button>
 
             <a href="index.html" class="mode-toggle-btn" title="Open Customer App">
@@ -500,7 +523,9 @@
 
             <!-- The ONE Single Universal QR Box -->
             <div id="unifiedStoreQrContainer" class="store-qr-display-box prominent-qr-box">
-              <img src="assets/store_qr_live.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='store_qr_live.png';}" alt="Store Counter QR Code"
+              <img src="assets/store_qr_live.png"
+                onerror="if(!this.dataset.t){this.dataset.t=1;this.src='store_qr_live.png';}"
+                alt="Store Counter QR Code"
                 style="width:220px; height:220px; object-fit:contain; border-radius:12px; display:block; margin:0 auto; background:#fff; padding:6px; box-sizing:border-box;">
             </div>
 
@@ -515,12 +540,15 @@
             <div id="standeeLocalhostWarning"
               style="display: none; background: #fff5f5; border: 1.5px solid #f87171; color: #991b1b; border-radius: 12px; padding: 10px 12px; margin: 10px auto 0; max-width: 330px; font-size: 0.76rem; text-align: left; line-height: 1.45; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.1);">
               <strong>⚠️ Mobile Scan Warning:</strong><br>
-              This QR code currently contains <code>localhost</code>. Mobile phones cannot reach your computer via <code>localhost</code>.<br>
-              <span style="color: #b91c1c; font-weight: 600;">Please tap one of the live link buttons below or run <code>start-cloudflare.bat</code>.</span>
+              This QR code currently contains <code>localhost</code>. Mobile phones cannot reach your computer via
+              <code>localhost</code>.<br>
+              <span style="color: #b91c1c; font-weight: 600;">Please tap one of the live link buttons below or run
+                <code>start-cloudflare.bat</code>.</span>
             </div>
 
             <!-- Quick Preset Switching Buttons -->
-            <div id="standeeTargetPresets" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px;">
+            <div id="standeeTargetPresets"
+              style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px;">
               <button type="button" id="useGithubCloudPresetBtn" class="scanner-opt-btn"
                 style="font-size: 0.74rem; padding: 6px 14px; background: #f3e8ff; border: 1.5px solid #9333ea; color: #6b21a8; font-weight: 800; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(192, 132, 252, 0.2);">
                 ✓ Permanent GitHub Cloud Link (Active 24/7)
@@ -569,15 +597,13 @@
               <button id="printStandeeBtn" class="scanner-opt-btn" type="button">
                 🖨️ Print Counter Standee
               </button>
-              <a id="testScanFlowLink"
-                href="download.html"
-                class="scanner-opt-btn test-btn" target="_blank">
+              <a id="testScanFlowLink" href="download.html" class="scanner-opt-btn test-btn" target="_blank">
                 ⚡ Test Customer Scan Flow ↗
               </a>
               <a id="ownerTerminalApkDownloadLink"
                 href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk"
-                download="StoreTerminal-Owner.apk"
-                class="scanner-opt-btn" style="background: rgba(184, 119, 55, 0.12); border-color: rgba(184, 119, 55, 0.35); color: var(--gold-light);">
+                download="StoreTerminal-Owner.apk" class="scanner-opt-btn"
+                style="background: rgba(184, 119, 55, 0.12); border-color: rgba(184, 119, 55, 0.35); color: var(--gold-light);">
                 📲 Download Cashier APK
               </a>
             </div>
@@ -613,13 +639,18 @@
               <span class="input-field-icon">🛡️</span>
               <input type="password" id="ownerRecoveryKey" class="custom-input has-toggle"
                 placeholder="Enter Master Key (e.g. 9999) or PIN (1234)" required>
-              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
-                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
-                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
@@ -634,15 +665,20 @@
             <label for="ownerNewPassword">New Admin Password / PIN</label>
             <div class="input-field-wrapper">
               <span class="input-field-icon">🔒</span>
-              <input type="password" id="ownerNewPassword" class="custom-input has-toggle" placeholder="Create new admin password"
-                required>
-              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
-                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <input type="password" id="ownerNewPassword" class="custom-input has-toggle"
+                placeholder="Create new admin password" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
-                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
@@ -655,13 +691,18 @@
               <span class="input-field-icon">🔒</span>
               <input type="password" id="ownerConfirmNewPassword" class="custom-input has-toggle"
                 placeholder="Confirm new password" required>
-              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
-                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
-                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
@@ -733,7 +774,8 @@
        ========================================================================= -->
   <div id="ownerSettingsModal" class="modal-backdrop">
     <div class="modal-dialog settings-dialog">
-      <button type="button" id="ownerCloseSettingsModalBtn" class="modal-close-btn modal-close-trigger" aria-label="Close Settings">✕</button>
+      <button type="button" id="ownerCloseSettingsModalBtn" class="modal-close-btn modal-close-trigger"
+        aria-label="Close Settings">✕</button>
 
       <div class="modal-header" style="text-align: center;">
         <div class="settings-modal-icon">⚙️</div>
@@ -749,7 +791,8 @@
           </div>
           <div style="flex: 1; text-align: left;">
             <div class="update-status-title" id="ownerUpdateStatusTitle">Terminal is up to date</div>
-            <div class="update-status-subtitle" id="ownerUpdateStatusSubtitle">You have the latest terminal build installed</div>
+            <div class="update-status-subtitle" id="ownerUpdateStatusSubtitle">You have the latest terminal build
+              installed</div>
           </div>
         </div>
 
@@ -757,12 +800,14 @@
         <div class="update-version-strip" id="ownerUpdateVersionStrip">
           <div class="version-chip current-version-chip">
             <span class="version-chip-label">Current Version</span>
-            <span class="version-chip-val" id="ownerCurrentVerDisplay"><span class="version-num">v1.0.3</span> <span class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span></span>
+            <span class="version-chip-val" id="ownerCurrentVerDisplay"><span class="version-num">v1.0.4</span> <span
+                class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span></span>
           </div>
           <div class="version-chip-arrow" id="ownerVersionChipArrow" style="display: none;">➔</div>
           <div class="version-chip new-version-chip" id="ownerNewVersionChip" style="display: none;">
             <span class="version-chip-label">New Version</span>
-            <span class="version-chip-val" id="ownerNewVerDisplay"><span class="version-num">v1.0.3</span> <span class="version-chip-badge update">⚡ New</span></span>
+            <span class="version-chip-val" id="ownerNewVerDisplay"><span class="version-num">v1.0.4</span> <span
+                class="version-chip-badge update">⚡ New</span></span>
           </div>
         </div>
 
@@ -813,13 +858,17 @@
       <div class="settings-section">
         <div class="settings-section-title">🍰 Automated Daily Sweet Moments &amp; Specials</div>
 
-        <div class="setting-item-row" style="margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: #faf6ef; border: 1px solid #e6dccb;">
+        <div class="setting-item-row"
+          style="margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: #faf6ef; border: 1px solid #e6dccb;">
           <div class="setting-info">
             <div class="setting-label" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               <span>Daily Sweet Moments &amp; Cravings</span>
-              <span id="ownerDailyCravingStatusBadge" style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️ Owner Approval Needed</span>
+              <span id="ownerDailyCravingStatusBadge"
+                style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️
+                Owner Approval Needed</span>
             </div>
-            <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon, Evening &amp; Night notes daily</div>
+            <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon,
+              Evening &amp; Night notes daily</div>
           </div>
           <label class="toggle-switch">
             <input type="checkbox" id="ownerDailyCravingApprovalToggle">
@@ -838,39 +887,44 @@
         </div>
 
         <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
+          Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders
+          <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
         </p>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
-            data-title="🍫 Warm Comfort Ready for You, {name}!"
+          <button type="button" class="craving-preset-btn setting-action-btn"
+            style="font-size: 0.7rem; padding: 5px 9px;" data-title="🍫 Warm Comfort Ready for You, {name}!"
             data-msg="Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}">
             🍫 Tough Day Comfort
           </button>
-          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
-            data-title="🌧️ Cozy Sweet Mood, {name}!"
+          <button type="button" class="craving-preset-btn setting-action-btn"
+            style="font-size: 0.7rem; padding: 5px 9px;" data-title="🌧️ Cozy Sweet Mood, {name}!"
             data-msg="This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}">
             🌧️ Cozy Weather
           </button>
-          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
-            data-title="✨ Fresh Batch Just Out, {name}!"
+          <button type="button" class="craving-preset-btn setting-action-btn"
+            style="font-size: 0.7rem; padding: 5px 9px;" data-title="✨ Fresh Batch Just Out, {name}!"
             data-msg="We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}">
             ✨ Fresh Batch
           </button>
-          <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
-            data-title="💛 We Miss Your Smile, {name}!"
+          <button type="button" class="craving-preset-btn setting-action-btn"
+            style="font-size: 0.7rem; padding: 5px 9px;" data-title="💛 We Miss Your Smile, {name}!"
             data-msg="It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}">
             💛 Miss You
           </button>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
-          <input type="text" id="cravingAlertTitleInput" class="custom-input" placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
+          <input type="text" id="cravingAlertTitleInput" class="custom-input"
+            placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
             style="font-size: 0.85rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
-          <textarea id="cravingAlertMessageInput" rows="3" class="custom-input" placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
+          <textarea id="cravingAlertMessageInput" rows="3" class="custom-input"
+            placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
             style="font-size: 0.82rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; resize: vertical; font-family: inherit; line-height: 1.45;"></textarea>
-          <button id="pushCravingAlertBtn" type="button" class="primary-btn" style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
+          <button id="pushCravingAlertBtn" type="button" class="primary-btn"
+            style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
             💛 Send Sweet Alert to All Customers
           </button>
-          <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;"></div>
+          <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;">
+          </div>
         </div>
       </div>
 
@@ -878,21 +932,25 @@
       <div class="settings-section">
         <div class="settings-section-title">Customer App Version Release (Broadcast to Customers)</div>
         <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
-          When you want to roll out an update or new reward milestone to your customers, publish the new version here. All customer passes will immediately receive the update notification!
+          When you want to roll out an update or new reward milestone to your customers, publish the new version here.
+          All customer passes will immediately receive the update notification!
         </p>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
           <div style="display: flex; gap: 8px;">
             <input type="text" id="broadcastVersionInput" class="custom-input" placeholder="e.g. 1.0.3"
               style="flex: 1; font-size: 0.85rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
-            <button id="broadcastVersionBtn" class="primary-btn" style="white-space: nowrap; padding: 9px 14px; margin: 0; font-size: 0.8rem;">
+            <button id="broadcastVersionBtn" class="primary-btn"
+              style="white-space: nowrap; padding: 9px 14px; margin: 0; font-size: 0.8rem;">
               📢 Broadcast to Customers
             </button>
           </div>
-          <input type="text" id="broadcastNotesInput" class="custom-input" placeholder="What's new in this release for customers (e.g. Emotional reminders, faster sync)"
+          <input type="text" id="broadcastNotesInput" class="custom-input"
+            placeholder="What's new in this release for customers (e.g. Emotional reminders, faster sync)"
             style="font-size: 0.8rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px;">
 
           <!-- Customer Release Status Banner -->
-          <div id="broadcastStatusInfo" style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 9px 12px; border-radius: 10px; background: #faf6ef; border: 1px solid #e6dccb; margin-top: 4px;">
+          <div id="broadcastStatusInfo"
+            style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 9px 12px; border-radius: 10px; background: #faf6ef; border: 1px solid #e6dccb; margin-top: 4px;">
             <span style="color: var(--text-secondary); display: flex; align-items: center; gap: 5px;">
               <span>📡 Customer Broadcast:</span>
             </span>
@@ -960,14 +1018,18 @@
 
   <!-- Dedicated Customer Account Delete Confirmation Modal -->
   <div id="ownerDeleteCustomerModal" class="modal-backdrop" style="display: none;">
-    <div class="modal-dialog delete-customer-dialog" style="max-width: 400px; text-align: center; border-radius: 20px; padding: 24px 20px;">
-      <button type="button" class="modal-close-btn modal-close-trigger" onclick="window.ownerApp?.closeDeleteCustomerModal()" aria-label="Close dialog">&times;</button>
-      
-      <div style="width: 60px; height: 60px; border-radius: 50%; background: #fee2e2; border: 2px solid #ef4444; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
+    <div class="modal-dialog delete-customer-dialog"
+      style="max-width: 400px; text-align: center; border-radius: 20px; padding: 24px 20px;">
+      <button type="button" class="modal-close-btn modal-close-trigger"
+        onclick="window.ownerApp?.closeDeleteCustomerModal()" aria-label="Close dialog">&times;</button>
+
+      <div
+        style="width: 60px; height: 60px; border-radius: 50%; background: #fee2e2; border: 2px solid #ef4444; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
         🗑️
       </div>
 
-      <div style="display: inline-block; padding: 4px 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+      <div
+        style="display: inline-block; padding: 4px 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
         Permanent Account Deletion
       </div>
 
@@ -975,8 +1037,10 @@
         Delete Customer Account?
       </h3>
 
-      <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left;">
-        <div style="font-size: 0.98rem; font-weight: 800; color: #991b1b; display: flex; align-items: center; gap: 6px;" id="deleteCustModalName">
+      <div
+        style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left;">
+        <div style="font-size: 0.98rem; font-weight: 800; color: #991b1b; display: flex; align-items: center; gap: 6px;"
+          id="deleteCustModalName">
           Customer Name
         </div>
         <div style="font-size: 0.84rem; color: #7f1d1d; margin-top: 4px; font-weight: 600;" id="deleteCustModalPhone">
@@ -988,14 +1052,17 @@
       </div>
 
       <p style="font-size: 0.82rem; color: #695547; line-height: 1.45; margin-bottom: 18px;">
-        This action is permanent. The customer's Loyalty Pass, stamps, and history will be completely deleted from both the store and cloud database.
+        This action is permanent. The customer's Loyalty Pass, stamps, and history will be completely deleted from both
+        the store and cloud database.
       </p>
 
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        <button type="button" id="confirmDeleteCustomerBtn" onclick="window.ownerApp?.executeConfirmDeleteCustomer()" style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <button type="button" id="confirmDeleteCustomerBtn" onclick="window.ownerApp?.executeConfirmDeleteCustomer()"
+          style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
           <span>🗑️ Yes, Delete Customer Fully</span>
         </button>
-        <button type="button" onclick="window.ownerApp?.closeDeleteCustomerModal()" style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer;">
+        <button type="button" onclick="window.ownerApp?.closeDeleteCustomerModal()"
+          style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer;">
           Cancel &amp; Keep Account
         </button>
       </div>
@@ -1005,38 +1072,56 @@
   <!-- Owner Terminal Auto Update Popup Modal (App Open Alert) -->
   <div id="ownerUpdateAlertModal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog update-alert-dialog">
-      <button type="button" class="modal-close-btn" data-action="close-update-modal" onclick="window.triggerOwnerCloseUpdateModal ? window.triggerOwnerCloseUpdateModal() : (window.ownerApp||window.loyaltyOwnerApp)?.closeOwnerUpdateModal()" title="Close">&times;</button>
-      <div style="width: 58px; height: 58px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 2px solid #f59e0b; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
+      <button type="button" class="modal-close-btn" data-action="close-update-modal"
+        onclick="window.triggerOwnerCloseUpdateModal ? window.triggerOwnerCloseUpdateModal() : (window.ownerApp||window.loyaltyOwnerApp)?.closeOwnerUpdateModal()"
+        title="Close">&times;</button>
+      <div
+        style="width: 58px; height: 58px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 2px solid #f59e0b; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
         ⚡
       </div>
-      <div style="display: inline-block; padding: 4px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+      <div
+        style="display: inline-block; padding: 4px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
         Store Terminal Update Available
       </div>
-      <h3 style="font-size: 1.25rem; font-weight: 800; color: #1c120c; margin-bottom: 6px;" id="ownerAppUpdateModalTitle">
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: #1c120c; margin-bottom: 6px;"
+        id="ownerAppUpdateModalTitle">
         Terminal Update Available
       </h3>
-      <p style="font-size: 0.85rem; color: #695547; line-height: 1.45; margin-bottom: 18px;" id="ownerAppUpdateModalDesc">
-        A new version of the Store Terminal App is ready to install! Update now to sync the latest features, cashier tools, and optimizations.
+      <p style="font-size: 0.85rem; color: #695547; line-height: 1.45; margin-bottom: 18px;"
+        id="ownerAppUpdateModalDesc">
+        A new version of the Store Terminal App is ready to install! Update now to sync the latest features, cashier
+        tools, and optimizations.
       </p>
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        <button type="button" class="btn-update-now" id="ownerAppUpdateModalActionBtn" data-action="apply-update" onclick="window.triggerOwnerAppUpdate ? window.triggerOwnerAppUpdate() : (window.ownerApp||window.loyaltyOwnerApp)?.handleApplyUpdate()" style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <button type="button" class="btn-update-now" id="ownerAppUpdateModalActionBtn" data-action="apply-update"
+          onclick="window.triggerOwnerAppUpdate ? window.triggerOwnerAppUpdate() : (window.ownerApp||window.loyaltyOwnerApp)?.handleApplyUpdate()"
+          style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
           🚀 Update Terminal App
         </button>
-        <button type="button" data-action="remind-later" onclick="window.triggerOwnerRemindLater ? window.triggerOwnerRemindLater() : (window.ownerApp||window.loyaltyOwnerApp)?.remindLaterUpdate()" style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+        <button type="button" data-action="remind-later"
+          onclick="window.triggerOwnerRemindLater ? window.triggerOwnerRemindLater() : (window.ownerApp||window.loyaltyOwnerApp)?.remindLaterUpdate()"
+          style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
           🕒 Remind Me Later
         </button>
       </div>
 
       <!-- In-Place Download Progress / Status Indicator -->
-      <div id="ownerAppUpdateProgressBox" style="display: none; margin-top: 14px; text-align: left; background: #fdfaf6; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px;">
+      <div id="ownerAppUpdateProgressBox"
+        style="display: none; margin-top: 14px; text-align: left; background: #fdfaf6; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <span id="ownerAppUpdateProgressStatus" style="font-size: 0.78rem; font-weight: 700; color: #9a3412;">Downloading update package (10.3 MB)...</span>
+          <span id="ownerAppUpdateProgressStatus"
+            style="font-size: 0.78rem; font-weight: 700; color: #9a3412;">Downloading update package (10.3 MB)...</span>
         </div>
         <div style="width: 100%; height: 8px; background: #ffedd5; border-radius: 999px; overflow: hidden;">
-          <div id="ownerAppUpdateProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; border-radius: 999px;"></div>
+          <div id="ownerAppUpdateProgressBar"
+            style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; border-radius: 999px;">
+          </div>
         </div>
         <div style="margin-top: 8px; text-align: center;">
-          <a href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk" download="StoreTerminal-Owner.apk" style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK Download Link (if prompt doesn't open)</a>
+          <a href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk"
+            download="StoreTerminal-Owner.apk"
+            style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK
+            Download Link (if prompt doesn't open)</a>
         </div>
       </div>
     </div>
@@ -1046,9 +1131,10 @@
 
   <!-- Cloud Database Scripts (Single script load with fallback) -->
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
-  <script>if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
+  <script>if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/supabase-client.js?v=20261130_v103g" onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v103g'"></script>
+  <script src="js/supabase-client.js?v=20261130_v103g"
+    onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v103g'"></script>
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>

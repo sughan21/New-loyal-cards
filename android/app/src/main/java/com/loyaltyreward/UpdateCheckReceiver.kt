@@ -29,9 +29,26 @@ import java.util.Locale
 class UpdateCheckReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
+
+        // Fast 1-minute Owner Special check chain (lightweight ~200B Supabase query)
+        if (BuildConfig.FLAVOR != "owner") {
+            scheduleFastSpecialCheck(context)
+        }
+
+        if (action == ACTION_FAST_SPECIAL_CHECK) {
+            Thread {
+                try {
+                    checkOwnerSpecialBroadcast(context, prefs)
+                } catch (_: Exception) {
+                }
+            }.start()
+            return
+        }
+
         // Ensure periodic check remains scheduled; daily craving alarms ONLY schedule when Owner approved
         schedulePeriodicCheck(context)
-        val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
         if (prefs.getBoolean("owner_daily_cravings_approved", false)) {
             scheduleDailyCravingAlarms(context)
         } else {
@@ -61,6 +78,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
         const val NOTIFICATION_ID_CRAVING_SPECIAL = 2002
 
         const val ACTION_CHECK_UPDATE = "com.loyaltyreward.CHECK_UPDATE"
+        const val ACTION_FAST_SPECIAL_CHECK = "com.loyaltyreward.FAST_SPECIAL_CHECK"
         const val ACTION_CRAVING_SLOT = "com.loyaltyreward.CRAVING_SLOT"
         const val EXTRA_CRAVING_SLOT = "craving_slot"
 
@@ -118,6 +136,42 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                 )
             } catch (_: Exception) {
                 // Fallback if alarm cannot be set
+            }
+        }
+
+        /**
+         * Chains a 1-minute alarm on the Customer App to poll Owner Manual Specials quickly
+         * even when the app is closed. (Note: Android Doze mode may throttle alarms when deeply idle.)
+         */
+        fun scheduleFastSpecialCheck(context: Context) {
+            if (BuildConfig.FLAVOR == "owner") return
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(context, UpdateCheckReceiver::class.java).apply {
+                action = ACTION_FAST_SPECIAL_CHECK
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                102,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val triggerAtMs = System.currentTimeMillis() + 60_000L // 1 minute
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (alarmManager.canScheduleExactAlarms()) {
+                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+                    } else {
+                        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+                    }
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+                }
+            } catch (_: Exception) {
+                try {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+                } catch (_: Exception) {}
             }
         }
 

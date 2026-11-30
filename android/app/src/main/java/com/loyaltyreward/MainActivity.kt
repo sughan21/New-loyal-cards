@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
         // Initialize notification channel and schedule background periodic update & craving checks
         UpdateCheckReceiver.createNotificationChannel(this)
         UpdateCheckReceiver.schedulePeriodicCheck(this)
+        UpdateCheckReceiver.scheduleFastSpecialCheck(this)
         UpdateCheckReceiver.scheduleDailyCravingAlarms(this)
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
