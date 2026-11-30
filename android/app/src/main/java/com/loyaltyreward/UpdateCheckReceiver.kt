@@ -29,10 +29,10 @@ import java.util.Locale
 class UpdateCheckReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        // Ensure periodic and daily slot alarms remain scheduled (if enabled)
+        // Ensure periodic check remains scheduled; daily craving alarms ONLY schedule when Owner approved
         schedulePeriodicCheck(context)
         val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("daily_cravings_enabled", true)) {
+        if (prefs.getBoolean("owner_daily_cravings_approved", false)) {
             scheduleDailyCravingAlarms(context)
         } else {
             cancelDailyCravingAlarms(context)
@@ -127,6 +127,11 @@ class UpdateCheckReceiver : BroadcastReceiver() {
          */
         fun scheduleDailyCravingAlarms(context: Context) {
             if (BuildConfig.FLAVOR == "owner") return
+            val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("owner_daily_cravings_approved", false)) {
+                cancelDailyCravingAlarms(context)
+                return
+            }
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
             val slotSchedule = listOf(
@@ -272,16 +277,21 @@ class UpdateCheckReceiver : BroadcastReceiver() {
 
             // Customer-only craving & owner special notifications
             if (BuildConfig.FLAVOR != "owner") {
-                val cravingsEnabled = prefs.getBoolean("daily_cravings_enabled", true)
-                if (cravingsEnabled) {
+                // Sync Owner's daily automated craving approval from Supabase (__APP_CONFIG_CRAVING_SETTINGS__)
+                val ownerApprovedDaily = syncOwnerDailyCravingApproval(context, prefs)
+
+                // Always allow explicit instant Store Owner specials pushed via Send Sweet Alert
+                checkOwnerSpecialBroadcast(context, prefs)
+
+                if (ownerApprovedDaily) {
                     // 2. Refresh cloud craving pool once every 12 hours
                     refreshCloudCravingPoolIfNeeded(prefs)
 
-                    // 3. Check if Store Owner pushed an instant emotional craving/special alert
-                    checkOwnerSpecialBroadcast(context, prefs)
-
-                    // 4. Evaluate daily time-window emotional reminder
+                    // 3. Ensure alarms are scheduled & evaluate daily time-window emotional reminder
+                    scheduleDailyCravingAlarms(context)
                     evaluateDailyCravingSlot(context, prefs, forcedSlot)
+                } else {
+                    cancelDailyCravingAlarms(context)
                 }
             }
 
@@ -376,6 +386,36 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                 }
             } catch (_: Exception) {
             }
+        }
+
+        private fun syncOwnerDailyCravingApproval(context: Context, prefs: android.content.SharedPreferences): Boolean {
+            var approved = prefs.getBoolean("owner_daily_cravings_approved", false)
+            try {
+                val url = URL("$SUPABASE_URL/rest/v1/customers?phone=eq.__APP_CONFIG_CRAVING_SETTINGS__&select=name,history")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 7000
+                conn.readTimeout = 7000
+                conn.requestMethod = "GET"
+                conn.setRequestProperty("apikey", SUPABASE_KEY)
+                conn.setRequestProperty("Authorization", "Bearer $SUPABASE_KEY")
+
+                if (conn.responseCode == 200) {
+                    val resStr = conn.inputStream.bufferedReader().use { it.readText() }
+                    val arr = JSONArray(resStr)
+                    if (arr.length() > 0) {
+                        val row = arr.getJSONObject(0)
+                        val history = row.optJSONArray("history")
+                        val item = if (history != null && history.length() > 0) history.getJSONObject(0) else null
+                        approved = item?.optBoolean("dailyAutomatedEnabled", row.optString("name", "") == "APPROVED")
+                            ?: (row.optString("name", "") == "APPROVED")
+                    } else {
+                        approved = false
+                    }
+                    prefs.edit().putBoolean("owner_daily_cravings_approved", approved).apply()
+                }
+            } catch (_: Exception) {
+            }
+            return approved
         }
 
         private fun checkOwnerSpecialBroadcast(context: Context, prefs: android.content.SharedPreferences) {

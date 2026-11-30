@@ -758,6 +758,58 @@ class LoyaltySupabaseRepository {
     }
   }
 
+  // --- Owner Master Approval for Automated Daily Customer Cravings ---
+  async publishDailyCravingApproval(enabled) {
+    if (!this.isReady) return false;
+    try {
+      const now = Date.now();
+      const isApproved = !!enabled;
+      const row = {
+        phone: '__APP_CONFIG_CRAVING_SETTINGS__',
+        name: isApproved ? 'APPROVED' : 'PAUSED',
+        password: '',
+        stamps: 0,
+        gifts_earned: 0,
+        member_id: 'APP-CRAVING-SETTINGS',
+        history: [{
+          dailyAutomatedEnabled: isApproved,
+          approvedByOwner: isApproved,
+          updatedAt: now
+        }],
+        last_stamp_date: null,
+        last_updated: now
+      };
+      const { error } = await this.client.from('customers').upsert(row, { onConflict: 'phone' });
+      if (error) {
+        console.warn("Supabase publishDailyCravingApproval error:", error);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.warn("Supabase publishDailyCravingApproval exception:", e);
+      return false;
+    }
+  }
+
+  async fetchDailyCravingApproval() {
+    if (!this.isReady) return { enabled: false, known: false };
+    try {
+      const { data, error } = await this.client
+        .from('customers')
+        .select('name,history,last_updated')
+        .eq('phone', '__APP_CONFIG_CRAVING_SETTINGS__')
+        .maybeSingle();
+      if (error || !data) return { enabled: false, known: true };
+      const item = (Array.isArray(data.history) && data.history.length > 0) ? data.history[0] : {};
+      const enabled = (typeof item.dailyAutomatedEnabled === 'boolean')
+        ? item.dailyAutomatedEnabled
+        : (data.name === 'APPROVED');
+      return { enabled: !!enabled, known: true, updatedAt: Number(data.last_updated || 0) };
+    } catch (e) {
+      return { enabled: false, known: false };
+    }
+  }
+
   unsubscribe(channelName) {
     if (this.activeChannels.has(channelName)) {
       const ch = this.activeChannels.get(channelName);

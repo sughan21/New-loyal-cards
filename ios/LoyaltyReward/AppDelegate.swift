@@ -54,7 +54,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 /// Manages daily rotating emotional dessert-craving local notifications (Morning, Afternoon, Evening, Night)
 /// plus cloud special alerts pushed by the Store Owner via Supabase.
 enum IosCravingNotifier {
-    static let prefCravingsEnabled = "loyalty_daily_cravings_enabled"
+    static let prefCravingsEnabled = "loyalty_owner_daily_cravings_approved"
     static let prefCachedCravings = "loyalty_cached_cravings_json"
     static let prefLastFetchMs = "loyalty_last_cravings_fetch_ms"
     static let prefLastOwnerCravingTs = "loyalty_last_owner_craving_ts"
@@ -65,9 +65,6 @@ enum IosCravingNotifier {
     private static let supabaseKey = "sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY"
 
     static func isCravingsEnabled() -> Bool {
-        if UserDefaults.standard.object(forKey: prefCravingsEnabled) == nil {
-            return true
-        }
         return UserDefaults.standard.bool(forKey: prefCravingsEnabled)
     }
 
@@ -92,18 +89,55 @@ enum IosCravingNotifier {
     }
 
     static func refreshAndScheduleAll() {
-        guard isCravingsEnabled() else {
+        if isCravingsEnabled() {
+            scheduleWeeklyRotatingCravings()
+        } else {
             cancelScheduledCravings()
-            return
         }
-        // Schedule immediately from bundled/cached cravings JSON
-        scheduleWeeklyRotatingCravings()
 
-        // Refresh latest seasonal/emotional pool from GitHub Pages every 12h & check owner special
+        // Sync Owner's daily automated craving approval & check owner specials from Supabase
         DispatchQueue.global(qos: .utility).async {
-            fetchCloudCravingsIfNeeded()
+            syncOwnerDailyApproval { approved in
+                if approved {
+                    fetchCloudCravingsIfNeeded()
+                }
+            }
             checkOwnerSpecialAlert()
         }
+    }
+
+    private static func syncOwnerDailyApproval(completion: @escaping (Bool) -> Void) {
+        guard let url = URL(string: "\(supabaseUrl)/rest/v1/customers?phone=eq.__APP_CONFIG_CRAVING_SETTINGS__&select=name,history") else {
+            completion(isCravingsEnabled())
+            return
+        }
+        var req = URLRequest(url: url, timeoutInterval: 8.0)
+        req.httpMethod = "GET"
+        req.setValue(supabaseKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(supabaseKey)", forHTTPHeaderField: "Authorization")
+
+        URLSession.shared.dataTask(with: req) { data, resp, _ in
+            guard let data = data,
+                  let http = resp as? HTTPURLResponse, http.statusCode == 200,
+                  let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+                completion(isCravingsEnabled())
+                return
+            }
+            var approved = false
+            if let row = arr.first {
+                let history = row["history"] as? [[String: Any]]
+                let firstItem = history?.first
+                if let flag = firstItem?["dailyAutomatedEnabled"] as? Bool {
+                    approved = flag
+                } else {
+                    approved = (row["name"] as? String) == "APPROVED"
+                }
+            }
+            DispatchQueue.main.async {
+                setCravingsEnabled(approved)
+                completion(approved)
+            }
+        }.resume()
     }
 
     static func sendPreviewNotification() {

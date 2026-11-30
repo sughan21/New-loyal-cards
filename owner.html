@@ -809,11 +809,36 @@
         </button>
       </div>
 
-      <!-- Emotional Dessert Craving / Special Alert Broadcaster -->
+      <!-- Emotional Dessert Craving / Automated Daily & Special Alert Broadcaster (Owner-Only Control) -->
       <div class="settings-section">
-        <div class="settings-section-title">🍰 Push Emotional Dessert Special to Customers</div>
+        <div class="settings-section-title">🍰 Automated Daily Sweet Moments &amp; Specials</div>
+
+        <div class="setting-item-row" style="margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: #faf6ef; border: 1px solid #e6dccb;">
+          <div class="setting-info">
+            <div class="setting-label" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span>Daily Sweet Moments &amp; Cravings</span>
+              <span id="ownerDailyCravingStatusBadge" style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️ Owner Approval Needed</span>
+            </div>
+            <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon, Evening &amp; Night notes daily</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="ownerDailyCravingApprovalToggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item-row" style="margin-bottom: 12px;">
+          <div class="setting-info">
+            <div class="setting-label">Preview Today's Sweet Note</div>
+            <div class="setting-hint">See how your automated emotional customer reminder looks right now</div>
+          </div>
+          <button id="ownerCravingPreviewBtn" class="setting-action-btn" type="button">
+            🔔 Preview
+          </button>
+        </div>
+
         <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Send a warm, heartfelt dessert message or fresh special straight to your customers' phones! Use placeholders <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
+          Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
         </p>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
           <button type="button" class="craving-preset-btn setting-action-btn" style="font-size: 0.7rem; padding: 5px 9px;"
@@ -1023,11 +1048,11 @@
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
   <script>if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/supabase-client.js?v=20261130_v103f" onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v103f'"></script>
+  <script src="js/supabase-client.js?v=20261130_v103g" onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v103g'"></script>
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
-  <script src="js/owner.js?v=20261130_v103f" onerror="this.onerror=null;this.src='owner.js?v=20261130_v103f'"></script>
+  <script src="js/owner.js?v=20261130_v103g" onerror="this.onerror=null;this.src='owner.js?v=20261130_v103g'"></script>
 </body>
 
 </html>
