@@ -235,6 +235,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
 
             // 1. Check version.json from GitHub Pages cloud
+            var gitHubHasNewerApk = false
             try {
                 val url = URL("https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${System.currentTimeMillis()}")
                 val conn = url.openConnection() as HttpURLConnection
@@ -251,6 +252,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                     val currentVer = BuildConfig.VERSION_NAME
 
                     if (remoteCode > currentCode || (remoteVer.isNotEmpty() && remoteVer != currentVer && isSemverNewer(remoteVer, currentVer))) {
+                        gitHubHasNewerApk = true
                         val lastNotified = prefs.getString("last_notified_ver", "")
                         if (lastNotified != remoteVer) {
                             showSystemNotification(
@@ -316,7 +318,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                                         (targetCode == 0 && targetVer.isNotEmpty() && isSemverNewer(targetVer, BuildConfig.VERSION_NAME.removePrefix("v")))
                                     val alertKey = "${targetVer}_${targetCode}_${dateStr}"
                                     val lastAlertKey = prefs.getString("last_notified_alert_key", "")
-                                    if (isActuallyNewer && lastAlertKey != alertKey) {
+                                    if (gitHubHasNewerApk && isActuallyNewer && lastAlertKey != alertKey) {
                                         showSystemNotification(
                                             context,
                                             "⚡ App Update Notice from Store Owner",

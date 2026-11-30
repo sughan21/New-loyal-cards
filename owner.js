@@ -1551,9 +1551,22 @@ class StoreOwnerApp {
     const notesInput = document.getElementById('broadcastNotesInput');
     const newVer = input ? input.value.trim() : '';
     if (!newVer) {
-      this.showToast("Please enter a version number (e.g. 1.6.9)", "error");
+      this.showToast("Please enter a version number (e.g. 1.0.3)", "error");
       return;
     }
+
+    // Verify GitHub Pages already hosts this version before broadcasting to prevent APK download loops
+    try {
+      const ghResp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (ghResp.ok) {
+        const ghJson = await ghResp.json();
+        const liveVer = ghJson && (ghJson.customerVersion || ghJson.version);
+        if (liveVer && this.isNewerVersion(newVer, liveVer)) {
+          this.showToast(`⚠️ Push v${newVer} to GitHub first! Live APK on GitHub is still v${liveVer}.`, "error");
+          return;
+        }
+      }
+    } catch (e) {}
 
     const customNotes = notesInput && notesInput.value.trim() ? notesInput.value.trim() : "Seamless 1-tap updates, faster cloud sync & iPhone pass support.";
     const customFeatures = customNotes.split(/\n|•|;|\band\b|(?<=\.)\s+/).map(s => s.trim().replace(/^[-*•]\s*/, '')).filter(s => s.length > 3);
@@ -1628,8 +1641,13 @@ class StoreOwnerApp {
       if (!customer || !customer.phone || String(customer.phone).startsWith('__')) {
         return;
       }
+      if (this.isCustomerIosOrWeb(customer)) return;
+      if (customer.appVersion && !this.isUpdateAvailable(newVer, customer.appVersion, this.versionCode, customer.versionCode)) {
+        return;
+      }
       customer.updateAlert = {
         targetVersion: newVer,
+        versionCode: this.versionCode,
         sentAt: new Date().toISOString(),
         status: 'pending'
       };
@@ -1637,6 +1655,7 @@ class StoreOwnerApp {
       const alertItem = {
         type: 'update_alert',
         targetVersion: newVer,
+        versionCode: this.versionCode,
         date: `${date}, ${time}`,
         note: `Store Owner released a new update (v${newVer})`
       };
@@ -2377,6 +2396,18 @@ class StoreOwnerApp {
     }
 
     const targetVer = this.getTargetCustomerVersion();
+    try {
+      const ghResp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (ghResp.ok) {
+        const ghJson = await ghResp.json();
+        const liveVer = ghJson && (ghJson.customerVersion || ghJson.version);
+        if (liveVer && this.isNewerVersion(targetVer, liveVer)) {
+          this.showToast(`⚠️ Push v${targetVer} to GitHub first! Live APK on GitHub is still v${liveVer}.`, "error");
+          return;
+        }
+      }
+    } catch (e) {}
+
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
