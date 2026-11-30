@@ -477,6 +477,150 @@
           </div>
         </div>
 
+        <!-- TAB 1: HOME (Moods + Loyalty Summary + Today's Special + Scan QR) -->
+        <div id="tabViewHome" class="sc-tab-panel active">
+          <div class="sc-home-header">
+            <div>
+              <div id="scHomeTimeGreet" class="sc-home-greet-sub">Good evening</div>
+              <div class="sc-home-greet-name">Hi <span id="scHomeName">Loyalty Member</span></div>
+            </div>
+            <button type="button" class="sc-bell-btn" onclick="window.scSwitchTab('chat')" title="Sweet Alerts & Chat" aria-label="Sweet Alerts">
+              <span>🔔</span>
+              <span class="sc-bell-dot"></span>
+            </button>
+          </div>
+
+          <!-- Dark Espresso Summary Card -->
+          <div class="sc-home-summary" onclick="window.scSwitchTab('card')">
+            <div class="sc-home-summary-top">
+              <span>SUGAR CUBES HOPES</span>
+              <span id="scHomeTicks">0 / 11 ticks</span>
+            </div>
+            <div id="scHomeDots" class="sc-home-dots">
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span><span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="5 ticks = 20% off"></span>
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="8 ticks = 50% off"></span>
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="11 ticks = Free Gift"></span>
+            </div>
+            <div id="scHomeNextReward" class="sc-home-summary-foot">5 ticks = 20% off · Tap to view full card →</div>
+          </div>
+
+          <div id="scHomeOrderBanner" style="display: none; border-radius: 16px; padding: 12px 14px; font-size: 0.82rem; font-weight: 700;"></div>
+
+          <!-- How are you feeling? Mood Chips -->
+          <div class="sc-card-panel">
+            <div class="sc-mood-title">How are you feeling?</div>
+            <div class="sc-mood-grid">
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Low')">Low</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Stressed')">Stressed</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Tired')">Tired</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Happy')">Happy</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Celebrating')">Celebrating</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Missing home')">Missing home</button>
+            </div>
+            <button type="button" class="sc-cta-gold" onclick="window.scSwitchTab('chat')">Open Sweet chat</button>
+          </div>
+
+          <!-- Today's Special Card -->
+          <div class="sc-special-card" onclick="window.scSwitchTab('order')">
+            <div class="sc-special-thumb">🍫</div>
+            <div style="min-width: 0; flex: 1;">
+              <div class="sc-special-kicker">TODAY'S SPECIAL</div>
+              <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
+              <div id="scSpecialMeta" class="sc-special-meta">₹180 · Set from the owner app</div>
+            </div>
+          </div>
+
+          <!-- At the shop? Scan QR -->
+          <button type="button" class="sc-qr-outline-btn" onclick="document.getElementById('openScannerBtn')?.click()">
+            <span>📷</span>
+            <span>At the shop? Scan QR for a tick</span>
+          </button>
+        </div>
+
+        <!-- TAB 2: SWEET CHAT (Multi-Turn WhatsApp/Meta-Style AI Assistant) -->
+        <div id="tabViewChat" class="sc-tab-panel">
+          <div class="sc-chat-header" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <div id="scBotAvatar" class="sc-chat-avatar">S</div>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.96rem; font-weight: 800; color: var(--text-pure); display: flex; align-items: center; gap: 6px;">
+                  <span id="scBotNameDisplay">Sugar AI</span>
+                  <span id="scChatModeBadge" style="font-size: 0.65rem; font-weight: 700; color: #059669; background: rgba(5,150,105,0.12); padding: 2px 7px; border-radius: 999px;">Online</span>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary);">Ask anything · Voice &amp; menu AI</div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button type="button" class="sc-chat-icon-btn" onclick="window.scRenameChat()" title="Change AI or Your Name">✏️ Name</button>
+              <button type="button" class="sc-chat-icon-btn" onclick="window.scClearChat()" title="Start Fresh Chat">🗑️</button>
+            </div>
+          </div>
+
+          <div id="scChatThread" class="sc-chat-thread-scroll">
+            <!-- Rendered dynamically as a multi-turn conversation -->
+          </div>
+
+          <div style="font-size: 0.69rem; color: var(--text-muted); text-align: center;">
+            If you're struggling a lot, please talk to someone you trust too.
+          </div>
+
+          <div class="sc-mood-grid" style="margin-bottom: 2px;">
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Low')">Low</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Stressed')">Stressed</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Tired')">Tired</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Happy')">Happy</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scAskPrompt('How many ticks do I have?')">My ticks?</button>
+          </div>
+
+          <form class="sc-chat-composer" onsubmit="event.preventDefault(); window.scSendChat();">
+            <button type="button" id="scChatMicBtn" class="sc-chat-mic" onclick="window.scToggleVoice()" title="Speak to AI" aria-label="Voice input">🎤</button>
+            <input id="scChatInput" type="text" placeholder="Ask or speak to Sugar AI..." autocomplete="off" />
+            <button type="submit" class="sc-chat-send" aria-label="Send">➤</button>
+          </form>
+        </div>
+
+        <!-- TAB 3: ORDER (Menu & Counter Pickup / Delivery) -->
+        <div id="tabViewOrder" class="sc-tab-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-pure); margin: 0;">Order</h2>
+            <span style="font-size: 0.7rem; font-weight: 700; color: var(--gold-primary); background: var(--gold-subtle); padding: 4px 10px; border-radius: 999px;">Sample Menu</span>
+          </div>
+
+          <div class="sc-order-toggle">
+            <button type="button" id="scFulfillPickup" class="active" onclick="window.scSetFulfillment('pickup')">Pickup</button>
+            <button type="button" id="scFulfillDelivery" onclick="window.scSetFulfillment('delivery')">Delivery</button>
+          </div>
+
+          <div class="sc-order-cats" id="scOrderCats">
+            <button type="button" class="sc-order-cat active" onclick="window.scFilterMenu('All', this)">All</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Warm', this)">Warm</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Cakes', this)">Cakes</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Cold', this)">Cold</button>
+          </div>
+
+          <div id="scCustomerOrderBanner" style="display: none; border-radius: 16px; padding: 12px 14px; font-size: 0.82rem; font-weight: 700;"></div>
+
+          <div id="scOrderList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+          <div id="scOrderPrepNote" style="font-size: 0.76rem; color: var(--text-secondary); text-align: center;">
+            Ready in about 15 min — we will notify you.
+          </div>
+
+          <div class="sc-order-sticky">
+            <div>
+              <div id="scCartMeta" style="font-size: 0.74rem; color: #e4b580; font-weight: 700;">1 item · +1 tick when paid</div>
+              <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">₹140</div>
+            </div>
+            <button type="button" class="sc-btn-amber" onclick="window.scPlaceOrder()">Place order</button>
+          </div>
+        </div>
+
+        <!-- TAB 4: MY CARD (Full 11-Tick Loyalty Pass, Vouchers, Stats & History) -->
+        <div id="tabViewCard" class="sc-tab-panel">
+
         <!-- 3D Luxury Loyalty Card Container -->
         <div class="card-perspective-container">
           <div id="loyaltyCard3D" class="loyalty-card">
@@ -715,6 +859,24 @@
             <!-- Dynamic stamps & reward redemption list -->
           </div>
         </div>
+
+        </div><!-- /#tabViewCard -->
+
+        <!-- Fixed 4-Tab Bottom Navigation -->
+        <nav id="customerBottomNav" class="sc-bottom-nav" aria-label="Customer Navigation">
+          <button type="button" class="sc-bottom-tab active" data-sc-tab="home" onclick="window.scSwitchTab('home')">
+            <span>🏠</span><span>Home</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="chat" onclick="window.scSwitchTab('chat')">
+            <span>💬</span><span>Sweet chat</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="order" onclick="window.scSwitchTab('order')">
+            <span>🛍️</span><span>Order</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="card" onclick="window.scSwitchTab('card')">
+            <span>💳</span><span>My card</span>
+          </button>
+        </nav>
 
       </div>
 
@@ -1250,6 +1412,625 @@
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
   <script src="js/app.js?v=20261130_v106" onerror="this.onerror=null;this.src='app.js?v=20261130_v106'"></script>
+  <script>
+    (function () {
+      const MENU_ITEMS = [
+        { id: 'hot-choc', name: 'Hot chocolate', price: 140, cat: 'Warm', mood: 'Low', icon: '☕', reply: "I'm sorry it's been heavy. Something warm might help — a slow, cosy treat for a slow evening." },
+        { id: 'biscoff-brownie', name: 'Warm Biscoff Brownie', price: 180, cat: 'Cakes', mood: 'Stressed', icon: '🍫', reply: 'Take a deep breath. A warm, fudgy Biscoff brownie is the ultimate stress-melter right now.' },
+        { id: 'espresso-fudge', name: 'Espresso Fudge Cake', price: 190, cat: 'Cakes', mood: 'Tired', icon: '🍰', reply: 'Need a gentle lift? Rich chocolate with a hint of espresso will wake your senses right up.' },
+        { id: 'tiramisu-jar', name: 'Classic Tiramisu Jar', price: 210, cat: 'Cold', mood: 'Celebrating', icon: '🍨', reply: 'Love that energy! Celebrate the moment with a chilled, layered Classic Tiramisu Jar.' },
+        { id: 'choco-shake', name: 'Belgian Choco Shake', price: 160, cat: 'Cold', mood: 'Happy', icon: '🥤', reply: 'Keep the good vibes rolling with a rich, velvety Belgian Choco Shake!' },
+        { id: 'gulab-tart', name: 'Cardamom Milk Cake', price: 170, cat: 'Warm', mood: 'Missing home', icon: '🍮', reply: 'Warm cardamom & milk flavors feel just like home — comforting, soft, and familiar.' }
+      ];
+
+      let activeCategory = 'All';
+      let fulfillment = 'pickup';
+      let currentPick = MENU_ITEMS[0];
+      const cart = { 'hot-choc': 1 };
+
+      function getBotName() {
+        return localStorage.getItem('sc_bot_name') || 'Sugar AI';
+      }
+
+      function getCustomerCallName() {
+        const custom = localStorage.getItem('sc_chat_user_name');
+        if (custom && custom.trim()) return custom.trim();
+        const el = document.getElementById('customerGreetingName');
+        const txt = el ? el.textContent.trim() : '';
+        return (txt && txt !== 'Loyalty Member') ? txt.split(' ')[0] : 'friend';
+      }
+
+      function getLiveTicks() {
+        const progSrc = document.getElementById('progressCount');
+        const m = progSrc ? progSrc.textContent.match(/(\d+)/) : null;
+        return m ? parseInt(m[1], 10) : 0;
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function loadChatHistory() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_chat_history') || 'null');
+          if (Array.isArray(saved) && saved.length) return saved;
+        } catch (e) {}
+        return [{
+          role: 'bot',
+          text: 'Hey ' + getCustomerCallName() + '! How\'s your day going?',
+          time: nowTime()
+        }];
+      }
+
+      let chatMessages = loadChatHistory();
+
+      function saveChatHistory() {
+        try { localStorage.setItem('sc_chat_history', JSON.stringify(chatMessages.slice(-40))); } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+
+      function renderChatThread(showTyping) {
+        const thread = document.getElementById('scChatThread');
+        const botDisp = document.getElementById('scBotNameDisplay');
+        const botAvatar = document.getElementById('scBotAvatar');
+        const bName = getBotName();
+        if (botDisp) botDisp.textContent = bName;
+        if (botAvatar) botAvatar.textContent = bName.charAt(0).toUpperCase();
+        if (!thread) return;
+
+        let html = chatMessages.map(function (msg) {
+          if (msg.role === 'user') {
+            return '<div class="sc-chat-bubble user">' + escapeHtml(msg.text) +
+              '<span class="sc-chat-time">' + escapeHtml(msg.time || '') + '</span></div>';
+          }
+          let cardHtml = '';
+          if (msg.pick) {
+            cardHtml = '<div class="sc-chat-pick-card" style="margin-top:8px;" onclick="window.scOrderSpecific(\'' + msg.pick.id + '\')">' +
+              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.25rem;border-radius:12px;">' + msg.pick.icon + '</div>' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div class="sc-special-kicker">' + escapeHtml(bName.toUpperCase()) + '\'S PICK</div>' +
+                '<div class="sc-special-title" style="font-size:0.88rem;">' + escapeHtml(msg.pick.name) + '</div>' +
+                '<div class="sc-special-meta">₹' + msg.pick.price + ' · Tap to order →</div>' +
+              '</div></div>' +
+              '<div class="sc-chat-actions" style="margin-top:6px;">' +
+                '<button type="button" class="sc-btn-dark" onclick="document.getElementById(\'openScannerBtn\')?.click()">Come to shop</button>' +
+                '<button type="button" class="sc-btn-amber" onclick="window.scOrderSpecific(\'' + msg.pick.id + '\')">Order now</button>' +
+              '</div>';
+          }
+          return '<div class="sc-chat-bubble bot">' + escapeHtml(msg.text) + cardHtml +
+            '<span class="sc-chat-time">' + escapeHtml(msg.time || '') + '</span></div>';
+        }).join('');
+
+        if (showTyping) {
+          html += '<div class="sc-chat-bubble bot"><div class="sc-typing-dots"><span></span><span></span><span></span></div></div>';
+        }
+        thread.innerHTML = html;
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function generateSmartReply(userText) {
+        const lower = userText.toLowerCase().trim();
+        const uName = getCustomerCallName();
+        const bName = getBotName();
+        const ticks = getLiveTicks();
+
+        // 1. Greetings — natural human WhatsApp vibe
+        if (/^(hi+|hello+|hey+|hlo+|yo+|sup|good morning|good evening|good afternoon|namaste)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Hey ' + uName + '! How\'s your day going?',
+              'Hey ' + uName + ', what\'s up? Everything good today?',
+              'Hi ' + uName + '! How are you feeling today?'
+            ]),
+            pick: null
+          };
+        }
+
+        // 2. Casual check-in & everyday human chat ("good", "what about u", "wbu", "nothing", "work", etc.)
+        if (/^(good|fine|ok|okay|great|not bad|doing good|all good|cool|nice|super|alright)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Nice, glad to hear that! Doing anything fun today or just relaxing?',
+              'Good to know! Busy day or taking it easy?'
+            ]),
+            pick: null
+          };
+        }
+        if (/how are you|hru|how r u|what about you|what about u\??|wbu|and you|and u\??|how about u|how about you/i.test(lower)) {
+          return {
+            text: pickOne([
+              'I\'m doing great, ' + uName + '! Just enjoying the chill vibes here. What are you up to right now?',
+              'Pretty good on my side! Just hanging out. How\'s your day been so far?'
+            ]),
+            pick: null
+          };
+        }
+        if (/^(yes|yeah|yep|yup|sure|ok sure|haan|ha)[!. ]*$/i.test(lower)) {
+          return {
+            text: 'Awesome! Tell me what kind of mood you\'re in — something warm, chilled, or chocolatey?',
+            pick: null
+          };
+        }
+        if (/^(no|nope|nah|not really|nothing|nthg|nothing much|nm)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Haha fair enough! Sometimes doing nothing is the best plan.',
+              'Got it, just taking it slow today. Anything good happening this week?'
+            ]),
+            pick: null
+          };
+        }
+        if (/work|office|college|class|study|exam|project|busy|coding|meeting/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Oof, sounds like a busy day! Hope it wraps up smoothly for you.',
+              'Keep pushing through, ' + uName + '! Make sure you take a little break too.'
+            ]),
+            pick: null
+          };
+        }
+        if (/movie|music|song|game|sleep|rest|chill|home|tv|series/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Oh nice, that sounds super relaxing!',
+              'Solid plan honestly. Enjoy your downtime, ' + uName + '!'
+            ]),
+            pick: null
+          };
+        }
+        if (/bored|free/i.test(lower)) {
+          return {
+            text: 'Haha slow days happen. Watching anything good or just scrolling?',
+            pick: null
+          };
+        }
+
+        // 3. Loyalty / Ticks / Rewards queries
+        if (/(tick|stamp|point|card|reward|offer|discount|20%|50%|gift|scan|qr)/i.test(lower)) {
+          let nextMsg = '';
+          if (ticks >= 11) nextMsg = 'You\'ve got all 11 ticks, ' + uName + ' — your free gift is ready! Just show the counter.';
+          else if (ticks >= 8) nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks (50% off is unlocked!). Just ' + (11 - ticks) + ' more for your free gift.';
+          else if (ticks >= 5) nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks, so 20% off is ready. Only ' + (8 - ticks) + ' more for 50% off!';
+          else nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks right now. ' + (5 - ticks) + ' more and you hit 20% off!';
+          if (/2nd|second|twice|again/.test(lower)) {
+            nextMsg += ' Also, 1st scan of the day goes through right away, and a 2nd one just needs a quick tap from the cashier.';
+          }
+          return { text: nextMsg, pick: null };
+        }
+
+        // 4. Today's Special & Menu queries
+        if (/special|today/i.test(lower)) {
+          const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Warm Biscoff Brownie';
+          return {
+            text: 'Today\'s special is ' + spTitle + ' — really good if you want something fresh!',
+            pick: MENU_ITEMS[1]
+          };
+        }
+        if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
+          const listStr = MENU_ITEMS.map(function (m) { return m.name + ' (₹' + m.price + ')'; }).join(', ');
+          return { text: 'Right now we\'ve got: ' + listStr + '. Anything catch your eye?', pick: null };
+        }
+        if (/warm|hot|cozy|cosy|winter|rain/i.test(lower)) {
+          return { text: 'Oh, definitely go for something warm — Hot chocolate or Cardamom Milk Cake hits the spot.', pick: MENU_ITEMS[0] };
+        }
+        if (/cold|chill|ice|shake|cool|summer/i.test(lower)) {
+          return { text: 'Chilled sounds great right now. Have you tried our Classic Tiramisu Jar or Belgian Choco Shake?', pick: MENU_ITEMS[3] };
+        }
+        if (/cake|brownie|bake|suggest|recommend|craving|hungry|sweet|give me|want something|order|dessert/i.test(lower)) {
+          return { text: 'If you want something really satisfying right now, our Warm Biscoff Brownie is a huge favorite.', pick: MENU_ITEMS[1] };
+        }
+
+        // 5. Moods & feelings — empathetic, human
+        if (/low|sad|down|cry|upset|bad|rough|heavy|depress/.test(lower)) {
+          return { text: 'Aw, I\'m sorry ' + uName + '. Rough days are exhausting. Want to vent about it, or should I pick something warm and comforting for you?', pick: MENU_ITEMS[0] };
+        }
+        if (/stress|anxious|work|busy|pressure|tense/.test(lower)) {
+          return { text: 'Sounds like a lot on your plate right now. Take a breather — even 10 minutes with something sweet helps reset.', pick: MENU_ITEMS[1] };
+        }
+        if (/tired|sleepy|exhaust|long day|drain/.test(lower)) {
+          return { text: 'You\'ve earned a proper break today. Something rich with a touch of espresso might give you a nice little lift.', pick: MENU_ITEMS[2] };
+        }
+        if (/celebrat|party|birthday|win|promo|anniversary/.test(lower)) {
+          return { text: 'Wait, what are we celebrating?! Congrats ' + uName + '! Definitely calls for a treat.', pick: MENU_ITEMS[3] };
+        }
+        if (/happy|awesome|excited/.test(lower)) {
+          return { text: 'Love that! Good days deserve something nice too.', pick: MENU_ITEMS[4] };
+        }
+        if (/home|miss|nostalg|family/.test(lower)) {
+          return { text: 'Missing home hits different. Warm cardamom & milk flavors always feel a little closer to home.', pick: MENU_ITEMS[5] };
+        }
+
+        // 6. Identity / Name / Thanks / Bye
+        if (/who are you|your name|ur name|u name|what.*name|call u|call you|what can you do/i.test(lower)) {
+          return { text: 'I\'m ' + bName + '! You can also rename me anytime using the ✏️ Name button at the top.', pick: null };
+        }
+        if (/thank|thx|nice|cool|ok cool/i.test(lower)) {
+          return { text: pickOne(['Anytime ' + uName + '!', 'Of course! Let me know whenever you feel like chatting.']), pick: null };
+        }
+        if (/bye|see ya|later|gn|good night/i.test(lower)) {
+          return { text: 'Take care ' + uName + '! Catch you later.', pick: null };
+        }
+
+        // 7. Natural conversational fallback (stays in human conversation)
+        return {
+          text: pickOne([
+            'Haha got you, ' + uName + '! Tell me more about that.',
+            'Oh really? How\'s that going for you?',
+            'I hear you! Anything else fun happening today?'
+          ]),
+          pick: null
+        };
+      }
+
+      async function fetchAiReplyIfConfigured(userText) {
+        const isLocalServer = location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1' ||
+          location.port === '8085' ||
+          location.port === '8080' ||
+          /^(192\.168\.|10\.|172\.)/.test(location.hostname) ||
+          location.hostname.includes('trycloudflare.com');
+        const endpoint = window.SC_AI_ENDPOINT ||
+          (isLocalServer
+            ? '/api/sweet-chat'
+            : 'https://rhqpiskqgfmotazjzbnm.supabase.co/functions/v1/sweet-chat');
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: userText,
+              customerName: getCustomerCallName(),
+              botName: getBotName(),
+              ticks: getLiveTicks(),
+              history: chatMessages.slice(-9, -1).map(function (m) { return { role: m.role, text: m.text }; })
+            })
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          if (data && data.reply) {
+            const matchedPick = data.pickId ? MENU_ITEMS.find(function (m) { return m.id === data.pickId; }) : null;
+            return { text: data.reply, pick: matchedPick || null };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function pushUserAndReply(userText) {
+        chatMessages.push({ role: 'user', text: userText, time: nowTime() });
+        saveChatHistory();
+        renderChatThread(true);
+        (async function () {
+          let res = await fetchAiReplyIfConfigured(userText);
+          const badge = document.getElementById('scChatModeBadge');
+          if (res) {
+            if (badge) { badge.textContent = 'Gemini AI'; badge.style.color = '#059669'; }
+          } else {
+            if (badge) { badge.textContent = 'Offline'; badge.style.color = '#b45309'; }
+            await new Promise(function (r) { setTimeout(r, 420); });
+            res = generateSmartReply(userText);
+          }
+          if (res.pick) currentPick = res.pick;
+          chatMessages.push({ role: 'bot', text: res.text, pick: res.pick, time: nowTime() });
+          saveChatHistory();
+          renderChatThread(false);
+        })();
+      }
+
+      window.scSwitchTab = function (tab) {
+        const map = { home: 'tabViewHome', chat: 'tabViewChat', order: 'tabViewOrder', card: 'tabViewCard' };
+        Object.keys(map).forEach(function (k) {
+          const el = document.getElementById(map[k]);
+          if (el) el.classList.toggle('active', k === tab);
+        });
+        document.querySelectorAll('#customerBottomNav .sc-bottom-tab').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.scTab === tab);
+        });
+        if (tab === 'chat') renderChatThread(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.scOpenChatMood = function (mood) {
+        window.scSwitchTab('chat');
+        pushUserAndReply('Feeling ' + mood.toLowerCase() + ' today.');
+      };
+
+      window.scAskPrompt = function (promptText) {
+        window.scSwitchTab('chat');
+        pushUserAndReply(promptText);
+      };
+
+      window.scSendChat = function () {
+        const input = document.getElementById('scChatInput');
+        if (!input || !input.value.trim()) return;
+        const txt = input.value.trim();
+        input.value = '';
+        pushUserAndReply(txt);
+      };
+
+      window.scRenameChat = function () {
+        const newBot = prompt('Name your AI assistant (e.g. Sugar AI, Choco, Sweetie):', getBotName());
+        if (newBot !== null && newBot.trim()) {
+          localStorage.setItem('sc_bot_name', newBot.trim());
+        }
+        const newUser = prompt('What name should the AI call you?', getCustomerCallName());
+        if (newUser !== null && newUser.trim()) {
+          localStorage.setItem('sc_chat_user_name', newUser.trim());
+        }
+        renderChatThread(false);
+      };
+
+      window.scClearChat = function () {
+        chatMessages = [{
+          role: 'bot',
+          text: 'Fresh start, ' + getCustomerCallName() + '! I\'m ' + getBotName() + '. What are you craving or how are you feeling today?',
+          time: nowTime()
+        }];
+        saveChatHistory();
+        renderChatThread(false);
+      };
+
+      let recognition = null;
+      window.scToggleVoice = function () {
+        const micBtn = document.getElementById('scChatMicBtn');
+        const input = document.getElementById('scChatInput');
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          alert('Voice input is not supported in this browser view. You can type your message below!');
+          return;
+        }
+        if (recognition) {
+          recognition.stop();
+          recognition = null;
+          if (micBtn) micBtn.classList.remove('listening');
+          return;
+        }
+        recognition = new SpeechRec();
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        if (micBtn) micBtn.classList.add('listening');
+        recognition.onresult = function (e) {
+          const transcript = e.results[0][0].transcript;
+          if (input) input.value = transcript;
+          window.scSendChat();
+        };
+        recognition.onerror = function () {
+          if (micBtn) micBtn.classList.remove('listening');
+          recognition = null;
+        };
+        recognition.onend = function () {
+          if (micBtn) micBtn.classList.remove('listening');
+          recognition = null;
+        };
+        recognition.start();
+      };
+
+      window.scOrderSpecific = function (id) {
+        cart[id] = (cart[id] || 0) + 1;
+        renderOrderList();
+        window.scSwitchTab('order');
+      };
+
+      window.scOrderPick = function () {
+        if (currentPick) window.scOrderSpecific(currentPick.id);
+        else window.scSwitchTab('order');
+      };
+
+      window.scSetFulfillment = function (mode) {
+        fulfillment = mode;
+        const p = document.getElementById('scFulfillPickup');
+        const d = document.getElementById('scFulfillDelivery');
+        const note = document.getElementById('scOrderPrepNote');
+        if (p) p.classList.toggle('active', mode === 'pickup');
+        if (d) d.classList.toggle('active', mode === 'delivery');
+        if (note) {
+          note.textContent = mode === 'pickup'
+            ? 'Ready in about 15 min — we will notify you.'
+            : 'Delivered warm in about 30–40 min — pay on arrival or counter.';
+        }
+      };
+
+      window.scFilterMenu = function (cat, btn) {
+        activeCategory = cat;
+        document.querySelectorAll('#scOrderCats .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderOrderList();
+      };
+
+      window.scStepQty = function (id, delta) {
+        cart[id] = Math.max(0, (cart[id] || 0) + delta);
+        renderOrderList();
+      };
+
+      window.scPlaceOrder = async function () {
+        let count = 0;
+        let total = 0;
+        const orderedItems = [];
+        MENU_ITEMS.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          if (q > 0) {
+            count += q;
+            total += q * item.price;
+            orderedItems.push(q + '× ' + item.name);
+          }
+        });
+        if (count === 0) {
+          alert('Please add at least 1 item to place an order.');
+          return;
+        }
+        const custName = document.getElementById('customerGreetingName')?.textContent?.trim() || 'Customer';
+        const custPhone = document.getElementById('cardMemberPhone')?.textContent?.trim() || '';
+        const orderId = 'ORD-' + Math.floor(100 + Math.random() * 900);
+        try {
+          await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'create',
+              id: orderId,
+              customerName: custName,
+              customerPhone: custPhone,
+              fulfillment: fulfillment,
+              items: orderedItems.join(', '),
+              total: total
+            })
+          });
+          localStorage.setItem('sc_active_order_id', orderId);
+          localStorage.setItem('sc_active_order_status', 'placed');
+          renderCustomerOrderBanner({ id: orderId, status: 'placed', items: orderedItems.join(', '), total: total });
+        } catch (e) {
+          alert('Order placed (' + orderId + ')!');
+        }
+      };
+
+      function renderCustomerOrderBanner(order) {
+        const b1 = document.getElementById('scCustomerOrderBanner');
+        const b2 = document.getElementById('scHomeOrderBanner');
+        if (!order || order.status === 'delivered') {
+          if (b1) b1.style.display = 'none';
+          if (b2) b2.style.display = 'none';
+          return;
+        }
+        const isReady = order.status === 'ready';
+        const bg = isReady ? '#ecfdf5' : '#fef3c7';
+        const border = isReady ? '1.5px solid #10b981' : '1.5px solid #f59e0b';
+        const color = isReady ? '#065f46' : '#92400e';
+        const msg = isReady
+          ? '🎉 Order ' + order.id + ' is READY! Please collect at the counter.'
+          : '⏳ Order ' + order.id + ' Placed (' + (order.items || '') + ' · ₹' + (order.total || '') + ') — preparing...';
+        [b1, b2].forEach(function (el) {
+          if (!el) return;
+          el.style.display = 'block';
+          el.style.background = bg;
+          el.style.border = border;
+          el.style.color = color;
+          el.textContent = msg;
+        });
+      }
+
+      async function pollMyOrderStatus() {
+        const activeId = localStorage.getItem('sc_active_order_id');
+        if (!activeId) return;
+        try {
+          const resp = await fetch('/api/orders');
+          if (!resp.ok) return;
+          const orders = await resp.json();
+          const mine = Array.isArray(orders) ? orders.find(function (o) { return o.id === activeId; }) : null;
+          if (!mine) return;
+          const prevStatus = localStorage.getItem('sc_active_order_status');
+          renderCustomerOrderBanner(mine);
+          if (mine.status === 'ready' && prevStatus !== 'ready') {
+            localStorage.setItem('sc_active_order_status', 'ready');
+            if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
+              try { window.audioPlayer.playChime(); } catch (e) {}
+            }
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
+            }
+          } else if (mine.status === 'delivered') {
+            localStorage.removeItem('sc_active_order_id');
+            localStorage.removeItem('sc_active_order_status');
+          }
+        } catch (e) {}
+      }
+      setInterval(pollMyOrderStatus, 4000);
+      pollMyOrderStatus();
+
+      function renderOrderList() {
+        const listEl = document.getElementById('scOrderList');
+        if (!listEl) return;
+        const visible = activeCategory === 'All'
+          ? MENU_ITEMS
+          : MENU_ITEMS.filter(function (i) { return i.cat === activeCategory; });
+        listEl.innerHTML = visible.map(function (item) {
+          const qty = cart[item.id] || 0;
+          return '<div class="sc-order-item">' +
+            '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+              '<div class="sc-special-thumb" style="width:48px;height:48px;font-size:1.25rem;border-radius:12px;">' + item.icon + '</div>' +
+              '<div><div style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + item.name + '</div>' +
+              '<div style="font-size:0.76rem;color:var(--text-secondary);">₹' + item.price + ' · ' + item.cat + '</div></div>' +
+            '</div>' +
+            '<div class="sc-order-stepper">' +
+              '<button type="button" class="sc-step-btn" onclick="window.scStepQty(\'' + item.id + '\', -1)">−</button>' +
+              '<span style="font-size:0.86rem;font-weight:800;min-width:16px;text-align:center;">' + qty + '</span>' +
+              '<button type="button" class="sc-step-btn plus" onclick="window.scStepQty(\'' + item.id + '\', 1)">+</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        let count = 0;
+        let total = 0;
+        MENU_ITEMS.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          count += q;
+          total += q * item.price;
+        });
+        const metaEl = document.getElementById('scCartMeta');
+        const totalEl = document.getElementById('scCartTotal');
+        if (metaEl) metaEl.textContent = count + (count === 1 ? ' item' : ' items') + ' · +1 tick when paid';
+        if (totalEl) totalEl.textContent = '₹' + total;
+      }
+
+      function syncHomeSummary() {
+        const nameSrc = document.getElementById('customerGreetingName');
+        const nameDst = document.getElementById('scHomeName');
+        if (nameSrc && nameDst && nameSrc.textContent.trim()) {
+          nameDst.textContent = nameSrc.textContent.trim();
+        }
+        const progSrc = document.getElementById('progressCount');
+        const ticksDst = document.getElementById('scHomeTicks');
+        const nextDst = document.getElementById('scHomeNextReward');
+        const dots = document.querySelectorAll('#scHomeDots .sc-home-dot');
+        if (progSrc) {
+          const m = progSrc.textContent.match(/(\d+)/);
+          const count = m ? parseInt(m[1], 10) : 0;
+          if (ticksDst) ticksDst.textContent = count + ' / 11 ticks';
+          dots.forEach(function (dot, i) {
+            dot.classList.toggle('filled', i < count);
+          });
+          if (nextDst) {
+            if (count >= 11) nextDst.textContent = 'Free Gift unlocked! Tap to claim →';
+            else if (count >= 8) nextDst.textContent = (11 - count) + ' more for Free Gift · Tap to view card →';
+            else if (count >= 5) nextDst.textContent = (8 - count) + ' more for 50% off · Tap to view card →';
+            else nextDst.textContent = (5 - count) + ' more for 20% off · Tap to view card →';
+          }
+        }
+        try {
+          const savedSpecial = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          if (savedSpecial && savedSpecial.name) {
+            const t = document.getElementById('scSpecialTitle');
+            const m = document.getElementById('scSpecialMeta');
+            if (t) t.textContent = savedSpecial.name;
+            if (m) m.textContent = (savedSpecial.price ? '₹' + savedSpecial.price + ' · ' : '') + 'Set from the owner app';
+          }
+        } catch (e) {}
+      }
+
+      const hr = new Date().getHours();
+      const greetEl = document.getElementById('scHomeTimeGreet');
+      if (greetEl) {
+        greetEl.textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      }
+
+      renderOrderList();
+      syncHomeSummary();
+
+      const observer = new MutationObserver(syncHomeSummary);
+      const progEl = document.getElementById('progressCount');
+      const greetNameEl = document.getElementById('customerGreetingName');
+      if (progEl) observer.observe(progEl, { childList: true, characterData: true, subtree: true });
+      if (greetNameEl) observer.observe(greetNameEl, { childList: true, characterData: true, subtree: true });
+    })();
+  </script>
 </body>
 
 </html>

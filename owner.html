@@ -314,9 +314,51 @@
            SECTION 2: STORE OWNER MANAGEMENT DASHBOARD
            ===================================================================== -->
       <div id="ownerDashboardSection" class="store-owner-dashboard" style="display: none; width: 100%;">
+        <div class="sc-owner-shell">
+          <!-- Dark Espresso Left Sidebar -->
+          <aside class="sc-owner-sidebar">
+            <div class="sc-owner-brand">
+              <div class="owner-badge-icon" style="width: 38px; height: 38px; flex-shrink: 0;">
+                <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+                  alt="Sugar Cubes Hopes Logo" class="owner-badge-logo-img">
+              </div>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff; line-height: 1.2;">Sugar Cubes Hopes</div>
+                <div style="font-size: 0.68rem; color: #cbb9ab;">Owner · Counter Terminal</div>
+              </div>
+            </div>
 
-        <!-- Store Owner Top Header -->
-        <div class="owner-header-bar">
+            <nav class="sc-owner-nav" aria-label="Owner Terminal Navigation">
+              <button type="button" class="sc-owner-nav-btn active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
+                <span>📊 Dashboard &amp; customers</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
+                <span>🛍️ Orders</span>
+                <span style="font-size:0.65rem;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:999px;">Preview</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
+                <span>💛 Sweet alerts</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="menu" onclick="window.scSwitchOwnerPanel('menu')">
+                <span>🍰 Menu &amp; moods</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="qr" onclick="window.scSwitchOwnerPanel('qr')">
+                <span>📷 Store QR &amp; security</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="settings" onclick="window.scSwitchOwnerPanel('settings')">
+                <span>⚙️ Settings &amp; versions</span>
+              </button>
+              <a href="index.html" class="sc-owner-nav-btn" style="text-decoration: none;">
+                <span>🎟️ Customer Pass ↗</span>
+              </a>
+            </nav>
+          </aside>
+
+          <!-- Main Owner Workspace -->
+          <div class="sc-owner-main">
+
+        <!-- Store Owner Top Header (Hidden visually; IDs preserved for owner.js bindings) -->
+        <div class="owner-header-bar" style="display: none !important;">
           <div class="owner-title-wrap">
             <div class="owner-badge-icon">
               <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
@@ -353,6 +395,9 @@
             </a>
           </div>
         </div>
+
+        <!-- PANEL 1: DASHBOARD & CUSTOMERS -->
+        <div id="ownerPanelDashboard" class="sc-owner-panel active">
 
         <!-- Live Same-Day Approval Alerts Banner -->
         <div id="repeatApprovalAlertBanner" class="repeat-approval-banner" style="display: none;">
@@ -505,6 +550,51 @@
           </div>
         </div>
 
+        </div><!-- /#ownerPanelDashboard -->
+
+        <!-- PANEL 2: ORDERS -->
+        <div id="ownerPanelOrders" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">Incoming Orders</h3>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Tap <strong>Mark Ready</strong> to notify the customer, then <strong>Delivered</strong> to clear it from the list.</p>
+              </div>
+              <span style="font-size:0.72rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--gold-subtle);color:var(--gold-primary);">Placed → Ready → Delivered</span>
+            </div>
+            <div id="scOwnerOrdersQueue" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: SWEET ALERTS -->
+        <div id="ownerPanelAlerts" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0 0 6px;">💛 Daily Sweet Alerts &amp; Manual Push</h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">Control automated Morning/Afternoon/Evening/Night notifications or send a 1-minute manual Sweet Alert.</p>
+            <button type="button" class="primary-btn" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">
+              Open Sweet Alerts &amp; Push Controls
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL 4: MENU & MOODS (TODAY'S SPECIAL) -->
+        <div id="ownerPanelMenu" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px; display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">🍰 Today's Special (Shows on Customer Home)</h3>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin:0;">Update today's featured dessert name and price — customers see it on their Home screen.</p>
+            <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:center;">
+              <input id="scOwnerSpecialName" type="text" class="custom-input" placeholder="e.g. Warm Biscoff Brownie" value="Warm Biscoff Brownie" />
+              <input id="scOwnerSpecialPrice" type="number" class="custom-input" placeholder="Price ₹" value="180" />
+              <button type="button" class="primary-btn" onclick="window.scSaveTodaysSpecial()">Save Special</button>
+            </div>
+            <div id="scOwnerSpecialSavedMsg" style="font-size:0.76rem;color:#059669;font-weight:700;display:none;">✓ Saved Today's Special!</div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: STORE QR & SECURITY -->
+        <div id="ownerPanelQr" class="sc-owner-panel">
         <!-- Store Counter Standee & Cashier Terminal (CONSOLIDATED 1 UNIVERSAL QR) -->
         <div class="store-counter-grid single-standee-layout">
           <!-- The Unified All-in-One Store Counter Standee Card -->
@@ -604,7 +694,53 @@
             </div>
           </div>
         </div>
+        </div><!-- /#ownerPanelQr -->
 
+        <!-- PANEL 6: SETTINGS & VERSIONS -->
+        <div id="ownerPanelSettings" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px; display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">⚙️ Settings, Cashier PIN &amp; App Versions</h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin:0;">Manage Cashier PIN, broadcast Customer/Owner APK updates, or sign out of the terminal.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="primary-btn" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">Open Settings &amp; Version Broadcast</button>
+            </div>
+          </div>
+        </div>
+
+          </div><!-- /.sc-owner-main -->
+        </div><!-- /.sc-owner-shell -->
+
+        <!-- Mobile Option 1: More Pop-up Sheet -->
+        <div id="scOwnerMoreSheet" class="sc-owner-more-sheet" aria-label="More Owner Tools">
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('menu')">
+            <span>🍰</span><span>Menu &amp; moods</span>
+          </button>
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('qr')">
+            <span>📷</span><span>Store QR</span>
+          </button>
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('settings')">
+            <span>⚙️</span><span>Settings</span>
+          </button>
+          <a href="index.html" class="sc-owner-more-item">
+            <span>🎟️</span><span>Customer Pass ↗</span>
+          </a>
+        </div>
+
+        <!-- Mobile Option 1: Fixed 4-Tab Bottom Navigation -->
+        <nav id="scOwnerMobileNav" class="sc-owner-bottom-nav" aria-label="Owner Mobile Navigation">
+          <button type="button" class="sc-bottom-tab active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
+            <span>📊</span><span>Home</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
+            <span>🛍️</span><span>Orders</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
+            <span>💛</span><span>Alerts</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" id="scOwnerMoreBtn" onclick="window.scToggleOwnerMore()">
+            <span>☰</span><span>More</span>
+          </button>
+        </nav>
       </div>
 
     </div>
@@ -1134,6 +1270,130 @@
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
   <script src="js/owner.js?v=20261130_v106" onerror="this.onerror=null;this.src='owner.js?v=20261130_v106'"></script>
+  <script>
+    window.scSwitchOwnerPanel = function (panel) {
+      var map = {
+        dashboard: 'ownerPanelDashboard',
+        orders: 'ownerPanelOrders',
+        alerts: 'ownerPanelAlerts',
+        menu: 'ownerPanelMenu',
+        qr: 'ownerPanelQr',
+        settings: 'ownerPanelSettings'
+      };
+      Object.keys(map).forEach(function (k) {
+        var el = document.getElementById(map[k]);
+        if (el) el.classList.toggle('active', k === panel);
+      });
+      document.querySelectorAll('.sc-owner-nav-btn, #scOwnerMobileNav .sc-bottom-tab').forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.scOpanel === panel);
+      });
+      var moreBtn = document.getElementById('scOwnerMoreBtn');
+      if (moreBtn && ['menu', 'qr', 'settings'].indexOf(panel) !== -1) {
+        moreBtn.classList.add('active');
+      }
+      var sheet = document.getElementById('scOwnerMoreSheet');
+      if (sheet) sheet.classList.remove('open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.scToggleOwnerMore = function () {
+      var sheet = document.getElementById('scOwnerMoreSheet');
+      if (sheet) sheet.classList.toggle('open');
+    };
+
+    window.scSaveTodaysSpecial = function () {
+      var nameEl = document.getElementById('scOwnerSpecialName');
+      var priceEl = document.getElementById('scOwnerSpecialPrice');
+      var msgEl = document.getElementById('scOwnerSpecialSavedMsg');
+      if (!nameEl || !nameEl.value.trim()) return;
+      try {
+        localStorage.setItem('sc_todays_special', JSON.stringify({
+          name: nameEl.value.trim(),
+          price: priceEl ? priceEl.value.trim() : ''
+        }));
+      } catch (e) {}
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        setTimeout(function () { msgEl.style.display = 'none'; }, 2500);
+      }
+    };
+
+    var scSampleOrder = {
+      id: 'ORD-104',
+      customerName: 'Sample Customer',
+      customerPhone: '',
+      fulfillment: 'pickup',
+      items: '1× Hot Chocolate',
+      total: 140,
+      status: 'placed',
+      isSample: true
+    };
+
+    window.scOwnerUpdateOrder = async function (orderId, newStatus) {
+      if (orderId === 'ORD-104' && scSampleOrder) {
+        scSampleOrder.status = newStatus;
+        window.scLoadOwnerOrders();
+        return;
+      }
+      try {
+        await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'update_status', id: orderId, status: newStatus })
+        });
+      } catch (e) {}
+      window.scLoadOwnerOrders();
+    };
+
+    window.scLoadOwnerOrders = async function () {
+      var listEl = document.getElementById('scOwnerOrdersQueue');
+      if (!listEl) return;
+      var orders = [];
+      try {
+        var r = await fetch('/api/orders');
+        if (r.ok) {
+          var data = await r.json();
+          if (Array.isArray(data)) orders = data;
+        }
+      } catch (e) {}
+
+      var active = orders.filter(function (o) { return o && o.status !== 'delivered'; });
+      if (orders.length === 0 && scSampleOrder.status !== 'delivered') {
+        active = [scSampleOrder];
+      }
+
+      if (active.length === 0) {
+        listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:0.82rem;color:var(--text-muted);background:#faf6ef;border-radius:14px;">No pending orders right now. New customer orders appear here automatically!</div>';
+        return;
+      }
+
+      listEl.innerHTML = active.map(function (o) {
+        var isReady = o.status === 'ready';
+        var statusPill = isReady
+          ? '<span style="font-size:0.7rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 9px;border-radius:999px;">✓ Ready · Customer Notified</span>'
+          : '<span style="font-size:0.7rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 9px;border-radius:999px;">⏳ Placed</span>';
+        var actionBtn = isReady
+          ? '<button type="button" class="sc-btn-dark" style="background:#059669;" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'delivered\')">✓ Delivered</button>'
+          : '<button type="button" class="sc-btn-amber" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'ready\')">Mark Ready</button>';
+        var waBtn = (isReady && o.customerPhone)
+          ? '<a href="https://wa.me/91' + encodeURIComponent(o.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (o.customerName || '') + ', your Sugar Cubes Hopes order ' + o.id + ' is READY for pickup!') + '" target="_blank" style="padding:10px 12px;border-radius:12px;background:#dcfce7;color:#166534;font-size:0.78rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
+          : '';
+        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+              '<span style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
+              statusPill +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-secondary);">' + (o.items || '') + ' (₹' + (o.total || 0) + ') · ' + ((o.fulfillment || 'pickup').toUpperCase()) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + waBtn + actionBtn + '</div>' +
+        '</div>';
+      }).join('');
+    };
+
+    setInterval(window.scLoadOwnerOrders, 4000);
+    window.scLoadOwnerOrders();
+  </script>
 </body>
 
 </html>
