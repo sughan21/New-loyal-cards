@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "brand": "Sugar Cubes Hopes",
   "slots": {
     "morning": {
@@ -11,16 +11,22 @@
         "✨ Make Today Your Sweetest Day"
       ],
       "messages": [
-        "Good morning! No matter how busy today gets, don't forget to smile. Make today the best day by adding something sweet with Sugar Cubes Hopes! {progress}",
-        "Every beautiful morning deserves a little sweetness ahead. Whenever you need a reason to smile today, we're waiting for you at Sugar Cubes Hopes! {progress}",
-        "Sending warm morning energy, {name}! Work hard, shine bright, and gift yourself a sweet reward at Sugar Cubes Hopes today. {progress}",
-        "Life feels lighter when there's something sweet to look forward to. Drop by Sugar Cubes Hopes today and brighten your day! {progress}",
-        "A fresh day, a fresh start! Take a moment for yourself today — your favorite dessert at Sugar Cubes Hopes is waiting with love. {progress}",
-        "Wishing you a peaceful morning, {name}! Whenever your heart asks for a little comfort today, come share a sweet bite with us. {progress}",
-        "Don't let stress steal your smile today. Remember, pure happiness is just one sweet bite away at Sugar Cubes Hopes! {progress}",
-        "Start today believing something wonderful will happen — let it be a delicious dessert moment at Sugar Cubes Hopes! {progress}",
-        "You work so hard every single day, {name}. Promise yourself one small sweet treat just for your happiness today! {progress}",
-        "Good vibes start with a sweet thought! We're crafting fresh desserts all day at Sugar Cubes Hopes — come say hi! {progress}"
+        "Today's forecast: 100% chance of something warm, chocolaty & sweet waiting for you. {progress}",
+        "Fresh ovens, melted chocolate & good vibes are already awake at Sugar Cubes Hopes! {progress}",
+        "Hey {name}, skip the boring routine — give yourself one delicious little reward today. {progress}",
+        "A morning coffee or brownie break makes every busy schedule feel lighter. {progress}",
+        "Warm waffles, rich cocoa aroma & chilled scoops — pick your mood whenever you're nearby! {progress}",
+        "Sending bright morning energy, {name}! Make today feel like a mini celebration with a treat. {progress}",
+        "Great days often start with one small sweet promise to yourself. We've got your favorite ready! {progress}",
+        "Bring a friend along today — every bite tastes twice as good when shared at Sugar Cubes Hopes! {progress}",
+        "Don't let traffic or deadlines steal your cheer — pure dessert joy is right around the corner. {progress}",
+        "Your VIP pass misses you! Pop in anytime today and watch your loyalty ticks climb closer to rewards. {progress}",
+        "Crispy edges, gooey centers, cold scoops — whatever you crave today, it's waiting fresh! {progress}",
+        "Wishing you calm, smiles & something sweet to look forward to today, {name}! {progress}",
+        "Sometimes happiness is just five quiet minutes with a dessert made with love. {progress}",
+        "New day, fresh flavors! Swing by Sugar Cubes Hopes when you need a quick mood lift. {progress}",
+        "You work hard every single day, {name} — remember to celebrate the small wins too! {progress}",
+        "A sweet surprise makes any ordinary morning unforgettable. Come say hi today! {progress}"
       ]
     },
     "afternoon": {
@@ -32,16 +38,22 @@
         "😋 Afternoon Craving Calling?"
       ],
       "messages": [
-        "Half the day is done — take a deep breath, {name}! You deserve a gentle pause and something sweet at Sugar Cubes Hopes right now. {progress}",
-        "Feeling drained after lunch? Let a fresh, comforting dessert at Sugar Cubes Hopes bring your smile and energy right back! {progress}",
-        "Afternoons feel lighter when shared with sweetness. Bring a friend or enjoy a peaceful treat by yourself at Sugar Cubes Hopes! {progress}",
-        "Sometimes all a tiring afternoon needs is one spoonful of pure joy. Fresh desserts are waiting for you at Sugar Cubes Hopes! {progress}",
-        "You've been giving your best today, {name}. Reward your hard work with an afternoon treat made with love at Sugar Cubes Hopes! {progress}",
-        "Don't wait for a special day to celebrate yourself — today is already worth a sweet bite at Sugar Cubes Hopes. {progress}",
-        "Warm afternoon outside, sweet comfort inside! Step into Sugar Cubes Hopes and melt the midday stress away. {progress}",
-        "One small dessert break can turn an ordinary afternoon into the happiest part of your day. Come visit Sugar Cubes Hopes! {progress}",
-        "Feeling a midday sugar dip? Follow your heart straight to Sugar Cubes Hopes — fresh flavors are ready for you! {progress}",
-        "One sweet bite can change your whole mood, {name}. Come recharge your heart at Sugar Cubes Hopes this afternoon! {progress}"
+        "Post-lunch slump hitting hard, {name}? One chilled scoop or warm brownie fixes everything fast! {progress}",
+        "Step out for a 10-minute dessert break — your afternoon energy will thank you. {progress}",
+        "Hot sun outside, cool treats inside! Drop into Sugar Cubes Hopes for a refreshing recharge. {progress}",
+        "Half the day is done! Celebrate surviving the morning rush with your favorite sweet bite. {progress}",
+        "Tag your office or college buddy — afternoon desserts are the ultimate mood booster! {progress}",
+        "One spoonful of silky chocolate can turn a tiring afternoon right around. Come taste fresh magic! {progress}",
+        "You've been giving 100% today, {name} — now let us spoil you for a few sweet minutes. {progress}",
+        "Skip the ordinary snack today and treat your taste buds to something crafted fresh! {progress}",
+        "Midday craving alert! Crisp waffles, fudge & creamy shakes are calling your name. {progress}",
+        "Good conversations taste better over dessert! Meet someone special at Sugar Cubes Hopes today. {progress}",
+        "Don't wait for the weekend to feel pampered — today already deserves a little sweetness. {progress}",
+        "Feeling stressed? Melt it away with rich chocolate comfort made fresh right now. {progress}",
+        "Quick break = instant smile! Pop in with your loyalty card and stack another tick today. {progress}",
+        "A tiny afternoon treat turns an average Tuesday into a favorite memory. {progress}",
+        "Cool shakes, warm desserts & happy vibes — we saved a seat for you, {name}! {progress}",
+        "Listen to that sweet tooth — it knows exactly where happiness lives today! {progress}"
       ]
     },
     "evening": {
@@ -53,16 +65,22 @@
         "✨ Unwind at Sugar Cubes Hopes"
       ],
       "messages": [
-        "You made it through another busy day, {name}! Come unwind and let Sugar Cubes Hopes turn your evening into pure comfort. {progress}",
-        "The best conversations happen over desserts. Call someone you love and meet at Sugar Cubes Hopes this evening! {progress}",
-        "Long day at work or classes? Leave all the tiredness behind and treat your soul to something warm and sweet with us. {progress}",
-        "Golden hour feels even sweeter with your favorite treat in hand. Stop by Sugar Cubes Hopes on your way home! {progress}",
-        "Whether today was amazing or tough, a sweet bite at Sugar Cubes Hopes makes every evening feel warmer and kinder. {progress}",
-        "You gave your best today, {name} — now let us take care of you with something delicious at Sugar Cubes Hopes! {progress}",
-        "Happiness tastes like sharing a dessert with your favorite person tonight. Come create sweet memories at Sugar Cubes Hopes! {progress}",
-        "Don't rush straight home into chores — gift yourself 15 peaceful minutes of pure sweetness at Sugar Cubes Hopes! {progress}",
-        "Evening cravings are your heart's way of saying 'you deserve joy.' Listen to it and drop by Sugar Cubes Hopes! {progress}",
-        "Make tonight feel special, {name}! Bring your family or friends to Sugar Cubes Hopes for a cheerful evening treat. {progress}"
+        "Clocking out for the day, {name}? Stop by on your way home for warm evening comfort! {progress}",
+        "Golden hour + warm chocolate drizzle = the best ending to any busy day. {progress}",
+        "Call your favorite person and turn tonight's hangout into a Sugar Cubes Hopes dessert date! {progress}",
+        "Long day of classes or work? Leave the tiredness at the door and dig into pure joy. {progress}",
+        "Don't rush straight home to chores — take 15 cheerful minutes just for yourself tonight! {progress}",
+        "Whether today was hectic or wonderful, one sweet bite makes the evening glow brighter. {progress}",
+        "Fresh batch just hit the counter! Come catch that warm aroma before the evening rush clears it. {progress}",
+        "Bring family or friends tonight — nothing brings everyone together faster than shared desserts! {progress}",
+        "You crushed today's tasks, {name}! Reward yourself with something indulgent tonight. {progress}",
+        "Rainy breeze or cool evening? Pair the weather with warm brownies and melted chocolate. {progress}",
+        "Happiness is warm fudge over cold ice cream — treat your taste buds this evening! {progress}",
+        "Your loyalty card is ready to shine! Collect tonight's tick and get closer to your next offer. {progress}",
+        "Evening cravings don't lie — your heart wants something delicious right now! {progress}",
+        "Make a weekday night feel like Friday! Drop by Sugar Cubes Hopes for a cheerful treat. {progress}",
+        "Finish the rush with calm vibes and your top dessert pick tonight, {name}! {progress}",
+        "Sweet memories aren't only for birthdays — tonight is worth celebrating too! {progress}"
       ]
     },
     "night": {
@@ -74,16 +92,22 @@
         "💛 Before You Sleep Tonight..."
       ],
       "messages": [
-        "Every good day deserves a sweet goodbye. Before the night ends, treat yourself to one last smile at Sugar Cubes Hopes! {progress}",
-        "Dinner always feels a little incomplete without something sweet, doesn't it? Sneak in a dessert at Sugar Cubes Hopes before closing! {progress}",
-        "Sleep happier tonight with a warm heart and a sweet memory from Sugar Cubes Hopes. We're still waiting for you! {progress}",
-        "Still thinking about something sweet tonight, {name}? Take this as your sign — grab your favorite dessert before bedtime! {progress}",
-        "Slow down, enjoy the quiet night, and end your day on the sweetest note at Sugar Cubes Hopes. {progress}",
-        "A dessert at night isn't just food — it's peaceful comfort after everything you did today. Drop by Sugar Cubes Hopes tonight! {progress}",
-        "End today feeling grateful and happy, {name}. A sweet treat at Sugar Cubes Hopes is waiting for your VIP pass! {progress}",
-        "Late-night craving calling? Don't fight it — come smile with us at Sugar Cubes Hopes before lights out! {progress}",
-        "You deserve to finish today feeling cared for and cheerful. Stop by Sugar Cubes Hopes for one sweet final treat tonight! {progress}",
-        "Make tonight extra sweet, {name}! Drop into Sugar Cubes Hopes for your after-dinner dessert delight. {progress}"
+        "Dinner always feels 10% unfinished without dessert — sneak in one sweet bite before closing! {progress}",
+        "Late-night craving whispering? Follow it straight to Sugar Cubes Hopes before lights out! {progress}",
+        "Sleep happier tonight with a warm brownie or chilled scoop still fresh at the counter. {progress}",
+        "End tonight peacefully, {name} — nothing beats quiet late-evening dessert comfort. {progress}",
+        "Grab a late treat with friends or family and make tonight's drive home extra sweet! {progress}",
+        "Still awake thinking about chocolate? Consider this your official green light! {progress}",
+        "After everything you handled today, you've earned one final joyful spoonful tonight. {progress}",
+        "Sweet dreams really do start with Sugar Cubes Hopes — catch us before closing time! {progress}",
+        "One quick dessert stop tonight, one happy smile all the way to sleep, {name}! {progress}",
+        "Cozy night + velvety chocolate = pure bliss. Drop by for a quick treat before bed! {progress}",
+        "Don't go to sleep wishing you grabbed dessert — there's still time to treat yourself! {progress}",
+        "Turn tonight's post-dinner walk into a VIP reward visit at Sugar Cubes Hopes! {progress}",
+        "Warm fudge, crisp treats & friendly smiles are still waiting for you tonight. {progress}",
+        "Finish today feeling appreciated and cheerful, {name} — your pass is ready! {progress}",
+        "A tiny sweet moment right before bedtime makes tomorrow feel brighter already. {progress}",
+        "Last call for today's sweet cravings! Come grab your favorite before we wrap up. {progress}"
       ]
     }
   }

@@ -69,10 +69,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.0.4";
+      : "1.0.5";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 41;
+      : 42;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -888,12 +888,48 @@ class StoreOwnerApp {
       pushCravingAlertBtn.addEventListener('click', () => this.handlePushCravingAlert());
     }
 
-    document.querySelectorAll('.craving-preset-btn').forEach(btn => {
+    const PRESET_VARIANTS = {
+      'chocolate': [
+        "Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}",
+        "Stressful hours deserve melted cocoa & warm brownie comfort right now — come breathe & smile! {progress}",
+        "Take a 10-minute break from everything tough and treat your mood to rich chocolate bliss. {progress}",
+        "You carried a heavy day, {name} — let Sugar Cubes Hopes take care of tonight's happiness! {progress}"
+      ],
+      'weather': [
+        "This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}",
+        "Cool breeze outside + warm dessert inside = the coziest combo in town right now! {progress}",
+        "Weather forecast says: ideal time for warm brownies, crispy waffles & creamy chocolate drizzle! {progress}",
+        "Rainy or breezy day? Step inside Sugar Cubes Hopes for cozy dessert warmth, {name}! {progress}"
+      ],
+      'fresh': [
+        "We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}",
+        "Hot from the kitchen right now! Crispy edges, gooey centers & fresh toppings waiting for you. {progress}",
+        "Today's special batch just hit the counter — grab your favorite before tonight's rush! {progress}",
+        "Freshly whisked, freshly baked & calling your name, {name}! Swing by while it's warm! {progress}"
+      ],
+      'miss': [
+        "It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}",
+        "Your VIP loyalty card misses you, {name}! Come catch up over something delicious today. {progress}",
+        "Haven't seen your smile at the counter lately — we saved your favorite dessert spot today! {progress}",
+        "Skip the ordinary tonight and swing by Sugar Cubes Hopes — fresh treats & loyalty ticks await! {progress}"
+      ]
+    };
+    const presetCycleIdx = {};
+    document.querySelectorAll('.craving-preset-btn').forEach((btn, idx) => {
       btn.addEventListener('click', () => {
         const t = document.getElementById('cravingAlertTitleInput');
         const m = document.getElementById('cravingAlertMessageInput');
         if (t && btn.dataset.title) t.value = btn.dataset.title;
-        if (m && btn.dataset.msg) m.value = btn.dataset.msg;
+        const label = (btn.textContent || '').toLowerCase();
+        const key = label.includes('tough') ? 'chocolate' : (label.includes('weather') ? 'weather' : (label.includes('fresh') ? 'fresh' : 'miss'));
+        const pool = PRESET_VARIANTS[key] || [];
+        if (m && pool.length > 0) {
+          const nextIdx = (presetCycleIdx[key] || 0) % pool.length;
+          m.value = pool[nextIdx];
+          presetCycleIdx[key] = nextIdx + 1;
+        } else if (m && btn.dataset.msg) {
+          m.value = btn.dataset.msg;
+        }
       });
     });
 
@@ -1659,16 +1695,24 @@ class StoreOwnerApp {
       return;
     }
 
-    // Verify GitHub Pages already hosts this version before broadcasting to prevent APK download loops
+    // Verify GitHub Pages already hosts this Customer version before broadcasting to prevent APK download loops
+    let targetCustomerCode = (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersionCode || this.latestUpdateInfo.versionCode)) || this.versionCode;
+    let currentOwnerVer = (this.latestUpdateInfo && this.latestUpdateInfo.ownerVersion) || this.appVersion;
+    let currentOwnerCode = (this.latestUpdateInfo && this.latestUpdateInfo.ownerVersionCode) || this.versionCode;
     try {
       const ghResp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, { cache: 'no-store' });
       if (ghResp.ok) {
         const ghJson = await ghResp.json();
         const liveVer = ghJson && (ghJson.customerVersion || ghJson.version);
         if (liveVer && this.isNewerVersion(newVer, liveVer)) {
-          this.showToast(`⚠️ Push v${newVer} to GitHub first! Live APK on GitHub is still v${liveVer}.`, "error");
+          this.showToast(`⚠️ Push Customer v${newVer} to GitHub first! Live Customer APK is still v${liveVer}.`, "error");
           return;
         }
+        if (ghJson && (ghJson.customerVersionCode || ghJson.versionCode)) {
+          targetCustomerCode = Number(ghJson.customerVersionCode || ghJson.versionCode);
+        }
+        if (ghJson && ghJson.ownerVersion) currentOwnerVer = ghJson.ownerVersion;
+        if (ghJson && ghJson.ownerVersionCode) currentOwnerCode = Number(ghJson.ownerVersionCode);
       }
     } catch (e) {}
 
@@ -1682,9 +1726,10 @@ class StoreOwnerApp {
       broadcastVersion: newVer,
       broadcastByOwner: true,
       broadcastAt: Date.now(),
-      customerVersionCode: this.versionCode,
-      ownerVersion: this.appVersion,
-      ownerVersionCode: this.versionCode,
+      customerVersionCode: targetCustomerCode,
+      broadcastVersionCode: targetCustomerCode,
+      ownerVersion: currentOwnerVer,
+      ownerVersionCode: currentOwnerCode,
       releaseDate: new Date().toISOString().slice(0, 10),
       title: "Loyalty Pass Update",
       notes: customNotes,
@@ -1746,12 +1791,12 @@ class StoreOwnerApp {
         return;
       }
       if (this.isCustomerIosOrWeb(customer)) return;
-      if (customer.appVersion && !this.isUpdateAvailable(newVer, customer.appVersion, this.versionCode, customer.versionCode)) {
+      if (customer.appVersion && !this.isUpdateAvailable(newVer, customer.appVersion, targetCustomerCode, customer.versionCode)) {
         return;
       }
       customer.updateAlert = {
         targetVersion: newVer,
-        versionCode: this.versionCode,
+        versionCode: targetCustomerCode,
         sentAt: new Date().toISOString(),
         status: 'pending'
       };
@@ -1759,7 +1804,7 @@ class StoreOwnerApp {
       const alertItem = {
         type: 'update_alert',
         targetVersion: newVer,
-        versionCode: this.versionCode,
+        versionCode: targetCustomerCode,
         date: `${date}, ${time}`,
         note: `Store Owner released a new update (v${newVer})`
       };

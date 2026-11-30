@@ -293,8 +293,9 @@ class UpdateCheckReceiver : BroadcastReceiver() {
         fun performBackgroundCheck(context: Context, forcedSlot: String? = null) {
             val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
 
-            // 1. Check version.json from GitHub Pages cloud
+            // 1. Check version.json from GitHub Pages cloud (Flavor-aware: Owner vs Customer independent updates)
             var gitHubHasNewerApk = false
+            val isOwnerApp = (BuildConfig.FLAVOR == "owner")
             try {
                 val url = URL("https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${System.currentTimeMillis()}")
                 val conn = url.openConnection() as HttpURLConnection
@@ -304,8 +305,16 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                 if (conn.responseCode == 200) {
                     val jsonStr = conn.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(jsonStr)
-                    val remoteVer = json.optString("customerVersion", json.optString("version", ""))
-                    val remoteCode = json.optInt("customerVersionCode", json.optInt("versionCode", 0))
+                    val remoteVer = if (isOwnerApp) {
+                        json.optString("ownerVersion", json.optString("version", ""))
+                    } else {
+                        json.optString("customerVersion", json.optString("version", ""))
+                    }
+                    val remoteCode = if (isOwnerApp) {
+                        json.optInt("ownerVersionCode", json.optInt("versionCode", 0))
+                    } else {
+                        json.optInt("customerVersionCode", json.optInt("versionCode", 0))
+                    }
 
                     val currentCode = BuildConfig.VERSION_CODE
                     val currentVer = BuildConfig.VERSION_NAME
@@ -314,10 +323,16 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                         gitHubHasNewerApk = true
                         val lastNotified = prefs.getString("last_notified_ver", "")
                         if (lastNotified != remoteVer) {
+                            val title = if (isOwnerApp) "⚡ Store Terminal Update Available" else "⚡ Sugar Cubes Loyalty Pass Update"
+                            val body = if (isOwnerApp) {
+                                "Owner Terminal v$remoteVer is ready to install! Tap to update."
+                            } else {
+                                "Version $remoteVer is ready to install! Tap to update and sync your stamps."
+                            }
                             showSystemNotification(
                                 context,
-                                "⚡ Sugar Cubes Loyalty Pass Update",
-                                "Version $remoteVer is ready to install! Tap to update and sync your stamps.",
+                                title,
+                                body,
                                 NOTIFICATION_ID_UPDATE,
                                 CHANNEL_ID
                             )
@@ -329,24 +344,25 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                 // Cloud check failed
             }
 
+            // Owner terminal stops here (never runs customer cravings or customer update alerts)
+            if (isOwnerApp) return
+
             // Customer-only craving & owner special notifications
-            if (BuildConfig.FLAVOR != "owner") {
-                // Sync Owner's daily automated craving approval from Supabase (__APP_CONFIG_CRAVING_SETTINGS__)
-                val ownerApprovedDaily = syncOwnerDailyCravingApproval(context, prefs)
+            // Sync Owner's daily automated craving approval from Supabase (__APP_CONFIG_CRAVING_SETTINGS__)
+            val ownerApprovedDaily = syncOwnerDailyCravingApproval(context, prefs)
 
-                // Always allow explicit instant Store Owner specials pushed via Send Sweet Alert
-                checkOwnerSpecialBroadcast(context, prefs)
+            // Always allow explicit instant Store Owner specials pushed via Send Sweet Alert
+            checkOwnerSpecialBroadcast(context, prefs)
 
-                if (ownerApprovedDaily) {
-                    // 2. Refresh cloud craving pool once every 12 hours
-                    refreshCloudCravingPoolIfNeeded(prefs)
+            if (ownerApprovedDaily) {
+                // 2. Refresh cloud craving pool once every 12 hours
+                refreshCloudCravingPoolIfNeeded(prefs)
 
-                    // 3. Ensure alarms are scheduled & evaluate daily time-window emotional reminder
-                    scheduleDailyCravingAlarms(context)
-                    evaluateDailyCravingSlot(context, prefs, forcedSlot)
-                } else {
-                    cancelDailyCravingAlarms(context)
-                }
+                // 3. Ensure alarms are scheduled & evaluate daily time-window emotional reminder
+                scheduleDailyCravingAlarms(context)
+                evaluateDailyCravingSlot(context, prefs, forcedSlot)
+            } else {
+                cancelDailyCravingAlarms(context)
             }
 
             // 5. Check Supabase for customer direct update alert if logged in
@@ -598,12 +614,12 @@ class UpdateCheckReceiver : BroadcastReceiver() {
             val (titles, messages) = getPoolForSlot(prefs, slot)
             if (messages.isEmpty()) return
 
-            // Non-repeating random/rotating selection guaranteed to differ from previous send
+            // True No-Repeat Shuffle Queue: cycles through ALL messages/titles in slot before any repeat
             val lastMsgIdx = prefs.getInt("last_craving_msg_idx_$slot", -1)
-            val nextMsgIdx = pickDifferentIndex(messages.size, lastMsgIdx)
+            val nextMsgIdx = pickShuffledNoRepeatIndex(prefs, "used_craving_msgs_$slot", messages.size, lastMsgIdx)
 
             val lastTitleIdx = prefs.getInt("last_craving_title_idx_$slot", -1)
-            val nextTitleIdx = pickDifferentIndex(titles.size, lastTitleIdx)
+            val nextTitleIdx = pickShuffledNoRepeatIndex(prefs, "used_craving_titles_$slot", titles.size, lastTitleIdx)
 
             val rawTitle = titles[nextTitleIdx]
             val rawMessage = messages[nextMsgIdx]
@@ -627,10 +643,31 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                 .apply()
         }
 
-        private fun pickDifferentIndex(size: Int, lastIdx: Int): Int {
+        private fun pickShuffledNoRepeatIndex(
+            prefs: android.content.SharedPreferences,
+            usedKey: String,
+            size: Int,
+            lastIdx: Int
+        ): Int {
             if (size <= 1) return 0
-            val candidates = (0 until size).filter { it != lastIdx }
-            return candidates.random()
+            val raw = prefs.getString(usedKey, "") ?: ""
+            val usedSet = raw.split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 0 until size }
+                .toMutableSet()
+
+            var remaining = (0 until size).filter { it !in usedSet }
+            if (remaining.isEmpty()) {
+                // Full cycle completed! Reset pool while avoiding immediate back-to-back repeat
+                usedSet.clear()
+                remaining = (0 until size).filter { it != lastIdx }
+                if (remaining.isEmpty()) remaining = (0 until size).toList()
+            }
+
+            val chosen = remaining.random()
+            usedSet.add(chosen)
+            prefs.edit().putString(usedKey, usedSet.joinToString(",")).apply()
+            return chosen
         }
 
         private fun readCustomerPersonalization(prefs: android.content.SharedPreferences): Triple<String, String, String> {
