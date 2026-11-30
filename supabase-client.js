@@ -71,6 +71,20 @@ class LoyaltySupabaseRepository {
         history[0] = { ...history[0], appVersion: u.appVersion, versionCode: u.versionCode || 12 };
       }
     }
+    if (u.updateAlert && u.updateAlert.targetVersion) {
+      const alertItem = {
+        type: 'update_alert',
+        targetVersion: u.updateAlert.targetVersion,
+        date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+        note: `Store Owner released a new update (v${u.updateAlert.targetVersion})`
+      };
+      const existingIdx = history.findIndex(h => h && h.type === 'update_alert');
+      if (existingIdx !== -1) {
+        history[existingIdx] = alertItem;
+      } else {
+        history.unshift(alertItem);
+      }
+    }
     const row = {
       phone: String(u.phone).trim(),
       name: u.name || '',
@@ -96,10 +110,11 @@ class LoyaltySupabaseRepository {
     let alertObj = null;
 
     if (Array.isArray(db.history)) {
-      if (db.history.length > 0 && db.history[0] && db.history[0].type === 'update_alert') {
+      const alertItem = db.history.find(h => h && h.type === 'update_alert');
+      if (alertItem) {
         alertObj = {
-          targetVersion: db.history[0].targetVersion || '',
-          sentAt: db.history[0].date || '',
+          targetVersion: alertItem.targetVersion || '',
+          sentAt: alertItem.date || '',
           status: 'pending'
         };
       }
@@ -183,65 +198,126 @@ class LoyaltySupabaseRepository {
   }
 
   async fetchCustomer(phone) {
-    if (!this.isReady || !phone) return null;
-    try {
-      const { data, error } = await this.client
-        .from('customers')
-        .select('*')
-        .eq('phone', String(phone).trim())
-        .maybeSingle();
+    if (!phone) return null;
+    const cleanDigits = String(phone).replace(/\D/g, '');
+    const clean10 = cleanDigits.slice(-10);
 
-      if (error) {
-        console.warn("Supabase fetchCustomer error:", error);
-        return null;
+    const tryFetch = async (targetPhone) => {
+      if (!targetPhone) return null;
+      const cleanTarget = String(targetPhone).trim();
+
+      if (this.isReady && this.client) {
+        try {
+          const { data, error } = await this.client
+            .from('customers')
+            .select('*')
+            .eq('phone', cleanTarget)
+            .maybeSingle();
+
+          if (!error && data && data.name !== '__DELETED__' && data.member_id !== '__DELETED__') {
+            return this.toLocalCustomer(data);
+          }
+        } catch (e) {
+          console.warn("Supabase client fetchCustomer error:", e);
+        }
       }
-      if (data && (data.name === '__DELETED__' || data.member_id === '__DELETED__')) {
-        return null;
+
+      // Direct REST fallback
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/customers?phone=eq.${encodeURIComponent(cleanTarget)}&select=*`, {
+          headers: {
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+          }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const data = rows[0];
+            if (data && data.name !== '__DELETED__' && data.member_id !== '__DELETED__') {
+              return this.toLocalCustomer(data);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Supabase fetchCustomer REST error:", err);
       }
-      return data ? this.toLocalCustomer(data) : null;
-    } catch (e) {
-      console.warn("Supabase network error:", e);
       return null;
+    };
+
+    // 1. Try clean 10-digit phone
+    if (clean10.length === 10) {
+      const res = await tryFetch(clean10);
+      if (res) return res;
     }
+
+    // 2. Try raw input if different
+    const rawTrim = String(phone).trim();
+    if (rawTrim && rawTrim !== clean10) {
+      const res = await tryFetch(rawTrim);
+      if (res) return res;
+    }
+
+    // 3. Try with 91 prefix
+    if (clean10.length === 10) {
+      const res = await tryFetch('91' + clean10);
+      if (res) return res;
+    }
+
+    return null;
   }
 
   async deleteCustomer(phone) {
     if (!this.isReady || !phone) return false;
     const cleanPhone = String(phone).trim();
-    try {
-      // 1. Attempt direct SQL DELETE
-      try {
-        await this.client
-          .from('customers')
-          .delete()
-          .eq('phone', cleanPhone);
-      } catch (_) {}
+    const digits10 = cleanPhone.replace(/\D/g, '').slice(-10);
+    const variants = Array.from(new Set([
+      cleanPhone,
+      digits10,
+      digits10 ? `91${digits10}` : '',
+      digits10 ? `+91${digits10}` : ''
+    ])).filter(Boolean);
 
-      // 2. Mark as __DELETED__ tombstone so query filters exclude it immediately
+    try {
       const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      await this.client
-        .from('customers')
-        .update({
-          name: '__DELETED__',
-          member_id: '__DELETED__',
-          stamps: 0,
-          history: [{
-            type: 'account_deleted',
-            date: `${date}, ${time}`,
-            note: 'Customer account permanently deleted by Store Owner'
-          }],
-          last_updated: Date.now()
-        })
-        .eq('phone', cleanPhone);
 
-      // 3. Clean up any pending or past stamp requests for this customer
-      try {
-        await this.client
-          .from('stamp_requests')
-          .delete()
-          .eq('phone', cleanPhone);
-      } catch (_) {}
+      for (const p of variants) {
+        // 1. Attempt direct SQL DELETE
+        try {
+          await this.client
+            .from('customers')
+            .delete()
+            .eq('phone', p);
+        } catch (_) {}
+
+        // 2. Mark as __DELETED__ tombstone so query filters and fetchAllCustomers exclude it
+        try {
+          await this.client
+            .from('customers')
+            .update({
+              name: '__DELETED__',
+              member_id: '__DELETED__',
+              stamps: 0,
+              password: '',
+              history: [{
+                type: 'account_deleted',
+                date: `${date}, ${time}`,
+                note: 'Customer account permanently deleted by Store Owner'
+              }],
+              last_updated: Date.now()
+            })
+            .eq('phone', p);
+        } catch (_) {}
+
+        // 3. Clean up any pending or past stamp requests for this customer
+        try {
+          await this.client
+            .from('stamp_requests')
+            .delete()
+            .eq('phone', p);
+        } catch (_) {}
+      }
 
       return true;
     } catch (e) {
@@ -624,6 +700,54 @@ class LoyaltySupabaseRepository {
         releaseDate: new Date().toISOString().slice(0, 10),
         title: "Loyalty Pass Update",
         notes: "Latest update from store owner."
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // --- Store Owner Emotional Craving / Special Alert Broadcast ---
+  async publishCravingAlert(cravingData) {
+    if (!this.isReady || !cravingData) return false;
+    try {
+      const now = Date.now();
+      const row = {
+        phone: '__APP_CONFIG_CRAVING__',
+        name: cravingData.message || '',
+        password: '',
+        stamps: 0,
+        gifts_earned: 0,
+        member_id: 'APP-CRAVING',
+        history: [{ ...cravingData, sentAt: now }],
+        last_stamp_date: null,
+        last_updated: now
+      };
+      const { error } = await this.client.from('customers').upsert(row, { onConflict: 'phone' });
+      if (error) {
+        console.warn("Supabase publishCravingAlert error:", error);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.warn("Supabase publishCravingAlert exception:", e);
+      return false;
+    }
+  }
+
+  async fetchCravingAlert() {
+    if (!this.isReady) return null;
+    try {
+      const { data, error } = await this.client
+        .from('customers')
+        .select('name,history,last_updated')
+        .eq('phone', '__APP_CONFIG_CRAVING__')
+        .maybeSingle();
+      if (error || !data) return null;
+      const item = (Array.isArray(data.history) && data.history.length > 0) ? data.history[0] : {};
+      return {
+        title: item.title || "💛 A Sweet Note from Sugar Cubes Hopes",
+        message: item.message || data.name || "",
+        sentAt: Number(item.sentAt || data.last_updated || 0)
       };
     } catch (e) {
       return null;

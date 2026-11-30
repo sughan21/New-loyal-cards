@@ -1,5 +1,5 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v8-settings-theme-fix';
+const CACHE_NAME = 'loyalty-apps-cache-v9-v103-fixes';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,9 +10,11 @@ const ASSETS_TO_CACHE = [
   './owner/index.html',
   './manifest.json',
   './manifest-owner.json',
+  './style.css',
   './css/style.css',
   './customer/css/style.css',
   './owner/css/style.css',
+  './data/cravings.json',
   './favicon.ico',
   './favicon.png',
   './favicon-64.png',
@@ -62,11 +64,17 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // Never intercept cross-origin requests (Supabase, GitHub Pages, Google Fonts)
+  if (!event.request.url.startsWith(self.location.origin)) {
+    return;
+  }
+
   // If this is an API call or version check, always fetch fresh from network
   if (event.request.url.includes('/api/') || event.request.url.includes('version.json')) {
     event.respondWith(
       fetch(event.request).catch(() => {
         return new Response(JSON.stringify({ offline: true, error: "Network offline." }), {
+          status: 503,
           headers: { 'Content-Type': 'application/json' }
         });
       })

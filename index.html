@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Loyalty Reward - Digital Loyalty Card</title>
   <meta name="description"
-    content="Digital store loyalty card. Scan QR codes after each purchase to earn 6 stamps and unlock exciting gifts!">
+    content="Digital store loyalty card. Scan QR codes after each purchase to collect 11 ticks and unlock exciting milestone rewards & gifts!">
   <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,6 +39,8 @@
       var app = window.customerApp || window.loyaltyApp;
       if (app && typeof app.handleApplyUpdate === 'function') {
         app.handleApplyUpdate();
+      } else if (window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        window.location.reload();
       } else if (window.AndroidBridge && typeof window.AndroidBridge.downloadApk === 'function') {
         var actionBtn = document.getElementById('ownerUpdateModalActionBtn');
         var progressBox = document.getElementById('ownerUpdateProgressBox');
@@ -1063,12 +1065,12 @@
         <div class="update-version-strip" id="updateVersionStrip">
           <div class="version-chip current-version-chip">
             <span class="version-chip-label">Current Version</span>
-            <span class="version-chip-val" id="currentVerDisplay"><span class="version-num">v1.0.2</span> <span class="version-chip-badge latest" id="currentVerBadge">Latest ✅</span></span>
+            <span class="version-chip-val" id="currentVerDisplay"><span class="version-num">v1.0.3</span> <span class="version-chip-badge latest" id="currentVerBadge">Latest ✅</span></span>
           </div>
           <div class="version-chip-arrow" id="versionChipArrow" style="display: none;">➔</div>
           <div class="version-chip new-version-chip" id="newVersionChip" style="display: none;">
             <span class="version-chip-label">New Version</span>
-            <span class="version-chip-val" id="newVerDisplay"><span class="version-num">v1.0.2</span> <span class="version-chip-badge update">⚡ New</span></span>
+            <span class="version-chip-val" id="newVerDisplay"><span class="version-num">v1.0.3</span> <span class="version-chip-badge update">⚡ New</span></span>
           </div>
         </div>
 
@@ -1264,11 +1266,11 @@
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
   <script>if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/supabase-client.js?v=20261118_v1627" onerror="this.onerror=null;this.src='supabase-client.js?v=20261118_v1627'"></script>
+  <script src="js/supabase-client.js?v=20261130_v103f" onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v103f'"></script>
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
-  <script src="js/app.js?v=20261118_v1627" onerror="this.onerror=null;this.src='app.js?v=20261118_v1627'"></script>
+  <script src="js/app.js?v=20261130_v103f" onerror="this.onerror=null;this.src='app.js?v=20261130_v103f'"></script>
 </body>
 
 </html>

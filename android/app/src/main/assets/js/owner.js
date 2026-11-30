@@ -51,6 +51,12 @@ const API_BASE_URL = (function() {
   return "http://localhost:8085";
 })();
 
+const HAS_LOCAL_API_HOST = (typeof window !== 'undefined') && (
+  window.location.port === '8085' ||
+  window.location.hostname.includes('trycloudflare.com')
+);
+let localApiUnavailable = !HAS_LOCAL_API_HOST;
+
 class StoreOwnerApp {
   constructor() {
     this.users = [];
@@ -210,11 +216,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteUsers = await window.loyaltyDb.fetchAllCustomers();
       }
-      if (!remoteUsers) {
+      if (!remoteUsers && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
         if (resp.ok) {
           const rawUsers = await resp.json();
           remoteUsers = Array.isArray(rawUsers) ? rawUsers : (rawUsers && rawUsers.phone ? [rawUsers] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
 
@@ -346,11 +354,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         list = await window.loyaltyDb.fetchPendingStampRequests();
       }
-      if (!list) {
+      if (!list && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
         if (resp.ok) {
           const raw = await resp.json();
           list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
       if (!list) list = [];
@@ -394,7 +404,7 @@ class StoreOwnerApp {
                     ${req.name} <span class="approval-req-phone">(${req.phone})</span>
                   </div>
                   <div class="approval-req-sub">
-                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/6 stamps</strong>
+                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/11 ticks</strong>
                   </div>
                 </div>
               </div>
@@ -472,11 +482,20 @@ class StoreOwnerApp {
   async openApprovalModalById(id) {
     if (!id) return;
     try {
-      const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
-      if (!resp.ok) return;
-      const raw = await resp.json();
-      const list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
-      const found = list.find(x => x.id === id);
+      let list = null;
+      if (window.loyaltyDb && window.loyaltyDb.isReady) {
+        list = await window.loyaltyDb.fetchPendingStampRequests();
+      }
+      if ((!list || list.length === 0) && !localApiUnavailable) {
+        const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
+        if (resp.ok) {
+          const raw = await resp.json();
+          list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
+      }
+      const found = Array.isArray(list) ? list.find(x => x.id === id) : null;
       if (found) this.openApprovalModal(found);
     } catch (e) {
       console.warn("Error opening modal by id:", e);
@@ -533,14 +552,20 @@ class StoreOwnerApp {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
 
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(customerData)
-      });
-      if (resp && resp.ok) synced = true;
-    } catch (e) {}
+    if (!localApiUnavailable) {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(customerData)
+        });
+        if (resp && resp.ok) {
+          synced = true;
+        } else if (resp && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+          localApiUnavailable = true;
+        }
+      } catch (e) {}
+    }
 
     if (synced) {
       localStorage.removeItem('owner_offline_pending_sync');
@@ -1126,34 +1151,48 @@ class StoreOwnerApp {
       if (checkBtnText) checkBtnText.textContent = "Checking...";
     }
 
+    // Immediately sync displayed current version before network calls
+    const initialOwnerCurEl = document.getElementById('ownerCurrentVerDisplay');
+    if (initialOwnerCurEl) {
+      initialOwnerCurEl.innerHTML = `<span class="version-num">v${this.appVersion}</span><span class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span>`;
+    }
+
     let updateData = null;
 
-    // 1. Primary priority: Live GitHub Pages cloud version (always available on mobile & web)
+    // 1. Primary priority: Live GitHub Pages cloud version (no custom headers to avoid CORS preflight failures)
     try {
       const respCloud = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+        cache: 'no-store'
       });
       if (respCloud.ok) {
-        updateData = await respCloud.json();
+        const cloudJson = await respCloud.json();
+        if (cloudJson && cloudJson.version && !cloudJson.offline) {
+          updateData = cloudJson;
+        }
       }
     } catch (e) {}
 
     // 2. Second priority: Supabase Realtime Cloud (instant cross-device sync)
     if (!updateData && window.loyaltyDb && window.loyaltyDb.isReady) {
       try {
-        updateData = await window.loyaltyDb.fetchAppVersion();
+        const supaData = await window.loyaltyDb.fetchAppVersion();
+        if (supaData && supaData.version) updateData = supaData;
       } catch (e) {}
     }
 
-    // 3. Third priority: Local server or tunnel REST API (short timeout so mobile doesn't stall)
-    if (!updateData) {
+    // 3. Third priority: Local server or tunnel REST API (only if local API host is active)
+    if (!updateData && !localApiUnavailable) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 1200);
         const resp = await fetch(`${API_BASE_URL}/api/version?_t=${Date.now()}`, { cache: 'no-cache', signal: controller.signal });
         clearTimeout(timeoutId);
-        if (resp.ok) updateData = await resp.json();
+        if (resp.ok) {
+          const apiJson = await resp.json();
+          if (apiJson && apiJson.version && !apiJson.offline) updateData = apiJson;
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
       } catch (e) {}
     }
 
@@ -1725,7 +1764,7 @@ class StoreOwnerApp {
     document.getElementById('ownerNewCustPhone').value = '';
 
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/6)`, "success");
+    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, "success");
     this.render();
   }
 
@@ -2184,10 +2223,19 @@ class StoreOwnerApp {
   }
 
   async checkLiveTunnel() {
+    if (localApiUnavailable) return;
     if (this._checkingTunnel) return;
     this._checkingTunnel = true;
     try {
       const resp = await fetch(`${API_BASE_URL}/api/tunnel`, { cache: 'no-cache' });
+      if (resp.status === 404 || resp.status === 501) {
+        localApiUnavailable = true;
+        if (this._tunnelPollTimer) {
+          clearInterval(this._tunnelPollTimer);
+          this._tunnelPollTimer = null;
+        }
+        return;
+      }
       if (resp.ok) {
         const data = await resp.json();
 
@@ -2219,8 +2267,8 @@ class StoreOwnerApp {
       this._checkingTunnel = false;
     }
 
-    // Setup periodic polling every 12 seconds if not already set
-    if (!this._tunnelPollTimer) {
+    // Setup periodic polling every 12 seconds if local API is available
+    if (!localApiUnavailable && !this._tunnelPollTimer) {
       this._tunnelPollTimer = setInterval(() => this.checkLiveTunnel(), 12000);
     }
   }

@@ -27,7 +27,8 @@ const DEFAULT_STORE = {
   ownerUsername: "admin",
   ownerPassword: "admin123",
   cashierPin: "1234",
-  recoveryKey: "9999"
+  recoveryKey: "9999",
+  googleReviewUrl: "https://share.google/q0NPPENHYIeZs7ReR"
 };
 
 // Known mock demo customer phone numbers & automation accounts to purge
@@ -50,6 +51,12 @@ const API_BASE_URL = (function() {
   return "http://localhost:8085";
 })();
 
+const HAS_LOCAL_API_HOST = (typeof window !== 'undefined') && (
+  window.location.port === '8085' ||
+  window.location.hostname.includes('trycloudflare.com')
+);
+let localApiUnavailable = !HAS_LOCAL_API_HOST;
+
 class StoreOwnerApp {
   constructor() {
     this.users = [];
@@ -60,8 +67,12 @@ class StoreOwnerApp {
     this.syncTimer = null;
     this.knownPendingRequestIds = new Set();
     this.expandedCustomerPhones = new Set();
-    this.appVersion = "1.6.23";
-    this.versionCode = 31;
+    this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
+      ? window.AndroidBridge.getAppVersionName()
+      : "1.0.3";
+    this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
+      ? Number(window.AndroidBridge.getAppVersionCode())
+      : 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -205,11 +216,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteUsers = await window.loyaltyDb.fetchAllCustomers();
       }
-      if (!remoteUsers) {
+      if (!remoteUsers && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
         if (resp.ok) {
           const rawUsers = await resp.json();
           remoteUsers = Array.isArray(rawUsers) ? rawUsers : (rawUsers && rawUsers.phone ? [rawUsers] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
 
@@ -341,11 +354,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         list = await window.loyaltyDb.fetchPendingStampRequests();
       }
-      if (!list) {
+      if (!list && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
         if (resp.ok) {
           const raw = await resp.json();
           list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
       if (!list) list = [];
@@ -389,7 +404,7 @@ class StoreOwnerApp {
                     ${req.name} <span class="approval-req-phone">(${req.phone})</span>
                   </div>
                   <div class="approval-req-sub">
-                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/6 stamps</strong>
+                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/11 ticks</strong>
                   </div>
                 </div>
               </div>
@@ -467,11 +482,20 @@ class StoreOwnerApp {
   async openApprovalModalById(id) {
     if (!id) return;
     try {
-      const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
-      if (!resp.ok) return;
-      const raw = await resp.json();
-      const list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
-      const found = list.find(x => x.id === id);
+      let list = null;
+      if (window.loyaltyDb && window.loyaltyDb.isReady) {
+        list = await window.loyaltyDb.fetchPendingStampRequests();
+      }
+      if ((!list || list.length === 0) && !localApiUnavailable) {
+        const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
+        if (resp.ok) {
+          const raw = await resp.json();
+          list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
+      }
+      const found = Array.isArray(list) ? list.find(x => x.id === id) : null;
       if (found) this.openApprovalModal(found);
     } catch (e) {
       console.warn("Error opening modal by id:", e);
@@ -528,14 +552,20 @@ class StoreOwnerApp {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
 
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(customerData)
-      });
-      if (resp && resp.ok) synced = true;
-    } catch (e) {}
+    if (!localApiUnavailable) {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(customerData)
+        });
+        if (resp && resp.ok) {
+          synced = true;
+        } else if (resp && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+          localApiUnavailable = true;
+        }
+      } catch (e) {}
+    }
 
     if (synced) {
       localStorage.removeItem('owner_offline_pending_sync');
@@ -853,6 +883,20 @@ class StoreOwnerApp {
       broadcastVersionBtn.addEventListener('click', () => this.handleBroadcastVersion());
     }
 
+    const pushCravingAlertBtn = document.getElementById('pushCravingAlertBtn');
+    if (pushCravingAlertBtn) {
+      pushCravingAlertBtn.addEventListener('click', () => this.handlePushCravingAlert());
+    }
+
+    document.querySelectorAll('.craving-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = document.getElementById('cravingAlertTitleInput');
+        const m = document.getElementById('cravingAlertMessageInput');
+        if (t && btn.dataset.title) t.value = btn.dataset.title;
+        if (m && btn.dataset.msg) m.value = btn.dataset.msg;
+      });
+    });
+
     const ownerSoundToggle = document.getElementById('ownerSoundToggle');
     if (ownerSoundToggle) {
       const soundPref = localStorage.getItem('owner_sound_enabled');
@@ -1051,17 +1095,44 @@ class StoreOwnerApp {
     if (input) {
       input.value = this.getTargetCustomerVersion();
     }
+    this.updateBroadcastStatusDisplay();
 
     this.pushBackHistory('ownerSettingsModal');
     modal.classList.add('active');
     this.checkForAppUpdates(false);
   }
 
-  isNewerVersion(remoteVer, currentVer) {
+  isUpdateAvailable(targetVer, currentVer, remoteCode, currentCode) {
+    if (!targetVer || !currentVer) return false;
+    const cleanT = String(targetVer).trim().toLowerCase().replace(/^v/, '');
+    const cleanC = String(currentVer).trim().toLowerCase().replace(/^v/, '');
+    if (cleanT === cleanC) return false;
+
+    // If numeric version codes are available, version code is the ground truth
+    if (typeof remoteCode === 'number' && typeof currentCode === 'number' && !isNaN(remoteCode) && !isNaN(currentCode)) {
+      if (remoteCode > currentCode) return true;
+      if (remoteCode <= currentCode) return false;
+    }
+
+    // Otherwise strictly check if target semver is newer (NEVER return true on older or equal versions)
+    return this.isNewerVersion(cleanT, cleanC, remoteCode, currentCode);
+  }
+
+  isNewerVersion(remoteVer, currentVer, remoteCode, currentCode) {
     if (!remoteVer || !currentVer) return false;
+
+    // Check version codes if available (e.g. Build 37 > Build 36)
+    if (typeof remoteCode === 'number' && typeof currentCode === 'number' && !isNaN(remoteCode) && !isNaN(currentCode) && remoteCode !== currentCode) {
+      return remoteCode > currentCode;
+    }
+
+    const cleanR = String(remoteVer).trim().toLowerCase().replace(/^v/, '');
+    const cleanC = String(currentVer).trim().toLowerCase().replace(/^v/, '');
+    if (cleanR === cleanC) return false;
+
     const parse = (v) => String(v).replace(/^[^\d]*/, '').split('.').map(n => parseInt(n, 10) || 0);
-    const r = parse(remoteVer);
-    const c = parse(currentVer);
+    const r = parse(cleanR);
+    const c = parse(cleanC);
     const len = Math.max(r.length, c.length);
     for (let i = 0; i < len; i++) {
       const rNum = r[i] || 0;
@@ -1080,34 +1151,48 @@ class StoreOwnerApp {
       if (checkBtnText) checkBtnText.textContent = "Checking...";
     }
 
+    // Immediately sync displayed current version before network calls
+    const initialOwnerCurEl = document.getElementById('ownerCurrentVerDisplay');
+    if (initialOwnerCurEl) {
+      initialOwnerCurEl.innerHTML = `<span class="version-num">v${this.appVersion}</span><span class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span>`;
+    }
+
     let updateData = null;
 
-    // 1. Primary priority: Live GitHub Pages cloud version (always available on mobile & web)
+    // 1. Primary priority: Live GitHub Pages cloud version (no custom headers to avoid CORS preflight failures)
     try {
       const respCloud = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+        cache: 'no-store'
       });
       if (respCloud.ok) {
-        updateData = await respCloud.json();
+        const cloudJson = await respCloud.json();
+        if (cloudJson && cloudJson.version && !cloudJson.offline) {
+          updateData = cloudJson;
+        }
       }
     } catch (e) {}
 
     // 2. Second priority: Supabase Realtime Cloud (instant cross-device sync)
     if (!updateData && window.loyaltyDb && window.loyaltyDb.isReady) {
       try {
-        updateData = await window.loyaltyDb.fetchAppVersion();
+        const supaData = await window.loyaltyDb.fetchAppVersion();
+        if (supaData && supaData.version) updateData = supaData;
       } catch (e) {}
     }
 
-    // 3. Third priority: Local server or tunnel REST API (short timeout so mobile doesn't stall)
-    if (!updateData) {
+    // 3. Third priority: Local server or tunnel REST API (only if local API host is active)
+    if (!updateData && !localApiUnavailable) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 1200);
         const resp = await fetch(`${API_BASE_URL}/api/version?_t=${Date.now()}`, { cache: 'no-cache', signal: controller.signal });
         clearTimeout(timeoutId);
-        if (resp.ok) updateData = await resp.json();
+        if (resp.ok) {
+          const apiJson = await resp.json();
+          if (apiJson && apiJson.version && !apiJson.offline) updateData = apiJson;
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
       } catch (e) {}
     }
 
@@ -1140,6 +1225,7 @@ class StoreOwnerApp {
     if (input && !input.value) {
       input.value = updateData.version;
     }
+    this.updateBroadcastStatusDisplay();
 
     // Releases published by store owner are intended for Customer Passes
     const ownerBroadcastVer = localStorage.getItem('loyalty_owner_broadcast_version');
@@ -1151,8 +1237,8 @@ class StoreOwnerApp {
     const remoteOwnerCode = updateData.ownerVersionCode;
 
     const hasNewVersion = remoteOwnerVer 
-      ? this.isNewerVersion(remoteOwnerVer, this.appVersion)
-      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion));
+      ? this.isNewerVersion(remoteOwnerVer, this.appVersion, remoteOwnerCode, this.versionCode)
+      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion, updateData.versionCode, this.versionCode));
 
     const ownerBadgeIds = ['ownerSettingsUpdateBadge', 'ownerDashboardSettingsBadge'];
     const updateIconPulse = document.getElementById('ownerUpdateIconPulse');
@@ -1333,7 +1419,7 @@ class StoreOwnerApp {
       target = this.latestUpdateInfo.ownerVersion || this.latestUpdateInfo.version;
     }
     if (!target) {
-      target = "1.6.23";
+      target = this.appVersion || "1.0";
     }
     if (title) title.textContent = `Terminal Update Available (v${target})`;
     if (desc && notes) desc.textContent = notes;
@@ -1426,6 +1512,40 @@ class StoreOwnerApp {
     }
   }
 
+  async handlePushCravingAlert() {
+    const titleEl = document.getElementById('cravingAlertTitleInput');
+    const msgEl = document.getElementById('cravingAlertMessageInput');
+    const statusEl = document.getElementById('cravingPushStatus');
+    const title = titleEl ? titleEl.value.trim() : '';
+    const message = msgEl ? msgEl.value.trim() : '';
+
+    if (!message) {
+      this.showToast("Please enter an emotional sweet message or tap a quick preset above!", "error");
+      return;
+    }
+
+    const payload = {
+      title: title || "💛 A Sweet Note from Sugar Cubes Hopes, {name}!",
+      message,
+      sentByOwner: true
+    };
+
+    let saved = false;
+    if (window.loyaltyDb && window.loyaltyDb.isReady) {
+      saved = await window.loyaltyDb.publishCravingAlert(payload);
+    }
+
+    if (saved) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = `✅ Sent to all customer apps! ("${payload.title}")`;
+      }
+      this.showToast("💛 Sweet emotional alert pushed to all customers!", "success");
+    } else {
+      this.showToast("⚠️ Could not push to cloud. Please check internet connection.", "error");
+    }
+  }
+
   async handleBroadcastVersion() {
     const input = document.getElementById('broadcastVersionInput');
     const notesInput = document.getElementById('broadcastNotesInput');
@@ -1442,6 +1562,9 @@ class StoreOwnerApp {
       target: "customer",
       version: newVer,
       customerVersion: newVer,
+      broadcastVersion: newVer,
+      broadcastByOwner: true,
+      broadcastAt: Date.now(),
       customerVersionCode: this.versionCode,
       ownerVersion: this.appVersion,
       ownerVersionCode: this.versionCode,
@@ -1505,15 +1628,24 @@ class StoreOwnerApp {
       if (!customer || !customer.phone || String(customer.phone).startsWith('__')) {
         return;
       }
-      // Apple iPhone / iOS Safari Pass customers run the live web version and do not install APK builds - skip update alerts
-      if (this.isCustomerIosOrWeb(customer)) {
-        return;
-      }
       customer.updateAlert = {
         targetVersion: newVer,
         sentAt: new Date().toISOString(),
         status: 'pending'
       };
+      if (!Array.isArray(customer.history)) customer.history = [];
+      const alertItem = {
+        type: 'update_alert',
+        targetVersion: newVer,
+        date: `${date}, ${time}`,
+        note: `Store Owner released a new update (v${newVer})`
+      };
+      const existingIdx = customer.history.findIndex(h => h && h.type === 'update_alert');
+      if (existingIdx !== -1) {
+        customer.history[existingIdx] = alertItem;
+      } else {
+        customer.history.unshift(alertItem);
+      }
       customer.lastUpdated = Date.now();
       outdatedCustomersToSync.push(customer);
     });
@@ -1525,6 +1657,7 @@ class StoreOwnerApp {
     }
 
     this.showToast(`📢 Version ${newVer} broadcasted to all customer apps!`, "gold");
+    this.updateBroadcastStatusDisplay();
     this.checkForAppUpdates(false);
     this.renderCustomerList();
     this.renderMetrics();
@@ -1631,7 +1764,7 @@ class StoreOwnerApp {
     document.getElementById('ownerNewCustPhone').value = '';
 
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/6)`, "success");
+    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, "success");
     this.render();
   }
 
@@ -1658,6 +1791,7 @@ class StoreOwnerApp {
       note: `Store Purchase (Owner Added) - Tick #${customer.stamps} of ${MAX_STAMPS}${milestoneTag}`
     });
 
+    customer.lastUpdated = Date.now();
     this.saveUsers();
 
     if (customer.stamps >= MAX_STAMPS) {
@@ -1708,6 +1842,7 @@ class StoreOwnerApp {
       appVersion: customer.appVersion || this.getTargetCustomerVersion()
     });
 
+    customer.lastUpdated = Date.now();
     this.saveUsers();
 
     if (window.soundEngine && typeof window.soundEngine.playTrashSound === 'function') {
@@ -1732,6 +1867,7 @@ class StoreOwnerApp {
       note: `🏷️ ${percent}% OFF OFFER APPLIED AT CASHIER DESK`
     });
 
+    customer.lastUpdated = Date.now();
     this.saveUsers();
     if (window.soundEngine) window.soundEngine.playSuccessTone();
     this.showToast(`🏷️ ${percent}% OFF discount applied for ${customer.name}! Stamps continue towards 11 for Free Gift.`, "gold");
@@ -1753,6 +1889,7 @@ class StoreOwnerApp {
       note: `🎁 GRAND FREE GIFT HANDED OUT BY STORE OWNER: ${this.storeConfig.rewardTitle}`
     });
 
+    customer.lastUpdated = Date.now();
     this.saveUsers();
     if (window.soundEngine) window.soundEngine.playSuccessTone();
     this.showToast(`🎁 Free Gift handed over to ${customer.name}! Card reset to 0/11 for next reward cycle.`, "gold");
@@ -1953,10 +2090,13 @@ class StoreOwnerApp {
 
     unifiedQrBox.innerHTML = '';
 
+    const permanentGithubUrl = `https://sughan21.github.io/New-loyal-cards/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
+
     // Check if store owner configured a custom target URL
     let savedCustomUrl = localStorage.getItem('standee_target_url');
-    // Clean up stale or obsolete URLs from previous sessions
+    // Clean up stale, tunnel, or obsolete URLs from previous sessions
     if (savedCustomUrl && (
+      savedCustomUrl.includes('trycloudflare.com') ||
       savedCustomUrl.includes('harmony-groundwater-methodology-investment') ||
       savedCustomUrl.includes('vhs-adaptation-nowhere-hints') ||
       savedCustomUrl.includes('ended-degree-forest-vessels') ||
@@ -1971,20 +2111,11 @@ class StoreOwnerApp {
     let smartUrl;
     if (savedCustomUrl && savedCustomUrl.trim()) {
       smartUrl = savedCustomUrl.trim();
-    } else if (this.activeTunnelUrl) {
-      smartUrl = `${this.activeTunnelUrl}/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
-    } else if (window.location.origin.includes('trycloudflare.com')) {
-      smartUrl = `${window.location.origin}/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
-    } else if (this.lanUrl && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      // Local development: Prefer Wi-Fi LAN IP so phones on the same Wi-Fi network can scan directly!
-      smartUrl = `${this.lanUrl}/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
-    } else if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin.startsWith('file:') || window.location.origin === 'null') {
-      smartUrl = this.lanUrl ? `${this.lanUrl}/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}` : `http://localhost:8085/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
-    } else if (window.location.hostname.includes('androidplatform.net') || window.location.hostname.includes('github.io')) {
-      smartUrl = `https://sughan21.github.io/New-loyal-cards/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
     } else {
-      const folder = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
-      smartUrl = `${window.location.origin}${folder}download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
+      // PERMANENT DEFAULT: Always use 24/7 GitHub Cloud Link!
+      // This ensures customers downloading the APK get 100% full, high-speed CDN downloads
+      // without Cloudflare tunnel disconnects, timeouts, or local network mismatches.
+      smartUrl = permanentGithubUrl;
     }
 
     if (typeof QRCode !== 'undefined') {
@@ -2038,12 +2169,22 @@ class StoreOwnerApp {
 
     // Dynamic preset buttons
     const ghBtn = document.getElementById('useGithubCloudPresetBtn');
-    const githubCloudUrl = `https://sughan21.github.io/New-loyal-cards/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
     if (ghBtn) {
+      if (smartUrl === permanentGithubUrl) {
+        ghBtn.textContent = '✓ Permanent GitHub Cloud Link (Active 24/7)';
+        ghBtn.style.background = '#f3e8ff';
+        ghBtn.style.borderColor = '#9333ea';
+        ghBtn.style.color = '#6b21a8';
+      } else {
+        ghBtn.textContent = '☁️ Use Permanent GitHub Cloud Link (24/7)';
+        ghBtn.style.background = '#fdf4ff';
+        ghBtn.style.borderColor = '#c084fc';
+        ghBtn.style.color = '#7e22ce';
+      }
       ghBtn.onclick = () => {
-        localStorage.setItem('standee_target_url', githubCloudUrl);
+        localStorage.removeItem('standee_target_url');
         this.generateStoreQRCodes();
-        this.showToast("☁️ QR updated to Permanent GitHub Cloud Link (24/7)!", "gold");
+        this.showToast("☁️ QR set to Permanent GitHub Cloud Link (24/7)!", "gold");
       };
     }
 
@@ -2052,7 +2193,8 @@ class StoreOwnerApp {
       if (this.activeTunnelUrl) {
         cfBtn.style.display = 'inline-block';
         cfBtn.onclick = () => {
-          localStorage.removeItem('standee_target_url');
+          const cfTarget = `${this.activeTunnelUrl}/download.html?store_scan=${encodeURIComponent(this.storeConfig.storeCode)}`;
+          localStorage.setItem('standee_target_url', cfTarget);
           this.generateStoreQRCodes();
           this.showToast("🌐 QR switched to Live Cloudflare Public Link!", "success");
         };
@@ -2081,37 +2223,42 @@ class StoreOwnerApp {
   }
 
   async checkLiveTunnel() {
+    if (localApiUnavailable) return;
     if (this._checkingTunnel) return;
     this._checkingTunnel = true;
     try {
       const resp = await fetch(`${API_BASE_URL}/api/tunnel`, { cache: 'no-cache' });
+      if (resp.status === 404 || resp.status === 501) {
+        localApiUnavailable = true;
+        if (this._tunnelPollTimer) {
+          clearInterval(this._tunnelPollTimer);
+          this._tunnelPollTimer = null;
+        }
+        return;
+      }
       if (resp.ok) {
         const data = await resp.json();
-        let shouldRefresh = false;
 
-        if (data && data.lanUrl && data.lanUrl !== this.lanUrl) {
+        if (data && data.lanUrl) {
           this.lanUrl = data.lanUrl;
-          if (!this.activeTunnelUrl && !localStorage.getItem('standee_target_url')) {
-            shouldRefresh = true;
-          }
         }
 
         if (data && data.active && data.url) {
-          if (data.url !== this.activeTunnelUrl) {
-            this.activeTunnelUrl = data.url;
-            if (!localStorage.getItem('standee_target_url')) {
-              shouldRefresh = true;
-            }
-          }
-        } else if (this.activeTunnelUrl) {
+          this.activeTunnelUrl = data.url;
+        } else {
           this.activeTunnelUrl = null;
-          if (!localStorage.getItem('standee_target_url')) {
-            shouldRefresh = true;
-          }
         }
 
-        if (shouldRefresh) {
-          this.generateStoreQRCodes();
+        // Keep the Standee QR on Permanent GitHub Cloud Link (24/7) by default!
+        // Only update optional preset buttons if present
+        const cfBtn = document.getElementById('useCloudflarePresetBtn');
+        if (cfBtn) {
+          cfBtn.style.display = this.activeTunnelUrl ? 'inline-block' : 'none';
+        }
+        const lanBtn = document.getElementById('useLanPresetBtn');
+        if (lanBtn) {
+          const directVal = document.getElementById('standeeDirectUrl')?.value || '';
+          lanBtn.style.display = (this.lanUrl && !directVal.includes(this.lanUrl)) ? 'inline-block' : 'none';
         }
       }
     } catch (e) {
@@ -2120,8 +2267,8 @@ class StoreOwnerApp {
       this._checkingTunnel = false;
     }
 
-    // Setup periodic polling every 12 seconds if not already set
-    if (!this._tunnelPollTimer) {
+    // Setup periodic polling every 12 seconds if local API is available
+    if (!localApiUnavailable && !this._tunnelPollTimer) {
       this._tunnelPollTimer = setInterval(() => this.checkLiveTunnel(), 12000);
     }
   }
@@ -2142,10 +2289,23 @@ class StoreOwnerApp {
     return dev.includes('iphone') || dev.includes('ipad') || dev.includes('ios') || dev.includes('apple') || dev.includes('safari') || dev.includes('web browser') || phone === '8015589598' || phone === '9914214325';
   }
 
+  updateBroadcastStatusDisplay() {
+    const display = document.getElementById('currentBroadcastVerDisplay');
+    if (!display) return;
+    const broadcastVer = localStorage.getItem('loyalty_owner_broadcast_version') || (this.latestUpdateInfo ? (this.latestUpdateInfo.broadcastVersion || this.latestUpdateInfo.customerVersion) : null) || this.appVersion;
+    const remoteVer = this.latestUpdateInfo ? (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version) : null;
+
+    if (remoteVer && this.isNewerVersion(remoteVer, broadcastVer)) {
+      display.innerHTML = `<span style="color: #fbbf24;">v${broadcastVer} (⚡ v${remoteVer} ready to broadcast)</span>`;
+    } else {
+      display.innerHTML = `<span style="color: #34d399;">Active: v${broadcastVer} ✅</span>`;
+    }
+  }
+
   getTargetCustomerVersion() {
     const broadcastVer = localStorage.getItem('loyalty_owner_broadcast_version');
     const remoteVer = this.latestUpdateInfo ? (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version) : null;
-    let highest = this.appVersion || "1.6.23";
+    let highest = this.appVersion || "1.0";
     if (broadcastVer && this.isNewerVersion(broadcastVer, highest)) {
       highest = broadcastVer;
     }
@@ -2157,12 +2317,12 @@ class StoreOwnerApp {
 
   isCustomerOutdated(customer) {
     if (!customer) return false;
-    // Apple iPhone / iOS Safari Pass customers run the live web pass and cannot install APKs - NEVER show outdated
-    if (this.isCustomerIosOrWeb(customer)) return false;
-    const targetVer = this.getTargetCustomerVersion();
+    const broadcastVer = localStorage.getItem('loyalty_owner_broadcast_version') || (this.latestUpdateInfo ? this.latestUpdateInfo.broadcastVersion : null) || this.appVersion;
     const custVer = customer.appVersion;
-    if (!custVer) return true;
-    return this.isNewerVersion(targetVer, custVer);
+    if (!custVer) return false;
+    const targetCode = (this.latestUpdateInfo && (this.latestUpdateInfo.broadcastVersionCode || this.latestUpdateInfo.customerVersionCode || this.latestUpdateInfo.versionCode)) || this.versionCode;
+    const custCode = customer.versionCode;
+    return this.isUpdateAvailable(broadcastVer, custVer, targetCode, custCode);
   }
 
   sendWhatsAppUpdate(phone, encodedName, currentVer) {
@@ -2170,7 +2330,7 @@ class StoreOwnerApp {
     const targetVer = this.getTargetCustomerVersion();
     const cleanPhone = String(phone).replace(/\D/g, '');
     const intlPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-    const downloadUrl = 'https://sughan21.github.io/New-loyal-cards/LoyaltyPass-Customer.apk';
+    const downloadUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
     const webPassUrl = 'https://sughan21.github.io/New-loyal-cards/';
 
     const cust = this.users.find(u => u.phone === phone);

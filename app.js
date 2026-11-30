@@ -54,6 +54,12 @@ const API_BASE_URL = (function() {
   return window.location.origin || "http://localhost:8085";
 })();
 
+const HAS_LOCAL_API_HOST = (typeof window !== 'undefined') && (
+  window.location.port === '8085' ||
+  window.location.hostname.includes('trycloudflare.com')
+);
+let localApiUnavailable = !HAS_LOCAL_API_HOST;
+
 class LoyaltyApp {
   constructor() {
     this.users = [];
@@ -67,8 +73,12 @@ class LoyaltyApp {
     this.customerResetOtp = '';
     this.customerResetPhone = '';
     this.repeatApprovalPollTimer = null;
-    this.appVersion = "1.0.2";
-    this.versionCode = 39;
+    this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
+      ? window.AndroidBridge.getAppVersionName()
+      : "1.0.3";
+    this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
+      ? Number(window.AndroidBridge.getAppVersionCode())
+      : 40;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -342,15 +352,21 @@ class LoyaltyApp {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
 
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData)
-      });
-      if (resp && resp.ok) synced = true;
-    } catch (e) {
-      // Local endpoint offline or static host (expected on GitHub Pages / Android WebView)
+    if (!localApiUnavailable) {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData)
+        });
+        if (resp && resp.ok) {
+          synced = true;
+        } else if (resp && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+          localApiUnavailable = true;
+        }
+      } catch (e) {
+        // Local endpoint offline or static host (expected on GitHub Pages / Android WebView)
+      }
     }
 
     if (synced) {
@@ -369,7 +385,7 @@ class LoyaltyApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteMe = await window.loyaltyDb.fetchCustomer(this.currentUser.phone);
       }
-      if (!remoteMe) {
+      if (!remoteMe && !localApiUnavailable) {
         try {
           const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
           if (resp.ok) {
@@ -377,6 +393,8 @@ class LoyaltyApp {
             if (Array.isArray(remoteUsers)) {
               remoteMe = remoteUsers.find(u => u.phone === this.currentUser.phone);
             }
+          } else if (resp.status === 404 || resp.status === 501) {
+            localApiUnavailable = true;
           }
         } catch (e) {}
       }
@@ -465,18 +483,26 @@ class LoyaltyApp {
     const targetVer = (isUpdateAlert && latestEvent.targetVersion)
       ? latestEvent.targetVersion
       : (remoteMe.updateAlert ? remoteMe.updateAlert.targetVersion : null);
-    const isOutdated = targetVer ? this.isUpdateAvailable(targetVer, this.appVersion) : false;
+    const targetCode = (isUpdateAlert && latestEvent.versionCode) ? Number(latestEvent.versionCode) : undefined;
+    const isOutdated = targetVer ? this.isUpdateAvailable(targetVer, this.appVersion, targetCode, this.versionCode) : false;
 
     if (isOutdated && (isUpdateAlert || remoteMe.updateAlert)) {
       const alertMsg = (isUpdateAlert && latestEvent.note)
         ? latestEvent.note
         : `A new Loyalty Pass update (v${targetVer}) has been pushed by the Store Owner! Tap to install.`;
-      
-      this.showOwnerUpdateAlertModal(alertMsg, targetVer);
+
+      const isSnoozed = sessionStorage.getItem('customer_update_snooze_session') === 'true';
+      if (!isSnoozed) {
+        this.showOwnerUpdateAlertModal(alertMsg, targetVer);
+      }
       this.renderUpdateTopBanner(true, targetVer);
 
       if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
-        window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
+        const lastNotifiedVer = localStorage.getItem('last_native_update_alert_ver');
+        if (lastNotifiedVer !== String(targetVer)) {
+          window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
+          localStorage.setItem('last_native_update_alert_ver', String(targetVer));
+        }
       }
       this.checkForAppUpdates(false);
     } else {
@@ -538,7 +564,65 @@ class LoyaltyApp {
           }
         }
       );
+
+      // Realtime listener for Owner Emotional Dessert Craving Specials
+      window.loyaltyDb.subscribeToCustomerUpdates(
+        '__APP_CONFIG_CRAVING__',
+        (configRow) => {
+          if (configRow) {
+            const item = (Array.isArray(configRow.history) && configRow.history.length > 0) ? configRow.history[0] : {};
+            this.handleOwnerCravingAlert({
+              title: item.title || "💛 A Sweet Note from Sugar Cubes Hopes",
+              message: item.message || configRow.name || "",
+              sentAt: Number(item.sentAt || configRow.lastUpdated || 0)
+            });
+          }
+        }
+      );
+
+      // Also check latest craving special on initial connect/resume
+      if (typeof window.loyaltyDb.fetchCravingAlert === 'function') {
+        window.loyaltyDb.fetchCravingAlert().then(craving => {
+          if (craving) this.handleOwnerCravingAlert(craving);
+        }).catch(() => {});
+      }
     }
+  }
+
+  handleOwnerCravingAlert(craving) {
+    try {
+      if (!craving || !craving.message || !craving.sentAt) return;
+      const enabled = (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function')
+        ? window.AndroidBridge.isDailyCravingsEnabled()
+        : (localStorage.getItem('loyalty_daily_cravings_enabled') !== 'false');
+      if (!enabled) return;
+
+      const eighteenHoursMs = 18 * 60 * 60 * 1000;
+      if (Date.now() - Number(craving.sentAt) > eighteenHoursMs) return;
+
+      const lastSeen = Number(localStorage.getItem('last_seen_owner_craving_ts') || 0);
+      if (Number(craving.sentAt) <= lastSeen) return;
+      localStorage.setItem('last_seen_owner_craving_ts', String(craving.sentAt));
+
+      const rawName = (this.currentUser && this.currentUser.name && this.currentUser.name !== 'Valued Customer')
+        ? this.currentUser.name.trim().split(' ')[0]
+        : 'friend';
+      const stamps = this.currentUser ? Number(this.currentUser.stamps || 0) : 0;
+      let progress = 'Start collecting your 11-tick VIP rewards today!';
+      if (stamps >= 11) progress = '🎁 Your FREE GIFT Voucher is unlocked & waiting for you!';
+      else if (stamps === 10) progress = '🎁 Just 1 MORE TICK to unlock your FREE GIFT!';
+      else if (stamps === 7) progress = '⚡ You are JUST 1 TICK away from 50% OFF!';
+      else if (stamps === 4) progress = '🔥 You are JUST 1 TICK away from 20% OFF!';
+      else if (stamps > 0) progress = `Collect Tick #${stamps + 1} of 11 on your visit!`;
+
+      const title = String(craving.title).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
+      const body = String(craving.message).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
+        window.AndroidBridge.postNativeNotification(title, body);
+      }
+      this.showToast(`${title} — ${body}`, 'gold');
+    } catch (_) {}
   }
 
   // --- Bind Event Handlers ---
@@ -766,6 +850,41 @@ class LoyaltyApp {
     const clearCacheReloadBtn = document.getElementById('clearCacheReloadBtn');
     if (clearCacheReloadBtn) {
       clearCacheReloadBtn.addEventListener('click', () => this.handleClearCache());
+    }
+
+    const settingCravingToggle = document.getElementById('settingCravingToggle');
+    if (settingCravingToggle) {
+      let enabled = true;
+      if (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function') {
+        enabled = window.AndroidBridge.isDailyCravingsEnabled();
+      } else {
+        const pref = localStorage.getItem('loyalty_daily_cravings_enabled');
+        if (pref !== null) enabled = (pref === 'true');
+      }
+      settingCravingToggle.checked = enabled;
+      settingCravingToggle.addEventListener('change', (e) => {
+        const isChecked = !!e.target.checked;
+        localStorage.setItem('loyalty_daily_cravings_enabled', isChecked);
+        if (window.AndroidBridge && typeof window.AndroidBridge.setDailyCravingsEnabled === 'function') {
+          window.AndroidBridge.setDailyCravingsEnabled(isChecked);
+        }
+        this.showToast(isChecked ? "💛 Daily sweet reminders enabled!" : "Daily reminders paused.", "success");
+      });
+    }
+
+    const settingCravingPreviewBtn = document.getElementById('settingCravingPreviewBtn');
+    if (settingCravingPreviewBtn) {
+      settingCravingPreviewBtn.addEventListener('click', () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.triggerCravingPreviewNotification === 'function') {
+          window.AndroidBridge.triggerCravingPreviewNotification();
+          this.showToast("🔔 Sent a live emotional reminder to your notification bar!", "success");
+        } else {
+          const name = (this.currentUser && this.currentUser.name) ? this.currentUser.name.split(' ')[0] : 'friend';
+          const stamps = this.currentUser ? Number(this.currentUser.stamps || 0) : 0;
+          const left = Math.max(0, 11 - stamps);
+          this.showToast(`💛 Hey ${name}! You deserve a sweet smile today — ${left > 0 ? `only ${left} ticks to Free Gift!` : 'your Free Gift is waiting!'}`, "success");
+        }
+      });
     }
 
     const settingSoundToggle = document.getElementById('settingSoundToggle');
@@ -1786,7 +1905,7 @@ class LoyaltyApp {
     this.currentUser.stamps = 0;
     this.saveCurrentUser();
     if (window.soundEngine) window.soundEngine.playClick();
-    this.showToast("Card reset to 0/6 stamps for testing.", "gold");
+    this.showToast("Card reset to 0/11 ticks for testing.", "gold");
     this.render();
   }
 
@@ -2787,22 +2906,47 @@ class LoyaltyApp {
       if (checkBtnText) checkBtnText.textContent = "Checking...";
     }
 
+    // Ensure Current Version chip always reflects the true running version immediately
+    const initialCurVerEl = document.getElementById('currentVerDisplay');
+    if (initialCurVerEl) {
+      initialCurVerEl.innerHTML = `<span class="version-num">v${this.appVersion}</span><span class="version-chip-badge latest" id="currentVerBadge">Latest ✅</span>`;
+    }
+
     let updateData = null;
     let isBroadcastedByOwner = false;
 
     // 1. Primary priority: Check Owner Broadcast from Supabase Realtime Cloud (__APP_CONFIG_VERSION__)
+    let cloudConfig = null;
     if (window.loyaltyDb && window.loyaltyDb.isReady) {
       try {
-        const cloudConfig = await window.loyaltyDb.fetchAppVersion();
-        if (cloudConfig) {
-          const targetCustomerVer = cloudConfig.broadcastVersion || cloudConfig.customerVersion || cloudConfig.version;
-          const targetCustomerCode = cloudConfig.broadcastVersionCode || cloudConfig.customerVersionCode || cloudConfig.versionCode;
-          if (cloudConfig.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, targetCustomerCode, this.versionCode)) {
-            updateData = cloudConfig;
-            isBroadcastedByOwner = true;
+        cloudConfig = await window.loyaltyDb.fetchAppVersion();
+      } catch (e) {}
+    }
+    // Direct REST fallback if supabase-js client is still initializing
+    if (!cloudConfig) {
+      try {
+        const resp = await fetch(`https://rhqpiskqgfmotazjzbnm.supabase.co/rest/v1/customers?phone=eq.__APP_CONFIG_VERSION__&select=name,stamps,history&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'apikey': 'sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY',
+            'Authorization': 'Bearer sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY'
+          }
+        });
+        if (resp.ok) {
+          const rows = await resp.json();
+          if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].history) && rows[0].history.length > 0) {
+            cloudConfig = rows[0].history[0];
           }
         }
       } catch (e) {}
+    }
+    if (cloudConfig) {
+      const targetCustomerVer = cloudConfig.broadcastVersion || cloudConfig.customerVersion || cloudConfig.version;
+      const targetCustomerCode = cloudConfig.broadcastVersionCode || cloudConfig.customerVersionCode || cloudConfig.versionCode;
+      if (cloudConfig.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, targetCustomerCode, this.versionCode)) {
+        updateData = cloudConfig;
+        isBroadcastedByOwner = true;
+      }
     }
 
     // 2. Secondary check: Direct updateAlert sent to this customer's card by Store Owner
@@ -3142,7 +3286,8 @@ class LoyaltyApp {
   }
 
   handleApplyUpdate() {
-    const isAndroid = !!window.AndroidBridge || /android/i.test(navigator.userAgent);
+    const isIos = !!window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = !isIos && (!!window.AndroidBridge || /android/i.test(navigator.userAgent));
     const customerApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
     const actionBtn = document.getElementById('ownerUpdateModalActionBtn');
     const progressBox = document.getElementById('ownerUpdateProgressBox');
@@ -3375,8 +3520,9 @@ class LoyaltyApp {
     const history = Array.isArray(this.currentUser.history) ? this.currentUser.history : [];
     const latestEvent = history.length > 0 ? history[0] : null;
     const hasPendingAlert = latestEvent && latestEvent.type === 'update_alert';
-    const targetVer = (hasPendingAlert && latestEvent.targetVersion) || (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version)) || "1.6.9";
-    const isOutdated = this.isUpdateAvailable(targetVer, this.appVersion);
+    const targetVer = (hasPendingAlert && latestEvent.targetVersion) || (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersion || this.latestUpdateInfo.version)) || this.appVersion;
+    const targetCode = (hasPendingAlert && latestEvent.versionCode) ? Number(latestEvent.versionCode) : undefined;
+    const isOutdated = this.isUpdateAvailable(targetVer, this.appVersion, targetCode, this.versionCode);
     this.renderUpdateTopBanner(isOutdated && hasPendingAlert, targetVer);
 
     const headerSub = document.getElementById('appHeaderSubtitle');
