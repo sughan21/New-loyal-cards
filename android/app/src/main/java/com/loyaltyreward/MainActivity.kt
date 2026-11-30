@@ -104,15 +104,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Sleek immersive status bar
+        // Sleek immersive status bar (AndroidX WindowCompat — zero deprecated systemUiVisibility flags)
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = android.graphics.Color.parseColor("#ffffff")
         window.navigationBarColor = android.graphics.Color.parseColor("#ffffff")
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or 
-                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        }
+        val insetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = true
+        insetsController.isAppearanceLightNavigationBars = true
 
         val rootLayout = android.widget.FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.parseColor("#ffffff"))
