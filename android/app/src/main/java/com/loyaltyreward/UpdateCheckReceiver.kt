@@ -29,9 +29,14 @@ import java.util.Locale
 class UpdateCheckReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        // Ensure periodic and daily slot alarms remain scheduled
+        // Ensure periodic and daily slot alarms remain scheduled (if enabled)
         schedulePeriodicCheck(context)
-        scheduleDailyCravingAlarms(context)
+        val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("daily_cravings_enabled", true)) {
+            scheduleDailyCravingAlarms(context)
+        } else {
+            cancelDailyCravingAlarms(context)
+        }
 
         val forcedSlot = intent.getStringExtra(EXTRA_CRAVING_SLOT)
 
@@ -162,6 +167,25 @@ class UpdateCheckReceiver : BroadcastReceiver() {
                         pendingIntent
                     )
                 } catch (_: Exception) {
+                }
+            }
+        }
+
+        fun cancelDailyCravingAlarms(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            for (reqCode in 201..204) {
+                val intent = Intent(context, UpdateCheckReceiver::class.java).apply {
+                    action = ACTION_CRAVING_SLOT
+                }
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    reqCode,
+                    intent,
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (pendingIntent != null) {
+                    alarmManager.cancel(pendingIntent)
+                    pendingIntent.cancel()
                 }
             }
         }

@@ -54,6 +54,12 @@ const API_BASE_URL = (function() {
   return window.location.origin || "http://localhost:8085";
 })();
 
+const HAS_LOCAL_API_HOST = (typeof window !== 'undefined') && (
+  window.location.port === '8085' ||
+  window.location.hostname.includes('trycloudflare.com')
+);
+let localApiUnavailable = !HAS_LOCAL_API_HOST;
+
 class LoyaltyApp {
   constructor() {
     this.users = [];
@@ -346,15 +352,21 @@ class LoyaltyApp {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
 
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData)
-      });
-      if (resp && resp.ok) synced = true;
-    } catch (e) {
-      // Local endpoint offline or static host (expected on GitHub Pages / Android WebView)
+    if (!localApiUnavailable) {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData)
+        });
+        if (resp && resp.ok) {
+          synced = true;
+        } else if (resp && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+          localApiUnavailable = true;
+        }
+      } catch (e) {
+        // Local endpoint offline or static host (expected on GitHub Pages / Android WebView)
+      }
     }
 
     if (synced) {
@@ -373,7 +385,7 @@ class LoyaltyApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteMe = await window.loyaltyDb.fetchCustomer(this.currentUser.phone);
       }
-      if (!remoteMe) {
+      if (!remoteMe && !localApiUnavailable) {
         try {
           const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
           if (resp.ok) {
@@ -381,6 +393,8 @@ class LoyaltyApp {
             if (Array.isArray(remoteUsers)) {
               remoteMe = remoteUsers.find(u => u.phone === this.currentUser.phone);
             }
+          } else if (resp.status === 404 || resp.status === 501) {
+            localApiUnavailable = true;
           }
         } catch (e) {}
       }
@@ -1891,7 +1905,7 @@ class LoyaltyApp {
     this.currentUser.stamps = 0;
     this.saveCurrentUser();
     if (window.soundEngine) window.soundEngine.playClick();
-    this.showToast("Card reset to 0/6 stamps for testing.", "gold");
+    this.showToast("Card reset to 0/11 ticks for testing.", "gold");
     this.render();
   }
 
@@ -2892,6 +2906,12 @@ class LoyaltyApp {
       if (checkBtnText) checkBtnText.textContent = "Checking...";
     }
 
+    // Ensure Current Version chip always reflects the true running version immediately
+    const initialCurVerEl = document.getElementById('currentVerDisplay');
+    if (initialCurVerEl) {
+      initialCurVerEl.innerHTML = `<span class="version-num">v${this.appVersion}</span><span class="version-chip-badge latest" id="currentVerBadge">Latest ✅</span>`;
+    }
+
     let updateData = null;
     let isBroadcastedByOwner = false;
 
@@ -3266,7 +3286,8 @@ class LoyaltyApp {
   }
 
   handleApplyUpdate() {
-    const isAndroid = !!window.AndroidBridge || /android/i.test(navigator.userAgent);
+    const isIos = !!window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = !isIos && (!!window.AndroidBridge || /android/i.test(navigator.userAgent));
     const customerApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
     const actionBtn = document.getElementById('ownerUpdateModalActionBtn');
     const progressBox = document.getElementById('ownerUpdateProgressBox');

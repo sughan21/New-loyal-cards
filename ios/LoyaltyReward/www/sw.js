@@ -1,5 +1,5 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v7-apk-fix';
+const CACHE_NAME = 'loyalty-apps-cache-v9-v103-fixes';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,9 +10,11 @@ const ASSETS_TO_CACHE = [
   './owner/index.html',
   './manifest.json',
   './manifest-owner.json',
+  './style.css',
   './css/style.css',
   './customer/css/style.css',
   './owner/css/style.css',
+  './data/cravings.json',
   './favicon.ico',
   './favicon.png',
   './favicon-64.png',
@@ -62,15 +64,24 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // If this is an API call, try network first, or return offline json
-  if (event.request.url.includes('/api/')) {
+  // Never intercept cross-origin requests (Supabase, GitHub Pages, Google Fonts)
+  if (!event.request.url.startsWith(self.location.origin)) {
+    return;
+  }
+
+  // If this is an API call or version check, always fetch fresh from network
+  if (event.request.url.includes('/api/') || event.request.url.includes('version.json')) {
     event.respondWith(
       fetch(event.request).catch(() => {
-        return new Response(JSON.stringify({ offline: true, error: "Network offline. Data saved locally." }), {
+        return new Response(JSON.stringify({ offline: true, error: "Network offline." }), {
+          status: 503,
           headers: { 'Content-Type': 'application/json' }
         });
       })
     );
+    return;
+  }
+
   // Bypass Service Worker completely for APK file downloads so browser and OS handle them natively
   if (event.request.url.match(/\.apk($|\?)/i) || event.request.url.includes('/apks/')) {
     return;
@@ -113,4 +124,38 @@ self.addEventListener('fetch', (event) => {
         })
     );
   }
+});
+
+// System Push & Background Notification Handlers
+self.addEventListener('push', (event) => {
+  let data = { title: "⚡ Loyalty Pass Update Ready!", body: "A new update is available. Tap to install!" };
+  try {
+    if (event.data) {
+      data = event.data.json();
+    }
+  } catch (_) {}
+  const options = {
+    body: data.body || "New version available! Tap to install.",
+    icon: './icons/icon-192.png',
+    badge: './favicon-64.png',
+    vibrate: [200, 100, 200],
+    data: { url: './index.html' }
+  };
+  event.waitUntil(self.registration.showNotification(data.title || "⚡ Loyalty Pass Update Ready!", options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow('./index.html');
+      }
+    })
+  );
 });

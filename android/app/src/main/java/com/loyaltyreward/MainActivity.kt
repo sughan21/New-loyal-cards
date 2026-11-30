@@ -644,6 +644,8 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putBoolean("daily_cravings_enabled", enabled).apply()
                 if (enabled) {
                     UpdateCheckReceiver.scheduleDailyCravingAlarms(context)
+                } else {
+                    UpdateCheckReceiver.cancelDailyCravingAlarms(context)
                 }
             } catch (_: Exception) {}
         }
