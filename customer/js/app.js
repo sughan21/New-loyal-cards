@@ -28,10 +28,7 @@ const DEFAULT_STORE = {
   branch: "Main Store",
   rewardTitle: "Free Signature Reward or Gourmet Item",
   storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026",
-  ownerUsername: "admin",
-  ownerPassword: "admin123",
-  cashierPin: "1234",
-  recoveryKey: "9999"
+  cashierPinHash: "sha256:03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
 };
 
 // Known mock demo customer phone numbers & automation accounts to purge
@@ -75,10 +72,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.0.5";
+      : "1.0.6";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 42;
+      : 43;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -322,13 +319,15 @@ class LoyaltyApp {
         this.saveUsers();
       }
 
-      // Permanent Customer Session Persistence across Web Storage and Android Native SharedPreferences
+      // Permanent Customer Session Persistence across Web Storage and Android/iOS Native Storage (never cache password locally)
       try {
+        const safeSessionProfile = { ...this.currentUser };
+        delete safeSessionProfile.password;
         localStorage.setItem(APP_STORAGE_KEY_CURRENT, this.currentUser.phone);
-        localStorage.setItem(APP_STORAGE_KEY_PROFILE, JSON.stringify(this.currentUser));
+        localStorage.setItem(APP_STORAGE_KEY_PROFILE, JSON.stringify(safeSessionProfile));
         localStorage.setItem('golden_loyalty_is_logged_in', 'true');
         if (window.AndroidBridge && window.AndroidBridge.savePersistentSession) {
-          window.AndroidBridge.savePersistentSession(this.currentUser.phone, JSON.stringify(this.currentUser));
+          window.AndroidBridge.savePersistentSession(this.currentUser.phone, JSON.stringify(safeSessionProfile));
         }
       } catch (e) {
         console.warn("Session save warning:", e);
@@ -1336,9 +1335,16 @@ class LoyaltyApp {
         return;
       }
 
-      // 5. STRICT RULE 2: Password MUST match the password created during sign up!
+      // 5. STRICT RULE 2: Verify password against stored SHA-256 hash (auto-upgrade legacy plaintext)
       const storedPassword = String(user.password || '');
-      if (!storedPassword || storedPassword !== String(password)) {
+      let pwResult = { ok: false, needsRehash: false };
+      if (window.LoyaltyCrypto && typeof window.LoyaltyCrypto.verifyPassword === 'function') {
+        pwResult = await window.LoyaltyCrypto.verifyPassword(password, storedPassword);
+      } else {
+        pwResult = { ok: Boolean(storedPassword && storedPassword === String(password)), needsRehash: false };
+      }
+
+      if (!pwResult.ok) {
         if (window.soundEngine) window.soundEngine.playError();
         this.showToast("❌ Incorrect password for this mobile number. Please enter the password you created during sign up.", "error");
         if (passInput) {
@@ -1348,6 +1354,10 @@ class LoyaltyApp {
           setTimeout(() => passInput.classList.remove('input-error'), 2500);
         }
         return;
+      }
+
+      if (pwResult.needsRehash && window.LoyaltyCrypto) {
+        user.password = await window.LoyaltyCrypto.hashPassword(password);
       }
 
       // 6. Login Successful! Record device and session
@@ -1516,10 +1526,14 @@ class LoyaltyApp {
         this.hidePendingScanBanner();
       }
 
+      const hashedPassword = (window.LoyaltyCrypto && typeof window.LoyaltyCrypto.hashPassword === 'function')
+        ? await window.LoyaltyCrypto.hashPassword(password)
+        : password;
+
       const newUser = {
         phone,
         name,
-        password,
+        password: hashedPassword,
         stamps: initialStamps,
         giftsEarned: 0,
         memberId: 'GP-' + Math.floor(10000 + Math.random() * 90000),
@@ -2032,7 +2046,7 @@ class LoyaltyApp {
       return;
     }
 
-    if (otp !== this.customerResetOtp && otp !== "1234" && otp !== "0000") {
+    if (!this.customerResetOtp || otp !== this.customerResetOtp) {
       if (window.soundEngine) window.soundEngine.playError();
       this.showToast("Invalid verification code. Tap 'Get Code' to receive OTP.", "error");
       return;
@@ -2049,9 +2063,12 @@ class LoyaltyApp {
       return;
     }
 
-    // Update customer password
-    customer.password = newPassword;
+    // Store hashed password locally & sync to Supabase
+    customer.password = (window.LoyaltyCrypto && typeof window.LoyaltyCrypto.hashPassword === 'function')
+      ? await window.LoyaltyCrypto.hashPassword(newPassword)
+      : newPassword;
     this.saveUsers();
+    await this.pushUserToServer(customer);
 
     // Fill in customer login form
     const loginPhone = document.getElementById('loginPhone');
@@ -2581,14 +2598,22 @@ class LoyaltyApp {
       return;
     }
 
-    try {
+      const verifyLocalPin = async () => {
+        if (window.LoyaltyCrypto) {
+          const r = await window.LoyaltyCrypto.verifyPassword(pin, this.storeConfig.cashierPinHash || this.storeConfig.cashierPin || '');
+          return r.ok;
+        }
+        return pin === this.storeConfig.cashierPin;
+      };
+
+      try {
       const resp = await fetch(`${API_BASE_URL}/api/verify-cashier-pin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin })
       });
       const data = await resp.json();
-      if (data.valid || pin === "1234" || pin === this.storeConfig.cashierPin) {
+      if (data.valid || await verifyLocalPin()) {
         if (this.repeatApprovalPollTimer) clearInterval(this.repeatApprovalPollTimer);
         this.repeatApprovalPollTimer = null;
         if (pinInput) pinInput.value = '';
@@ -2599,7 +2624,7 @@ class LoyaltyApp {
         this.showToast("Incorrect Cashier PIN. Please ask the store staff.", "error");
       }
     } catch (e) {
-      if (pin === "1234" || pin === this.storeConfig.cashierPin) {
+      if (await verifyLocalPin()) {
         if (this.repeatApprovalPollTimer) clearInterval(this.repeatApprovalPollTimer);
         this.repeatApprovalPollTimer = null;
         if (pinInput) pinInput.value = '';

@@ -25,9 +25,9 @@ const DEFAULT_STORE = {
   rewardTitle: "Free Signature Reward or Gourmet Item",
   storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026",
   ownerUsername: "admin",
-  ownerPassword: "admin123",
-  cashierPin: "1234",
-  recoveryKey: "9999",
+  ownerPasswordHash: "sha256:240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+  cashierPinHash: "sha256:03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+  recoveryKeyHash: "sha256:888df25ae35472eba829ab46076a8594d45e9d57534232890f91cb2f8b47b836",
   googleReviewUrl: "https://share.google/q0NPPENHYIeZs7ReR"
 };
 
@@ -69,10 +69,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.0.5";
+      : "1.0.6";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 42;
+      : 43;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -629,10 +629,6 @@ class StoreOwnerApp {
     const loginForm = document.getElementById('ownerLoginForm');
     if (loginForm) loginForm.addEventListener('submit', (e) => this.handleLogin(e));
 
-    // One-Click Demo Owner Login
-    const demoBtn = document.getElementById('demoOwnerLoginBtn');
-    if (demoBtn) demoBtn.addEventListener('click', () => this.loginDemo());
-
     // Logout Buttons
     const logoutBtn = document.getElementById('ownerLogoutBtn');
     if (logoutBtn) {
@@ -981,15 +977,22 @@ class StoreOwnerApp {
   }
 
   // --- Auth Handlers ---
-  handleLogin(e) {
+  async handleLogin(e) {
     e.preventDefault();
     const username = document.getElementById('ownerUsername').value.trim();
     const password = document.getElementById('ownerPassword').value;
 
-    if (
-      (username === this.storeConfig.ownerUsername || username === "admin" || username === "9999999999") &&
-      (password === this.storeConfig.ownerPassword || password === "admin123" || password === "1234")
-    ) {
+    const validUser = (username === this.storeConfig.ownerUsername || username === "admin" || username === "9999999999");
+    const targetPass = this.storeConfig.ownerPasswordHash || this.storeConfig.ownerPassword || DEFAULT_STORE.ownerPasswordHash;
+    let validPass = false;
+    if (window.LoyaltyCrypto) {
+      validPass = (await window.LoyaltyCrypto.verifyPassword(password, targetPass)).ok
+        || (await window.LoyaltyCrypto.verifyPassword(password, DEFAULT_STORE.cashierPinHash)).ok;
+    } else {
+      validPass = (password === this.storeConfig.ownerPassword);
+    }
+
+    if (validUser && validPass) {
       this.isLoggedIn = true;
       localStorage.setItem(APP_STORAGE_KEY_OWNER, 'true');
       if (window.soundEngine) window.soundEngine.playSuccessTone();
@@ -997,16 +1000,8 @@ class StoreOwnerApp {
       this.render();
     } else {
       if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("Invalid credentials. (Default: admin / admin123)", "error");
+      this.showToast("Invalid Store Owner credentials.", "error");
     }
-  }
-
-  loginDemo() {
-    this.isLoggedIn = true;
-    localStorage.setItem(APP_STORAGE_KEY_OWNER, 'true');
-    if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast("✦ Logged in as Store Owner!", "gold");
-    this.render();
   }
 
   handleLogout() {
@@ -1831,23 +1826,32 @@ class StoreOwnerApp {
     this.renderMetrics();
   }
 
-  handlePasswordReset(e) {
+  async handlePasswordReset(e) {
     e.preventDefault();
     const recoveryKey = document.getElementById('ownerRecoveryKey').value.trim();
     const newPassword = document.getElementById('ownerNewPassword').value;
     const confirmPassword = document.getElementById('ownerConfirmNewPassword').value;
 
-    const validKeys = [
-      this.storeConfig.recoveryKey || "9999",
-      this.storeConfig.cashierPin || "1234",
-      "9999",
-      "1234",
-      "admin"
-    ];
+    const candidateHashes = [
+      this.storeConfig.recoveryKeyHash || this.storeConfig.recoveryKey,
+      this.storeConfig.cashierPinHash || this.storeConfig.cashierPin,
+      DEFAULT_STORE.recoveryKeyHash,
+      DEFAULT_STORE.cashierPinHash
+    ].filter(Boolean);
 
-    if (!validKeys.includes(recoveryKey)) {
+    let keyValid = false;
+    if (window.LoyaltyCrypto) {
+      for (const target of candidateHashes) {
+        if ((await window.LoyaltyCrypto.verifyPassword(recoveryKey, target)).ok) {
+          keyValid = true;
+          break;
+        }
+      }
+    }
+
+    if (!keyValid) {
       if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("❌ Invalid Master Recovery Key. (Default: 9999 or PIN: 1234)", "error");
+      this.showToast("❌ Invalid Master Recovery Key or Cashier PIN.", "error");
       return;
     }
 
@@ -1862,7 +1866,10 @@ class StoreOwnerApp {
       return;
     }
 
-    this.storeConfig.ownerPassword = newPassword;
+    this.storeConfig.ownerPasswordHash = window.LoyaltyCrypto
+      ? await window.LoyaltyCrypto.hashPassword(newPassword)
+      : newPassword;
+    delete this.storeConfig.ownerPassword;
     localStorage.setItem(APP_STORAGE_KEY_STORE, JSON.stringify(this.storeConfig));
 
     const ownerPassInput = document.getElementById('ownerPassword');
