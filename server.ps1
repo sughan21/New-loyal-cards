@@ -498,6 +498,148 @@ while ($listener.IsListening) {
             continue
         }
 
+        # --- REST API: /api/orders (Live Customer -> Owner Order Queue) ---
+        if ($path -eq "/api/orders") {
+            $ordersFile = Join-Path $root "data\orders.json"
+            if (-not (Test-Path $ordersFile)) {
+                Set-Content -Path $ordersFile -Value "[]" -Encoding UTF8
+            }
+            if ($req.HttpMethod -eq "GET") {
+                try {
+                    $orders = Load-JsonFile $ordersFile
+                    Send-JsonResponse $res 200 $orders
+                } catch {
+                    Send-JsonResponse $res 200 @()
+                }
+                continue
+            }
+            if ($req.HttpMethod -eq "POST") {
+                try {
+                    $body = Read-RequestBody $req
+                    $parsed = $body | ConvertFrom-Json
+                    $orders = @(Load-JsonFile $ordersFile)
+                    if ($parsed.action -eq "create") {
+                        $newOrder = [PSCustomObject]@{
+                            id = if ($parsed.id) { [string]$parsed.id } else { "ORD-" + (Get-Random -Minimum 100 -Maximum 999) }
+                            customerName = [string]$parsed.customerName
+                            customerPhone = [string]$parsed.customerPhone
+                            fulfillment = [string]$parsed.fulfillment
+                            items = $parsed.items
+                            total = [int]$parsed.total
+                            status = "placed"
+                            createdAt = (Get-Date).ToString("o")
+                        }
+                        $orders = @($newOrder) + $orders
+                        Save-JsonFile $ordersFile $orders
+                        Send-JsonResponse $res 200 @{ success = $true; order = $newOrder }
+                    } elseif ($parsed.action -eq "update_status") {
+                        $targetId = [string]$parsed.id
+                        $newStatus = [string]$parsed.status
+                        $updated = $null
+                        foreach ($o in $orders) {
+                            if ($o.id -eq $targetId) {
+                                $o.status = $newStatus
+                                $updated = $o
+                            }
+                        }
+                        Save-JsonFile $ordersFile $orders
+                        Send-JsonResponse $res 200 @{ success = $true; order = $updated }
+                    } else {
+                        Send-JsonResponse $res 400 @{ error = "Invalid order action" }
+                    }
+                } catch {
+                    Send-JsonResponse $res 500 @{ error = "Order API error: $_" }
+                }
+                continue
+            }
+        }
+
+        # --- REST API: /api/sweet-chat (Real Gemini AI chat proxy using .env.local) ---
+        if ($path -eq "/api/sweet-chat") {
+            if ($req.HttpMethod -eq "OPTIONS") {
+                Send-JsonResponse $res 200 @{ ok = $true }
+                continue
+            }
+            if ($req.HttpMethod -eq "POST") {
+                try {
+                    $geminiKey = $env:GEMINI_API_KEY
+                    $envFile = Join-Path $root ".env.local"
+                    if ([string]::IsNullOrWhiteSpace($geminiKey) -and (Test-Path $envFile)) {
+                        foreach ($line in Get-Content $envFile) {
+                            if ($line -match '^GEMINI_API_KEY=(.+)$') {
+                                $geminiKey = $Matches[1].Trim()
+                                break
+                            }
+                        }
+                    }
+                    if ([string]::IsNullOrWhiteSpace($geminiKey)) {
+                        Send-JsonResponse $res 503 @{ error = "GEMINI_API_KEY not set" }
+                        continue
+                    }
+
+                    $body = Read-RequestBody $req
+                    $parsed = $body | ConvertFrom-Json
+                    $msgText = [string]$parsed.message
+                    $custName = if ($parsed.customerName) { [string]$parsed.customerName } else { "friend" }
+                    $botName = if ($parsed.botName) { [string]$parsed.botName } else { "Sugar" }
+                    $ticks = if ($null -ne $parsed.ticks) { [int]$parsed.ticks } else { 0 }
+
+                    $sysPrompt = @"
+You are $botName, a warm, natural human-sounding friend chatting on WhatsApp with $custName, a regular at Sugar Cubes Hopes (a cozy dessert shop).
+Speak like a real person: short, casual, warm replies (1-3 sentences). Never sound robotic or scripted.
+Do NOT announce you are an AI or dump menu lists or tick counts unless $custName asks or it fits naturally in the conversation.
+Answer whatever $custName actually asked first (even casual things like 'what about u', 'how was your day', etc.).
+Context: $custName currently has $ticks/11 loyalty ticks (5 = 20% off, 8 = 50% off, 11 = Free Gift).
+Menu (only suggest when they ask or share a mood): hot-choc (Hot chocolate ₹140), biscoff-brownie (Warm Biscoff Brownie ₹180), espresso-fudge (Espresso Fudge Cake ₹190), tiramisu-jar (Classic Tiramisu Jar ₹210), choco-shake (Belgian Choco Shake ₹160), gulab-tart (Cardamom Milk Cake ₹170).
+Never give medical advice.
+"@
+
+                    $contents = New-Object System.Collections.ArrayList
+                    if ($null -ne $parsed.history) {
+                        foreach ($h in $parsed.history) {
+                            $role = if ($h.role -eq "user") { "user" } else { "model" }
+                            [void]$contents.Add(@{ role = $role; parts = @(@{ text = [string]$h.text }) })
+                        }
+                    }
+                    [void]$contents.Add(@{ role = "user"; parts = @(@{ text = $msgText }) })
+
+                    $payload = @{
+                        systemInstruction = @{ parts = @(@{ text = $sysPrompt }) }
+                        contents = $contents
+                        generationConfig = @{ temperature = 0.85; maxOutputTokens = 180 }
+                    } | ConvertTo-Json -Depth 10 -Compress
+
+                    $replyText = $null
+                    foreach ($modelName in @("gemini-flash-lite-latest", "gemini-flash-latest")) {
+                        try {
+                            $uri = "https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=$geminiKey"
+                            $gResp = Invoke-RestMethod -Uri $uri -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
+                            if ($gResp.candidates -and $gResp.candidates.Count -gt 0) {
+                                $replyText = $gResp.candidates[0].content.parts[0].text.Trim()
+                                break
+                            }
+                        } catch {}
+                    }
+
+                    if ([string]::IsNullOrWhiteSpace($replyText)) {
+                        Send-JsonResponse $res 502 @{ error = "Gemini unavailable" }
+                    } else {
+                        $pickId = $null
+                        if ($replyText -match "Hot chocolate") { $pickId = "hot-choc" }
+                        elseif ($replyText -match "Biscoff Brownie") { $pickId = "biscoff-brownie" }
+                        elseif ($replyText -match "Espresso Fudge") { $pickId = "espresso-fudge" }
+                        elseif ($replyText -match "Tiramisu Jar") { $pickId = "tiramisu-jar" }
+                        elseif ($replyText -match "Choco Shake") { $pickId = "choco-shake" }
+                        elseif ($replyText -match "Cardamom Milk Cake") { $pickId = "gulab-tart" }
+                        Send-JsonResponse $res 200 @{ reply = $replyText; pickId = $pickId }
+                    }
+                } catch {
+                    Send-JsonResponse $res 500 @{ error = "Sweet chat proxy error: $_" }
+                }
+                continue
+            }
+        }
+
         # --- Static File Serving ---
         $urlPath = $req.Url.LocalPath.TrimStart('/')
         if ([string]::IsNullOrEmpty($urlPath)) {
