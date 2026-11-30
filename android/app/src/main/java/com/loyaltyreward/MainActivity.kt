@@ -641,7 +641,7 @@ class MainActivity : AppCompatActivity() {
         fun setDailyCravingsEnabled(enabled: Boolean) {
             try {
                 val prefs = context.getSharedPreferences("loyalty_app_prefs", android.content.Context.MODE_PRIVATE)
-                prefs.edit().putBoolean("daily_cravings_enabled", enabled).apply()
+                prefs.edit().putBoolean("owner_daily_cravings_approved", enabled).apply()
                 if (enabled) {
                     UpdateCheckReceiver.scheduleDailyCravingAlarms(context)
                 } else {
@@ -654,8 +654,8 @@ class MainActivity : AppCompatActivity() {
         fun isDailyCravingsEnabled(): Boolean {
             return try {
                 val prefs = context.getSharedPreferences("loyalty_app_prefs", android.content.Context.MODE_PRIVATE)
-                prefs.getBoolean("daily_cravings_enabled", true)
-            } catch (_: Exception) { true }
+                prefs.getBoolean("owner_daily_cravings_approved", false)
+            } catch (_: Exception) { false }
         }
 
         @JavascriptInterface

@@ -897,6 +897,39 @@ class StoreOwnerApp {
       });
     });
 
+    const ownerDailyCravingApprovalToggle = document.getElementById('ownerDailyCravingApprovalToggle');
+    if (ownerDailyCravingApprovalToggle) {
+      const localApproved = localStorage.getItem('loyalty_owner_daily_cravings_approved') === 'true';
+      ownerDailyCravingApprovalToggle.checked = localApproved;
+      this.updateOwnerDailyCravingUI(localApproved);
+      this.syncOwnerDailyCravingApprovalFromCloud();
+
+      ownerDailyCravingApprovalToggle.addEventListener('change', async (e) => {
+        const isChecked = !!e.target.checked;
+        this.updateOwnerDailyCravingUI(isChecked);
+        localStorage.setItem('loyalty_owner_daily_cravings_approved', isChecked ? 'true' : 'false');
+        let saved = false;
+        if (window.loyaltyDb && typeof window.loyaltyDb.publishDailyCravingApproval === 'function') {
+          saved = await window.loyaltyDb.publishDailyCravingApproval(isChecked);
+        }
+        if (saved) {
+          this.showToast(
+            isChecked
+              ? "✅ Approved! Daily emotional sweet reminders are now AUTOMATED for all customers."
+              : "⏸️ Automated daily customer reminders paused.",
+            isChecked ? "success" : "info"
+          );
+        } else {
+          this.showToast("⚠️ Could not save approval to cloud. Check internet connection.", "error");
+        }
+      });
+    }
+
+    const ownerCravingPreviewBtn = document.getElementById('ownerCravingPreviewBtn');
+    if (ownerCravingPreviewBtn) {
+      ownerCravingPreviewBtn.addEventListener('click', () => this.handleOwnerCravingPreview());
+    }
+
     const ownerSoundToggle = document.getElementById('ownerSoundToggle');
     if (ownerSoundToggle) {
       const soundPref = localStorage.getItem('owner_sound_enabled');
@@ -1096,6 +1129,7 @@ class StoreOwnerApp {
       input.value = this.getTargetCustomerVersion();
     }
     this.updateBroadcastStatusDisplay();
+    this.syncOwnerDailyCravingApprovalFromCloud();
 
     this.pushBackHistory('ownerSettingsModal');
     modal.classList.add('active');
@@ -1510,6 +1544,76 @@ class StoreOwnerApp {
     } catch (e) {
       window.location.reload(true);
     }
+  }
+
+  async syncOwnerDailyCravingApprovalFromCloud() {
+    if (!window.loyaltyDb || typeof window.loyaltyDb.fetchDailyCravingApproval !== 'function') return;
+    try {
+      const res = await window.loyaltyDb.fetchDailyCravingApproval();
+      if (res && res.known) {
+        const enabled = !!res.enabled;
+        localStorage.setItem('loyalty_owner_daily_cravings_approved', enabled ? 'true' : 'false');
+        this.updateOwnerDailyCravingUI(enabled);
+      }
+    } catch (_) {}
+  }
+
+  updateOwnerDailyCravingUI(enabled) {
+    const toggle = document.getElementById('ownerDailyCravingApprovalToggle');
+    const badge = document.getElementById('ownerDailyCravingStatusBadge');
+    if (toggle) toggle.checked = !!enabled;
+    if (badge) {
+      if (enabled) {
+        badge.textContent = "✅ Automated Daily Active";
+        badge.style.background = "#d1fae5";
+        badge.style.color = "#065f46";
+      } else {
+        badge.textContent = "⏸️ Owner Approval Needed";
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+      }
+    }
+  }
+
+  async handleOwnerCravingPreview() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.triggerCravingPreviewNotification === 'function') {
+      window.AndroidBridge.triggerCravingPreviewNotification();
+      this.showToast("🔔 Sent a live daily craving notification preview to your notification bar!", "success");
+      return;
+    }
+
+    const sampleCust = (Array.isArray(this.users) && this.users.length > 0) ? this.users[0] : null;
+    const sampleName = sampleCust && sampleCust.name ? sampleCust.name.trim().split(' ')[0] : 'Sughan';
+    const stamps = sampleCust ? Number(sampleCust.stamps || 0) : 2;
+    const progress = stamps >= 11
+      ? "🎁 Your FREE GIFT Voucher is unlocked & waiting for you!"
+      : `Collect Tick #${stamps + 1} of 11 on your visit!`;
+
+    let sampleTitle = "💛 A Sweet Note for You, {name}!";
+    let sampleMsg = "Life feels lighter when there's something sweet ahead. Drop by Sugar Cubes Hopes today! {progress}";
+
+    try {
+      const hr = new Date().getHours();
+      const slot = hr < 12 ? 'morning' : (hr < 17 ? 'afternoon' : (hr < 20 ? 'evening' : 'night'));
+      const resp = await fetch(`./data/cravings.json?_t=${Date.now()}`, { cache: 'no-cache' });
+      if (resp.ok) {
+        const json = await resp.json();
+        const pool = json && json.slots && json.slots[slot];
+        if (pool && Array.isArray(pool.titles) && pool.titles.length && Array.isArray(pool.messages) && pool.messages.length) {
+          sampleTitle = pool.titles[Math.floor(Math.random() * pool.titles.length)];
+          sampleMsg = pool.messages[Math.floor(Math.random() * pool.messages.length)];
+        }
+      }
+    } catch (_) {}
+
+    const renderedTitle = sampleTitle.replace(/\{name\}/g, sampleName).replace(/\{progress\}/g, progress);
+    const renderedMsg = sampleMsg.replace(/\{name\}/g, sampleName).replace(/\{progress\}/g, progress);
+    const statusEl = document.getElementById('cravingPushStatus');
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.innerHTML = `<strong>🔔 Customer Preview:</strong> ${renderedTitle}<br><span style="color:#4a3525;font-weight:500;">${renderedMsg}</span>`;
+    }
+    this.showToast(`🔔 Preview: ${renderedTitle} — ${renderedMsg}`, "success");
   }
 
   async handlePushCravingAlert() {

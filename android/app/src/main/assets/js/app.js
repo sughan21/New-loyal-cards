@@ -597,6 +597,29 @@ class LoyaltyApp {
         }
       );
 
+      // Realtime listener for Owner Master Approval of Automated Daily Cravings
+      window.loyaltyDb.subscribeToCustomerUpdates(
+        '__APP_CONFIG_CRAVING_SETTINGS__',
+        (configRow) => {
+          if (configRow) {
+            const item = (Array.isArray(configRow.history) && configRow.history.length > 0) ? configRow.history[0] : {};
+            const approved = (typeof item.dailyAutomatedEnabled === 'boolean')
+              ? item.dailyAutomatedEnabled
+              : (configRow.name === 'APPROVED');
+            this.syncOwnerDailyCravingApproval(!!approved);
+          }
+        }
+      );
+
+      // Sync Owner Master Approval state for Daily Cravings on initial connect/resume
+      if (typeof window.loyaltyDb.fetchDailyCravingApproval === 'function') {
+        window.loyaltyDb.fetchDailyCravingApproval().then(res => {
+          if (res && res.known) {
+            this.syncOwnerDailyCravingApproval(!!res.enabled);
+          }
+        }).catch(() => {});
+      }
+
       // Also check latest craving special on initial connect/resume
       if (typeof window.loyaltyDb.fetchCravingAlert === 'function') {
         window.loyaltyDb.fetchCravingAlert().then(craving => {
@@ -606,13 +629,19 @@ class LoyaltyApp {
     }
   }
 
+  syncOwnerDailyCravingApproval(approved) {
+    try {
+      const isApproved = !!approved;
+      localStorage.setItem('loyalty_owner_daily_cravings_approved', isApproved ? 'true' : 'false');
+      if (window.AndroidBridge && typeof window.AndroidBridge.setDailyCravingsEnabled === 'function') {
+        window.AndroidBridge.setDailyCravingsEnabled(isApproved);
+      }
+    } catch (_) {}
+  }
+
   handleOwnerCravingAlert(craving) {
     try {
       if (!craving || !craving.message || !craving.sentAt) return;
-      const enabled = (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function')
-        ? window.AndroidBridge.isDailyCravingsEnabled()
-        : (localStorage.getItem('loyalty_daily_cravings_enabled') !== 'false');
-      if (!enabled) return;
 
       const eighteenHoursMs = 18 * 60 * 60 * 1000;
       if (Date.now() - Number(craving.sentAt) > eighteenHoursMs) return;
@@ -867,41 +896,6 @@ class LoyaltyApp {
     const clearCacheReloadBtn = document.getElementById('clearCacheReloadBtn');
     if (clearCacheReloadBtn) {
       clearCacheReloadBtn.addEventListener('click', () => this.handleClearCache());
-    }
-
-    const settingCravingToggle = document.getElementById('settingCravingToggle');
-    if (settingCravingToggle) {
-      let enabled = true;
-      if (window.AndroidBridge && typeof window.AndroidBridge.isDailyCravingsEnabled === 'function') {
-        enabled = window.AndroidBridge.isDailyCravingsEnabled();
-      } else {
-        const pref = localStorage.getItem('loyalty_daily_cravings_enabled');
-        if (pref !== null) enabled = (pref === 'true');
-      }
-      settingCravingToggle.checked = enabled;
-      settingCravingToggle.addEventListener('change', (e) => {
-        const isChecked = !!e.target.checked;
-        localStorage.setItem('loyalty_daily_cravings_enabled', isChecked);
-        if (window.AndroidBridge && typeof window.AndroidBridge.setDailyCravingsEnabled === 'function') {
-          window.AndroidBridge.setDailyCravingsEnabled(isChecked);
-        }
-        this.showToast(isChecked ? "💛 Daily sweet reminders enabled!" : "Daily reminders paused.", "success");
-      });
-    }
-
-    const settingCravingPreviewBtn = document.getElementById('settingCravingPreviewBtn');
-    if (settingCravingPreviewBtn) {
-      settingCravingPreviewBtn.addEventListener('click', () => {
-        if (window.AndroidBridge && typeof window.AndroidBridge.triggerCravingPreviewNotification === 'function') {
-          window.AndroidBridge.triggerCravingPreviewNotification();
-          this.showToast("🔔 Sent a live emotional reminder to your notification bar!", "success");
-        } else {
-          const name = (this.currentUser && this.currentUser.name) ? this.currentUser.name.split(' ')[0] : 'friend';
-          const stamps = this.currentUser ? Number(this.currentUser.stamps || 0) : 0;
-          const left = Math.max(0, 11 - stamps);
-          this.showToast(`💛 Hey ${name}! You deserve a sweet smile today — ${left > 0 ? `only ${left} ticks to Free Gift!` : 'your Free Gift is waiting!'}`, "success");
-        }
-      });
     }
 
     const settingSoundToggle = document.getElementById('settingSoundToggle');
