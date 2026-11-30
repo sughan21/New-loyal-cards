@@ -10,8 +10,6 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 34
-        versionCode = 41
-        versionName = "1.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -20,6 +18,8 @@ android {
         create("customer") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.customer"
+            versionCode = 42
+            versionName = "1.0.5"
             manifestPlaceholders["appName"] = "Loyalty Reward"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_customer"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_customer_round"
@@ -29,6 +29,8 @@ android {
         create("owner") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.owner"
+            versionCode = 42
+            versionName = "1.0.5"
             manifestPlaceholders["appName"] = "Store Terminal"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_owner"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_owner_round"

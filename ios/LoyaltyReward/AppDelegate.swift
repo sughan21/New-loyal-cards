@@ -157,8 +157,8 @@ enum IosCravingNotifier {
         guard !messages.isEmpty else { return }
 
         let (name, progress) = readPersonalization()
-        let tIdx = Int.random(in: 0..<titles.count)
-        let mIdx = Int.random(in: 0..<messages.count)
+        let tIdx = pickNoRepeatIndex(key: "loyalty_used_titles_\(slot)", count: titles.count)
+        let mIdx = pickNoRepeatIndex(key: "loyalty_used_msgs_\(slot)", count: messages.count)
 
         let content = UNMutableNotificationContent()
         content.title = apply(titles[tIdx], name: name, progress: progress)
@@ -168,6 +168,22 @@ enum IosCravingNotifier {
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1.0, repeats: false)
         let req = UNNotificationRequest(identifier: "craving_preview_\(Int(Date().timeIntervalSince1970))", content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
+    }
+
+    private static func pickNoRepeatIndex(key: String, count: Int) -> Int {
+        guard count > 1 else { return 0 }
+        var used = (UserDefaults.standard.array(forKey: key) as? [Int] ?? []).filter { $0 >= 0 && $0 < count }
+        var remaining = (0..<count).filter { !used.contains($0) }
+        if remaining.isEmpty {
+            let last = used.last ?? -1
+            used.removeAll()
+            remaining = (0..<count).filter { $0 != last }
+            if remaining.isEmpty { remaining = Array(0..<count) }
+        }
+        let chosen = remaining.randomElement() ?? 0
+        used.append(chosen)
+        UserDefaults.standard.set(used, forKey: key)
+        return chosen
     }
 
     static func postImmediateNotification(title: String, message: String) {
