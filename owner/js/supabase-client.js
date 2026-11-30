@@ -72,13 +72,17 @@ class LoyaltySupabaseRepository {
       }
     }
     if (u.updateAlert && u.updateAlert.targetVersion) {
+      const existingIdx = history.findIndex(h => h && h.type === 'update_alert');
+      const prev = existingIdx !== -1 ? history[existingIdx] : null;
       const alertItem = {
         type: 'update_alert',
         targetVersion: u.updateAlert.targetVersion,
-        date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+        versionCode: u.updateAlert.versionCode || (prev && prev.versionCode) || undefined,
+        date: (prev && prev.targetVersion === u.updateAlert.targetVersion && prev.date)
+          ? prev.date
+          : new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
         note: `Store Owner released a new update (v${u.updateAlert.targetVersion})`
       };
-      const existingIdx = history.findIndex(h => h && h.type === 'update_alert');
       if (existingIdx !== -1) {
         history[existingIdx] = alertItem;
       } else {

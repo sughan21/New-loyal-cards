@@ -491,25 +491,38 @@ class LoyaltyApp {
         ? latestEvent.note
         : `A new Loyalty Pass update (v${targetVer}) has been pushed by the Store Owner! Tap to install.`;
 
-      const isSnoozed = sessionStorage.getItem('customer_update_snooze_session') === 'true';
-      if (!isSnoozed) {
-        this.showOwnerUpdateAlertModal(alertMsg, targetVer);
-      }
-      this.renderUpdateTopBanner(true, targetVer);
-
-      if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
-        const lastNotifiedVer = localStorage.getItem('last_native_update_alert_ver');
-        if (lastNotifiedVer !== String(targetVer)) {
-          window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
-          localStorage.setItem('last_native_update_alert_ver', String(targetVer));
+      this.verifyGitHubLiveRelease(targetVer, targetCode).then((isLive) => {
+        if (!isLive) {
+          this.renderUpdateTopBanner(false);
+          return;
         }
-      }
-      this.checkForAppUpdates(false);
+        const isSnoozed = sessionStorage.getItem('customer_update_snooze_session') === 'true';
+        if (!isSnoozed) {
+          this.showOwnerUpdateAlertModal(alertMsg, targetVer);
+        }
+        this.renderUpdateTopBanner(true, targetVer);
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
+          const lastNotifiedVer = localStorage.getItem('last_native_update_alert_ver');
+          if (lastNotifiedVer !== String(targetVer)) {
+            window.AndroidBridge.postNativeNotification("⚡ Store Owner Update Notice", alertMsg);
+            localStorage.setItem('last_native_update_alert_ver', String(targetVer));
+          }
+        }
+        this.checkForAppUpdates(false);
+      });
     } else {
       this.renderUpdateTopBanner(false);
-      if (!isOutdated && this.currentUser.updateAlert) {
-        delete this.currentUser.updateAlert;
-        changed = true;
+      if (!isOutdated) {
+        if (this.currentUser.updateAlert) {
+          delete this.currentUser.updateAlert;
+          changed = true;
+        }
+        if (Array.isArray(this.currentUser.history) && this.currentUser.history.some(h => h && h.type === 'update_alert')) {
+          this.currentUser.history = this.currentUser.history.filter(h => !(h && h.type === 'update_alert'));
+          changed = true;
+          needPush = true;
+        }
       }
     }
 
@@ -552,14 +565,18 @@ class LoyaltyApp {
           if (configRow && Array.isArray(configRow.history) && configRow.history.length > 0) {
             const updateData = configRow.history[0];
             const targetCustomerVer = updateData.broadcastVersion || updateData.customerVersion || updateData.version;
-            // ONLY trigger if explicitly broadcasted by store owner!
-            if (updateData && updateData.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, updateData.versionCode || updateData.customerVersionCode, this.versionCode)) {
-              this.latestUpdateInfo = updateData;
-              this.showOwnerUpdateAlertModal(
-                updateData.notes || `Version ${targetCustomerVer} is ready to install! Tap to update.`,
-                targetCustomerVer
-              );
-              this.renderUpdateTopBanner(true, targetCustomerVer);
+            const targetCustomerCode = updateData.broadcastVersionCode || updateData.customerVersionCode || updateData.versionCode;
+            // ONLY trigger if explicitly broadcasted by store owner AND live on GitHub for Android APKs!
+            if (updateData && updateData.broadcastByOwner === true && targetCustomerVer && this.isUpdateAvailable(targetCustomerVer, this.appVersion, targetCustomerCode, this.versionCode)) {
+              this.verifyGitHubLiveRelease(targetCustomerVer, targetCustomerCode).then((isLive) => {
+                if (!isLive) return;
+                this.latestUpdateInfo = updateData;
+                this.showOwnerUpdateAlertModal(
+                  updateData.notes || `Version ${targetCustomerVer} is ready to install! Tap to update.`,
+                  targetCustomerVer
+                );
+                this.renderUpdateTopBanner(true, targetCustomerVer);
+              });
             }
           }
         }
@@ -2898,6 +2915,32 @@ class LoyaltyApp {
     return false;
   }
 
+  async verifyGitHubLiveRelease(targetVer, targetCode) {
+    const isIos = !!window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = !isIos && (!!window.AndroidBridge || /android/i.test(navigator.userAgent));
+    if (!isAndroid) return true;
+
+    try {
+      const resp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!resp.ok) return false;
+      const live = await resp.json();
+      if (!live || live.offline) return false;
+      const liveVer = live.customerVersion || live.version;
+      const liveCode = Number(live.customerVersionCode || live.versionCode || 0) || undefined;
+      if (!liveVer || !this.isUpdateAvailable(liveVer, this.appVersion, liveCode, this.versionCode)) {
+        return false;
+      }
+      if (targetVer && this.isNewerVersion(targetVer, liveVer, targetCode, liveCode)) {
+        return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async checkForAppUpdates(isManual = false) {
     const checkBtn = document.getElementById('manualCheckUpdateBtn');
     const checkBtnText = document.getElementById('checkUpdateBtnText');
@@ -2988,6 +3031,17 @@ class LoyaltyApp {
           }
         }
       } catch (e) {}
+    }
+
+    // Also check if GitHub actually hosts the newer APK before prompting Android users
+    if (isBroadcastedByOwner && updateData) {
+      const checkVer = updateData.broadcastVersion || updateData.customerVersion || updateData.version;
+      const checkCode = updateData.broadcastVersionCode || updateData.customerVersionCode || updateData.versionCode;
+      const isLiveOnGitHub = await this.verifyGitHubLiveRelease(checkVer, checkCode);
+      if (!isLiveOnGitHub) {
+        isBroadcastedByOwner = false;
+        updateData = null;
+      }
     }
 
     if (isManual && checkBtn) {
