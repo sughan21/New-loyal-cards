@@ -524,6 +524,7 @@ while ($listener.IsListening) {
                             customerName = [string]$parsed.customerName
                             customerPhone = [string]$parsed.customerPhone
                             fulfillment = [string]$parsed.fulfillment
+                            pickupSlot = if ($parsed.pickupSlot) { [string]$parsed.pickupSlot } else { "Now (~15 min)" }
                             items = $parsed.items
                             total = [int]$parsed.total
                             status = "placed"
@@ -549,6 +550,50 @@ while ($listener.IsListening) {
                     }
                 } catch {
                     Send-JsonResponse $res 500 @{ error = "Order API error: $_" }
+                }
+                continue
+            }
+        }
+
+        # --- REST API: /api/feedback (Private Customer Feedback -> Owner Terminal) ---
+        if ($path -eq "/api/feedback") {
+            $fbFile = Join-Path $root "data\feedback.json"
+            if (-not (Test-Path $fbFile)) {
+                Set-Content -Path $fbFile -Value "[]" -Encoding UTF8
+            }
+            if ($req.HttpMethod -eq "GET") {
+                try {
+                    $items = Load-JsonFile $fbFile
+                    Send-JsonResponse $res 200 $items
+                } catch {
+                    Send-JsonResponse $res 200 @()
+                }
+                continue
+            }
+            if ($req.HttpMethod -eq "POST") {
+                try {
+                    $body = Read-RequestBody $req
+                    $parsed = $body | ConvertFrom-Json
+                    $items = @(Load-JsonFile $fbFile)
+                    if ($parsed.action -eq "resolve") {
+                        $rid = [string]$parsed.id
+                        $items = @($items | Where-Object { $_.id -ne $rid })
+                        Save-JsonFile $fbFile $items
+                        Send-JsonResponse $res 200 @{ success = $true }
+                    } else {
+                        $entry = [PSCustomObject]@{
+                            id = "FB-" + (Get-Random -Minimum 100 -Maximum 999)
+                            customerName = [string]$parsed.customerName
+                            customerPhone = [string]$parsed.customerPhone
+                            message = [string]$parsed.message
+                            createdAt = (Get-Date).ToString("o")
+                        }
+                        $items = @($entry) + $items
+                        Save-JsonFile $fbFile $items
+                        Send-JsonResponse $res 200 @{ success = $true; feedback = $entry }
+                    }
+                } catch {
+                    Send-JsonResponse $res 500 @{ error = "Feedback API error: $_" }
                 }
                 continue
             }

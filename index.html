@@ -217,8 +217,9 @@
       <img src="assets/logo.png?v=20261022e" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Sugar Cubes Hopes Brand Logo" class="brand-logo-img"
         style="object-fit: contain; background: transparent; border: none;">
       <div>
-        <div class="brand-title">LOYALTY REWARD <span>✦</span></div>
-        <div id="appHeaderSubtitle" class="brand-subtitle">Digital Store Pass (11-Tick Rewards)</div>
+        <div class="brand-title">SUGAR CUBES HOPES <span>✦</span></div>
+        <div class="brand-subtitle">11-Tick Loyalty &amp; Sweet Chat</div>
+        <div id="appHeaderSubtitle" style="display: none;">Digital Store Pass (11-Tick Rewards)</div>
       </div>
     </div>
 
@@ -459,8 +460,9 @@
                 style="width: 100%; height: 100%; object-fit: contain;">
             </div>
             <div class="customer-greeting">
-              <span class="greeting-sub">Digital Loyalty Member</span>
-              <span id="customerGreetingName" class="greeting-name">Loyalty Member</span>
+              <span class="greeting-sub">Sugar Cubes Hopes</span>
+              <span class="greeting-name" style="font-size: 0.96rem;">Loyalty &amp; Sweet Chat</span>
+              <span id="customerGreetingName" style="display: none;">Loyalty Member</span>
             </div>
           </div>
 
@@ -484,10 +486,15 @@
               <div id="scHomeTimeGreet" class="sc-home-greet-sub">Good evening</div>
               <div class="sc-home-greet-name">Hi <span id="scHomeName">Loyalty Member</span></div>
             </div>
-            <button type="button" class="sc-bell-btn" onclick="window.scSwitchTab('chat')" title="Sweet Alerts & Chat" aria-label="Sweet Alerts">
-              <span>🔔</span>
-              <span class="sc-bell-dot"></span>
-            </button>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="sc-bell-btn" onclick="window.scSwitchTab('chat')" title="Sweet Alerts & Chat" aria-label="Sweet Alerts">
+                <span>🔔</span>
+                <span class="sc-bell-dot"></span>
+              </button>
+              <button type="button" class="sc-bell-btn" onclick="document.getElementById('openSettingsBtn')?.click()" title="Settings & Profile" aria-label="Settings">
+                <span>⚙️</span>
+              </button>
+            </div>
           </div>
 
           <!-- Dark Espresso Summary Card -->
@@ -604,6 +611,21 @@
           <div id="scCustomerOrderBanner" style="display: none; border-radius: 16px; padding: 12px 14px; font-size: 0.82rem; font-weight: 700;"></div>
 
           <div id="scOrderList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+          <!-- Pickup Time Slot Selector -->
+          <div id="scPickupSlotWrap" class="sc-card-panel" style="padding: 12px 14px;">
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-pure); margin-bottom: 8px;">⏰ When will you pick up?</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+              <button type="button" class="sc-order-cat active" onclick="window.scSelectPickupSlot('Now (~15 min)', this)">Now (~15 min)</button>
+              <button type="button" class="sc-order-cat" onclick="window.scSelectPickupSlot('6:30 PM', this)">6:30 PM</button>
+              <button type="button" class="sc-order-cat" onclick="window.scSelectPickupSlot('7:30 PM', this)">7:30 PM</button>
+              <button type="button" id="scCustomSlotBtn" class="sc-order-cat" onclick="window.scShowCustomTime(this)">🕒 Custom Time</button>
+            </div>
+            <div id="scCustomTimeRow" style="display: none; margin-top: 10px; gap: 8px; align-items: center;">
+              <input id="scCustomPickupTime" type="time" class="custom-input" style="flex: 1; padding: 8px 10px; font-size: 0.82rem;" onchange="window.scApplyCustomTime(this.value)" />
+              <span style="font-size: 0.72rem; color: var(--text-secondary);">Pick any time</span>
+            </div>
+          </div>
 
           <div id="scOrderPrepNote" style="font-size: 0.76rem; color: var(--text-secondary); text-align: center;">
             Ready in about 15 min — we will notify you.
@@ -821,6 +843,41 @@
               <p>Gifts Claimed</p>
             </div>
           </div>
+        </div>
+
+        <!-- Smart Customer Feedback (2-Path: Happy -> Google, Unhappy -> Private to Owner) -->
+        <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">How was your treat today?</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('happy')">😍 Loved it</button>
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('happy')">😊 Good</button>
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('sad')">😐 Could be better</button>
+          </div>
+          <div id="scFbHappyBox" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; font-size: 0.76rem; color: #065f46;">
+            Thank you! Tap the Google card below to share your 5★ review!
+          </div>
+          <div id="scFbSadBox" style="display: none; flex-direction: column; gap: 8px;">
+            <textarea id="scFbPrivateInput" rows="2" class="custom-input" placeholder="Tell the owner privately what we can improve..." style="font-size: 0.8rem;"></textarea>
+            <button type="button" class="sc-btn-dark" onclick="window.scSendPrivateFeedback()">Send Privately to Owner</button>
+          </div>
+          <div id="scFbSentMsg" style="display: none; font-size: 0.76rem; font-weight: 700; color: #059669;">✓ Sent privately to the store owner. Thank you!</div>
+        </div>
+
+        <!-- Birthday Treat (Optional) -->
+        <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">🎂 Birthday Treat (Optional)</div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary);">Save your birthday for a special Sweet Alert &amp; +1 birthday tick!</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
+            <select id="scBdayDay" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;"></select>
+            <select id="scBdayMonth" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;">
+              <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+              <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+              <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+              <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+            </select>
+            <button type="button" class="sc-btn-dark" onclick="window.scSaveBirthday()" style="padding: 9px 14px;">Save</button>
+          </div>
+          <div id="scBdaySavedMsg" style="display: none; font-size: 0.75rem; font-weight: 700; color: #059669;">✓ Birthday saved!</div>
         </div>
 
         <!-- Google Review Prompt Card -->
@@ -1300,6 +1357,19 @@
             </div>
             <span class="profile-phone-badge">🔒 Locked</span>
           </div>
+          <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 6px;">
+            <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-pure);">🎂 Birthday (Optional — +1 Birthday Tick)</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center;">
+              <select id="scSettingsBdayDay" class="custom-input" style="padding: 7px 8px; font-size: 0.78rem;"></select>
+              <select id="scSettingsBdayMonth" class="custom-input" style="padding: 7px 8px; font-size: 0.78rem;">
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+              <button type="button" class="sc-btn-dark" style="padding: 7px 12px; font-size: 0.76rem;" onclick="window.scSaveBirthday('settings')">Save</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1425,6 +1495,7 @@
 
       let activeCategory = 'All';
       let fulfillment = 'pickup';
+      let pickupSlot = 'Now (~15 min)';
       let currentPick = MENU_ITEMS[0];
       const cart = { 'hot-choc': 1 };
 
@@ -1831,12 +1902,120 @@
         const note = document.getElementById('scOrderPrepNote');
         if (p) p.classList.toggle('active', mode === 'pickup');
         if (d) d.classList.toggle('active', mode === 'delivery');
+        const slotWrap = document.getElementById('scPickupSlotWrap');
+        if (slotWrap) slotWrap.style.display = mode === 'pickup' ? 'block' : 'none';
         if (note) {
           note.textContent = mode === 'pickup'
-            ? 'Ready in about 15 min — we will notify you.'
+            ? 'Ready at ' + pickupSlot + ' — we will notify you.'
             : 'Delivered warm in about 30–40 min — pay on arrival or counter.';
         }
       };
+
+      window.scSelectPickupSlot = function (slot, btn) {
+        pickupSlot = slot;
+        document.querySelectorAll('#scPickupSlotWrap .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        const customRow = document.getElementById('scCustomTimeRow');
+        if (customRow && btn?.id !== 'scCustomSlotBtn') customRow.style.display = 'none';
+        const note = document.getElementById('scOrderPrepNote');
+        if (note && fulfillment === 'pickup') {
+          note.textContent = 'Ready at ' + pickupSlot + ' — we will notify you.';
+        }
+      };
+
+      window.scShowCustomTime = function (btn) {
+        document.querySelectorAll('#scPickupSlotWrap .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        const customRow = document.getElementById('scCustomTimeRow');
+        if (customRow) customRow.style.display = 'flex';
+        const inp = document.getElementById('scCustomPickupTime');
+        if (inp && inp.value) window.scApplyCustomTime(inp.value);
+      };
+
+      window.scApplyCustomTime = function (val) {
+        if (!val) return;
+        const parts = val.split(':');
+        let h = parseInt(parts[0], 10);
+        const m = parts[1] || '00';
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        pickupSlot = h + ':' + m + ' ' + ampm;
+        const btn = document.getElementById('scCustomSlotBtn');
+        if (btn) btn.textContent = '🕒 ' + pickupSlot;
+        const note = document.getElementById('scOrderPrepNote');
+        if (note && fulfillment === 'pickup') {
+          note.textContent = 'Ready at ' + pickupSlot + ' — we will notify you.';
+        }
+      };
+
+      window.scRateVisit = function (type) {
+        const happy = document.getElementById('scFbHappyBox');
+        const sad = document.getElementById('scFbSadBox');
+        const sent = document.getElementById('scFbSentMsg');
+        if (sent) sent.style.display = 'none';
+        if (happy) happy.style.display = type === 'happy' ? 'block' : 'none';
+        if (sad) sad.style.display = type === 'sad' ? 'flex' : 'none';
+      };
+
+      window.scSendPrivateFeedback = async function () {
+        const input = document.getElementById('scFbPrivateInput');
+        const msg = input ? input.value.trim() : '';
+        if (!msg) return;
+        const custName = document.getElementById('customerGreetingName')?.textContent?.trim() || 'Customer';
+        const custPhone = document.getElementById('cardMemberPhone')?.textContent?.trim() || '';
+        try {
+          await fetch('/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customerName: custName, customerPhone: custPhone, message: msg })
+          });
+        } catch (e) {}
+        if (input) input.value = '';
+        const sad = document.getElementById('scFbSadBox');
+        const sent = document.getElementById('scFbSentMsg');
+        if (sad) sad.style.display = 'none';
+        if (sent) sent.style.display = 'block';
+      };
+
+      window.scSaveBirthday = function (source) {
+        const dEl = document.getElementById(source === 'settings' ? 'scSettingsBdayDay' : 'scBdayDay');
+        const mEl = document.getElementById(source === 'settings' ? 'scSettingsBdayMonth' : 'scBdayMonth');
+        const d = dEl?.value;
+        const m = mEl?.value;
+        if (!d || !m) return;
+        try { localStorage.setItem('sc_customer_bday', JSON.stringify({ day: parseInt(d, 10), month: parseInt(m, 10) })); } catch (e) {}
+        ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(d); });
+        ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(m); });
+        const msg = document.getElementById('scBdaySavedMsg');
+        if (msg) {
+          msg.style.display = 'block';
+          setTimeout(function () { msg.style.display = 'none'; }, 2500);
+        }
+        if (source === 'settings') alert('🎂 Birthday saved!');
+      };
+
+      (function initBdaySelect() {
+        ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) {
+          const daySel = document.getElementById(id);
+          if (daySel && daySel.options.length === 0) {
+            for (let i = 1; i <= 31; i++) {
+              const opt = document.createElement('option');
+              opt.value = String(i);
+              opt.textContent = 'Day ' + i;
+              daySel.appendChild(opt);
+            }
+          }
+        });
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null');
+          if (saved) {
+            ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.day); });
+            ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.month); });
+          }
+        } catch (e) {}
+      })();
 
       window.scFilterMenu = function (cat, btn) {
         activeCategory = cat;
@@ -1880,6 +2059,7 @@
               customerName: custName,
               customerPhone: custPhone,
               fulfillment: fulfillment,
+              pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery',
               items: orderedItems.join(', '),
               total: total
             })
@@ -1904,16 +2084,23 @@
         const bg = isReady ? '#ecfdf5' : '#fef3c7';
         const border = isReady ? '1.5px solid #10b981' : '1.5px solid #f59e0b';
         const color = isReady ? '#065f46' : '#92400e';
-        const msg = isReady
-          ? '🎉 Order ' + order.id + ' is READY! Please collect at the counter.'
-          : '⏳ Order ' + order.id + ' Placed (' + (order.items || '') + ' · ₹' + (order.total || '') + ') — preparing...';
+        const title = isReady
+          ? '🎉 Order ' + escapeHtml(order.id) + ' is READY!'
+          : '⏳ Order ' + escapeHtml(order.id) + ' Placed · ₹' + escapeHtml(String(order.total || ''));
+        const step1 = '<span style="padding:2px 8px;border-radius:999px;background:#059669;color:#fff;">1. Placed</span>';
+        const line1 = '<span style="flex:1;height:2px;background:' + (isReady ? '#059669' : '#d1d5db') + ';"></span>';
+        const step2 = '<span style="padding:2px 8px;border-radius:999px;' + (isReady ? 'background:#059669;color:#fff;' : 'background:#fff;color:#6b7280;border:1px solid #d1d5db;') + '">2. Ready</span>';
+        const line2 = '<span style="flex:1;height:2px;background:#d1d5db;"></span>';
+        const step3 = '<span style="padding:2px 8px;border-radius:999px;background:#fff;color:#6b7280;border:1px solid #d1d5db;">3. Picked</span>';
+        const html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span>' + title + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:700;">' + step1 + line1 + step2 + line2 + step3 + '</div>';
         [b1, b2].forEach(function (el) {
           if (!el) return;
           el.style.display = 'block';
           el.style.background = bg;
           el.style.border = border;
           el.style.color = color;
-          el.textContent = msg;
+          el.innerHTML = html;
         });
       }
 
@@ -1951,13 +2138,16 @@
         const visible = activeCategory === 'All'
           ? MENU_ITEMS
           : MENU_ITEMS.filter(function (i) { return i.cat === activeCategory; });
-        listEl.innerHTML = visible.map(function (item) {
+        listEl.innerHTML = visible.map(function (item, idx) {
           const qty = cart[item.id] || 0;
+          const tag = (item.id === 'biscoff-brownie' || item.id === 'hot-choc')
+            ? '<span style="font-size:0.62rem;font-weight:800;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--gold-subtle);color:var(--gold-primary);margin-left:6px;">Bestseller</span>'
+            : '';
           return '<div class="sc-order-item">' +
             '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
               '<div class="sc-special-thumb" style="width:48px;height:48px;font-size:1.25rem;border-radius:12px;">' + item.icon + '</div>' +
-              '<div><div style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + item.name + '</div>' +
-              '<div style="font-size:0.76rem;color:var(--text-secondary);">₹' + item.price + ' · ' + item.cat + '</div></div>' +
+              '<div><div style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + item.name + tag + '</div>' +
+              '<div style="font-size:0.76rem;color:var(--text-secondary);">₹' + item.price + ' · ' + item.cat + ' · ~15 min</div></div>' +
             '</div>' +
             '<div class="sc-order-stepper">' +
               '<button type="button" class="sc-step-btn" onclick="window.scStepQty(\'' + item.id + '\', -1)">−</button>' +
@@ -2024,11 +2214,22 @@
       renderOrderList();
       syncHomeSummary();
 
-      const observer = new MutationObserver(syncHomeSummary);
+      function syncHeaderVisibility() {
+        const dash = document.getElementById('customerDashboard');
+        const topHdr = document.querySelector('header.app-header');
+        if (topHdr && dash) {
+          topHdr.style.display = (dash.style.display !== 'none') ? 'none' : '';
+        }
+      }
+
+      const observer = new MutationObserver(function () { syncHomeSummary(); syncHeaderVisibility(); });
       const progEl = document.getElementById('progressCount');
       const greetNameEl = document.getElementById('customerGreetingName');
+      const dashEl = document.getElementById('customerDashboard');
       if (progEl) observer.observe(progEl, { childList: true, characterData: true, subtree: true });
       if (greetNameEl) observer.observe(greetNameEl, { childList: true, characterData: true, subtree: true });
+      if (dashEl) observer.observe(dashEl, { attributes: true, attributeFilter: ['style'] });
+      syncHeaderVisibility();
     })();
   </script>
 </body>
