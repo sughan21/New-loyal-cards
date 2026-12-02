@@ -334,7 +334,7 @@
               </button>
               <button type="button" class="sc-owner-nav-btn" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
                 <span>🛍️ Orders</span>
-                <span style="font-size:0.65rem;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:999px;">Preview</span>
+                <span id="scOwnerOrdersBadge" style="display:none;font-size:0.68rem;background:#dc2626;color:#fff;padding:2px 7px;border-radius:999px;font-weight:800;">0</span>
               </button>
               <button type="button" class="sc-owner-nav-btn" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
                 <span>💛 Sweet alerts</span>
@@ -566,6 +566,16 @@
               <!-- Populated dynamically -->
             </div>
           </div>
+
+          <div class="glass-panel" style="padding: 20px;">
+            <div style="margin-bottom: 12px;">
+              <h3 style="font-size:1.05rem;font-weight:800;color:var(--text-pure);margin:0;">💬 Private Customer Feedback</h3>
+              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Only visible to the owner — reply on WhatsApp or mark resolved.</p>
+            </div>
+            <div id="scOwnerFeedbackList" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
         </div>
 
         <!-- PANEL 3: SWEET ALERTS -->
@@ -731,7 +741,8 @@
           <button type="button" class="sc-bottom-tab active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
             <span>📊</span><span>Home</span>
           </button>
-          <button type="button" class="sc-bottom-tab" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')" style="position:relative;">
+            <span id="scOwnerOrdersMobileBadge" style="display:none;position:absolute;top:2px;right:18%;background:#dc2626;color:#fff;font-size:0.6rem;font-weight:800;padding:1px 5px;border-radius:999px;">0</span>
             <span>🛍️</span><span>Orders</span>
           </button>
           <button type="button" class="sc-bottom-tab" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
@@ -1358,6 +1369,17 @@
       } catch (e) {}
 
       var active = orders.filter(function (o) { return o && o.status !== 'delivered'; });
+      var bDesk = document.getElementById('scOwnerOrdersBadge');
+      var bMob = document.getElementById('scOwnerOrdersMobileBadge');
+      [bDesk, bMob].forEach(function (b) {
+        if (!b) return;
+        if (active.length > 0) {
+          b.style.display = 'inline-block';
+          b.textContent = String(active.length);
+        } else {
+          b.style.display = 'none';
+        }
+      });
       if (orders.length === 0 && scSampleOrder.status !== 'delivered') {
         active = [scSampleOrder];
       }
@@ -1384,15 +1406,56 @@
               '<span style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
               statusPill +
             '</div>' +
-            '<div style="font-size:0.78rem;color:var(--text-secondary);">' + (o.items || '') + ' (₹' + (o.total || 0) + ') · ' + ((o.fulfillment || 'pickup').toUpperCase()) + '</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-secondary);">' + (o.items || '') + ' (₹' + (o.total || 0) + ') · ' + ((o.fulfillment || 'pickup').toUpperCase()) + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + '</div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + waBtn + actionBtn + '</div>' +
         '</div>';
       }).join('');
     };
 
-    setInterval(window.scLoadOwnerOrders, 4000);
+    window.scResolveFeedback = async function (fbId) {
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'resolve', id: fbId })
+        });
+      } catch (e) {}
+      window.scLoadOwnerFeedback();
+    };
+
+    window.scLoadOwnerFeedback = async function () {
+      var listEl = document.getElementById('scOwnerFeedbackList');
+      if (!listEl) return;
+      var items = [];
+      try {
+        var r = await fetch('/api/feedback');
+        if (r.ok) {
+          var d = await r.json();
+          if (Array.isArray(d)) items = d;
+        }
+      } catch (e) {}
+      if (items.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px;text-align:center;font-size:0.8rem;color:var(--text-muted);background:#faf6ef;border-radius:12px;">No private feedback right now.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map(function (fb) {
+        var wa = fb.customerPhone
+          ? '<a href="https://wa.me/91' + encodeURIComponent(fb.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (fb.customerName || '') + ', thank you for your feedback at Sugar Cubes Hopes!') + '" target="_blank" style="padding:8px 12px;border-radius:10px;background:#dcfce7;color:#166534;font-size:0.76rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
+          : '';
+        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:0.86rem;font-weight:800;color:var(--text-pure);">' + (fb.customerName || 'Customer') + (fb.customerPhone ? ' · ' + fb.customerPhone : '') + '</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">“' + (fb.message || '') + '”</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' + wa + '<button type="button" class="sc-btn-dark" style="padding:8px 12px;font-size:0.76rem;" onclick="window.scResolveFeedback(\'' + fb.id + '\')">Resolve</button></div>' +
+        '</div>';
+      }).join('');
+    };
+
+    setInterval(function () { window.scLoadOwnerOrders(); window.scLoadOwnerFeedback(); }, 4000);
     window.scLoadOwnerOrders();
+    window.scLoadOwnerFeedback();
   </script>
 </body>
 
