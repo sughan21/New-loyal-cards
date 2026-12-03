@@ -6245,13 +6245,16 @@ body.modal-open {
 }
 
 #tabViewChat.active {
-  padding-bottom: 66px;
+  min-height: calc(100dvh - 82px);
+  padding-bottom: 78px;
   gap: 8px;
+  justify-content: space-between;
 }
 
 #tabViewChat .sc-chat-thread-scroll {
-  min-height: 220px;
-  max-height: calc(100vh - 310px);
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: calc(100dvh - 295px);
 }
 
 .sc-home-header {
