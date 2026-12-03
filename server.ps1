@@ -1,4 +1,4 @@
-# Ultra-lightweight HTTP & REST Server for Loyalty Card App
+﻿# Ultra-lightweight HTTP & REST Server for Loyalty Card App
 param(
     [int]$Port = 8085
 )
@@ -635,7 +635,13 @@ Speak like a real person: short, casual, warm replies (1-3 sentences). Never sou
 Do NOT announce you are an AI or dump menu lists or tick counts unless $custName asks or it fits naturally in the conversation.
 Answer whatever $custName actually asked first (even casual things like 'what about u', 'how was your day', etc.).
 Context: $custName currently has $ticks/11 loyalty ticks (5 = 20% off, 8 = 50% off, 11 = Free Gift).
-Menu (only suggest when they ask or share a mood): hot-choc (Hot chocolate ₹140), biscoff-brownie (Warm Biscoff Brownie ₹180), espresso-fudge (Espresso Fudge Cake ₹190), tiramisu-jar (Classic Tiramisu Jar ₹210), choco-shake (Belgian Choco Shake ₹160), gulab-tart (Cardamom Milk Cake ₹170).
+Menu (only suggest when they ask or share a mood — NEVER mention prices):
+- Stressed -> Triple Chocolate Cake, Matilda Cake, Triple Choco Brownie
+- Low/Sad -> Hot Chocolate, Hot Chocolate Brownie, Korean Cheese Bun
+- Tired -> Tiramisu, Cold Milo, Peri Peri Fries
+- Happy -> Biscoff Shake, Brownie with Ice-Cream, Cloud Cake
+- Celebrating -> Triple Delight Platter, Biscoff Tres Leches
+- Missing home -> Rose Milk Tres Leches, Classic Tres Leches
 Never give medical advice.
 "@
 
