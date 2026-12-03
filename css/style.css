@@ -117,7 +117,10 @@ body::before {
 .app-header {
   position: relative;
   z-index: 10;
-  margin: max(10px, env(safe-area-inset-top)) 12px 0 12px;
+  width: auto !important;
+  max-width: calc(100% - 24px) !important;
+  box-sizing: border-box !important;
+  margin: max(10px, env(safe-area-inset-top)) 12px 0 12px !important;
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.58);
   backdrop-filter: blur(20px) saturate(180%);
