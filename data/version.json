@@ -1,18 +1,18 @@
 {
-    "version": "1.6.20",
-    "versionCode": 49,
+    "version": "1.6.21",
+    "versionCode": 50,
     "target": "customer",
-    "customerVersion": "1.6.20",
-    "customerVersionCode": 49,
-    "ownerVersion": "1.6.20",
-    "ownerVersionCode": 49,
+    "customerVersion": "1.6.21",
+    "customerVersionCode": 50,
+    "ownerVersion": "1.6.21",
+    "ownerVersionCode": 50,
     "releaseDate": "2026-12-03",
-    "title": "Sugar Cubes Hopes v1.6.20 Update",
-    "notes": "Official Update v1.6.20: Aligned Website & Instagram quick links on Customer Home, Today's Special video & Direct Porter Delivery.",
+    "title": "Sugar Cubes Hopes v1.6.21 Update",
+    "notes": "Official Update v1.6.21: Card Stamp History synced to Rewards only, plus aligned Website & Instagram quick links.",
     "features": [
+        "Card Stamp History synced to Rewards & Redemptions only",
         "Aligned Website (sugarcubeshopes.com) & Instagram (@hopes_desserts_cbe) cards on Home",
-        "Looping Today's Special dessert video & live notification on Home",
-        "Direct Porter Delivery contact card (9698970896) in Order pop-up"
+        "Looping Today's Special dessert video & Direct Porter Delivery card"
     ],
     "customerApk": "LoyaltyPass-Customer.apk",
     "ownerApk": "StoreTerminal-Owner.apk",
