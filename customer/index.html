@@ -527,16 +527,16 @@
 
           <!-- Today's Special Card -->
           <div class="sc-special-card" onclick="window.scSwitchTab('order')" style="flex-direction: column; align-items: stretch; gap: 10px;">
-            <div id="scSpecialVideoWrap" style="position:relative;background:#1c120c;border-radius:14px;overflow:hidden;display:none;">
-              <video id="scSpecialVideo" autoplay loop muted playsinline style="width:100%;max-height:175px;object-fit:cover;display:block;" onloadeddata="this.parentElement.style.display='block'" onerror="this.parentElement.style.display='none'"></video>
-              <span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;">▶ Today's Special</span>
+            <div id="scSpecialVideoWrap" style="position:relative;background:#1c120c;border-radius:14px;overflow:hidden;display:block;">
+              <video id="scSpecialVideo" src="assets/videos/hot_choc.mp4" autoplay loop muted playsinline style="width:100%;height:155px;object-fit:cover;display:block;" onerror="this.parentElement.style.display='none'"></video>
+              <span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.58);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:0.02em;">▶ Today's Special</span>
             </div>
             <div style="display:flex;align-items:center;gap:12px;">
               <div id="scSpecialThumb" class="sc-special-thumb">🍫</div>
               <div style="min-width: 0; flex: 1;">
                 <div class="sc-special-kicker">TODAY'S SPECIAL</div>
                 <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
-                <div id="scSpecialMeta" class="sc-special-meta">Set from the owner app</div>
+                <div id="scSpecialMeta" class="sc-special-meta">Chef's Daily Pick · Tap to order →</div>
               </div>
             </div>
           </div>
@@ -991,10 +991,16 @@
               <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#e23744;color:#fff;">Open ↗</span>
             </a>
 
-            <div style="padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.75);border:1px solid #e5dac9;color:#5a4636;font-size:0.8rem;line-height:1.45;text-align:center;">
-              Need <strong>Porter</strong> delivery? Contact our shop:
-              <a href="tel:9698970896" style="display:inline-block;margin-top:4px;color:#1c120c;font-weight:800;text-decoration:underline;">📞 9698970896</a>
-            </div>
+            <a href="tel:9698970896" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.92);border:1px solid #e5dac9;gap:10px;">
+              <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#2962ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.9rem;flex-shrink:0;">📞</span>
+                <span style="min-width:0;">
+                  <span style="display:block;font-weight:800;font-size:0.84rem;color:#1c120c;">Direct Porter Delivery</span>
+                  <span style="display:block;font-size:0.72rem;color:#6f5a47;font-weight:600;">Call our shop: 9698970896</span>
+                </span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:5px 11px;border-radius:999px;background:#1c120c;color:#fff;flex-shrink:0;">Call ↗</span>
+            </a>
           </div>
         </div>
 
@@ -2398,7 +2404,7 @@
           const th = document.getElementById('scSpecialThumb');
           const vid = document.getElementById('scSpecialVideo');
           if (t) t.textContent = spName;
-          if (m) m.textContent = 'Set from the owner app';
+          if (m) m.textContent = "Chef's Daily Pick · Tap to order →";
 
           const norm = spName.toLowerCase().trim();
           const matchedItem = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
