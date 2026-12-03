@@ -1,18 +1,18 @@
-{
-    "version": "1.6.18",
-    "versionCode": 47,
+﻿{
+    "version": "1.6.19",
+    "versionCode": 48,
     "target": "customer",
-    "customerVersion": "1.6.18",
-    "customerVersionCode": 47,
-    "ownerVersion": "1.6.18",
-    "ownerVersionCode": 47,
+    "customerVersion": "1.6.19",
+    "customerVersionCode": 48,
+    "ownerVersion": "1.6.19",
+    "ownerVersionCode": 48,
     "releaseDate": "2026-12-03",
-    "title": "Sugar Cubes Hopes v1.6.18 Update",
-    "notes": "Official Update v1.6.18: Centered Swiggy/Zomato/Porter Order pop-up, Birthday Scratch Card page, Liquid Glass header & fixed Sweet Chat composer.",
+    "title": "Sugar Cubes Hopes v1.6.19 Update",
+    "notes": "Official Update v1.6.19: Today's Special looping video & notifications on Home, plus Direct Porter Delivery contact card.",
     "features": [
-        "Centered Swiggy, Zomato & Porter Order pop-up in Sweet Chat",
-        "Dedicated Birthday Gift & Scratch Card page (1 FREE Dessert)",
-        "Liquid Glass header & fixed bottom Sweet Chat composer"
+        "Looping Today's Special dessert video & live notification on Home",
+        "Professional Direct Porter Delivery card (9698970896) in Order pop-up",
+        "Chef's Daily Pick styling & polished copy"
     ],
     "customerApk": "LoyaltyPass-Customer.apk",
     "ownerApk": "StoreTerminal-Owner.apk",
