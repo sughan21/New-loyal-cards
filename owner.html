@@ -345,7 +345,7 @@
               <button type="button" class="sc-owner-nav-btn" data-sc-opanel="qr" onclick="window.scSwitchOwnerPanel('qr')">
                 <span>📷 Store QR &amp; security</span>
               </button>
-              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="settings" onclick="window.scSwitchOwnerPanel('settings')">
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="settings" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">
                 <span>⚙️ Settings &amp; versions</span>
               </button>
               <a href="index.html" class="sc-owner-nav-btn" style="text-decoration: none;">
@@ -728,7 +728,7 @@
           <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('qr')">
             <span>📷</span><span>Store QR</span>
           </button>
-          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('settings')">
+          <button type="button" class="sc-owner-more-item" onclick="document.getElementById('scOwnerMoreSheet')?.classList.remove('open'); document.getElementById('ownerDashboardSettingsBtn')?.click();">
             <span>⚙️</span><span>Settings</span>
           </button>
           <a href="index.html" class="sc-owner-more-item">

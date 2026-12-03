@@ -69,10 +69,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.0.7";
+      : "1.6.16";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 44;
+      : 45;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {

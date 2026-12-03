@@ -6241,6 +6241,16 @@ body.modal-open {
   display: flex;
 }
 
+#tabViewChat.active {
+  padding-bottom: 66px;
+  gap: 8px;
+}
+
+#tabViewChat .sc-chat-thread-scroll {
+  min-height: 220px;
+  max-height: calc(100vh - 310px);
+}
+
 .sc-home-header {
   display: flex;
   align-items: center;
