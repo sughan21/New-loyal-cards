@@ -581,11 +581,76 @@
         <!-- PANEL 3: SWEET ALERTS -->
         <div id="ownerPanelAlerts" class="sc-owner-panel">
           <div class="glass-panel" style="padding: 20px;">
-            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0 0 6px;">💛 Daily Sweet Alerts &amp; Manual Push</h3>
-            <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">Control automated Morning/Afternoon/Evening/Night notifications or send a 1-minute manual Sweet Alert.</p>
-            <button type="button" class="primary-btn" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">
-              Open Sweet Alerts &amp; Push Controls
-            </button>
+            <div class="settings-section-title" style="margin-bottom: 10px;">🍰 Automated Daily Sweet Moments &amp; Specials</div>
+
+            <div class="setting-item-row"
+              style="margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: #faf6ef; border: 1px solid #e6dccb;">
+              <div class="setting-info">
+                <div class="setting-label" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span>Daily Sweet Moments &amp; Cravings</span>
+                  <span id="ownerDailyCravingStatusBadge"
+                    style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️
+                    Owner Approval Needed</span>
+                </div>
+                <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon,
+                  Evening &amp; Night notes daily</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="ownerDailyCravingApprovalToggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item-row" style="margin-bottom: 12px;">
+              <div class="setting-info">
+                <div class="setting-label">Preview Today's Sweet Note</div>
+                <div class="setting-hint">See how your automated emotional customer reminder looks right now</div>
+              </div>
+              <button id="ownerCravingPreviewBtn" class="setting-action-btn" type="button">
+                🔔 Preview
+              </button>
+            </div>
+
+            <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
+              Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders
+              <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="🍫 Warm Comfort Ready for You, {name}!"
+                data-msg="Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}">
+                🍫 Tough Day Comfort
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="🌧️ Cozy Sweet Mood, {name}!"
+                data-msg="This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}">
+                🌧️ Cozy Weather
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="✨ Fresh Batch Just Out, {name}!"
+                data-msg="We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}">
+                ✨ Fresh Batch
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="💛 We Miss Your Smile, {name}!"
+                data-msg="It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}">
+                💛 Miss You
+              </button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+              <input type="text" id="cravingAlertTitleInput" class="custom-input"
+                placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
+                style="font-size: 0.85rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
+              <textarea id="cravingAlertMessageInput" rows="3" class="custom-input"
+                placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
+                style="font-size: 0.82rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; resize: vertical; font-family: inherit; line-height: 1.45;"></textarea>
+              <button id="pushCravingAlertBtn" type="button" class="primary-btn"
+                style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
+                💛 Send Sweet Alert to All Customers
+              </button>
+              <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;">
+              </div>
+            </div>
           </div>
         </div>
 
@@ -995,80 +1060,6 @@
           </svg>
           <span id="ownerCheckUpdateBtnText">Check for Updates</span>
         </button>
-      </div>
-
-      <!-- Emotional Dessert Craving / Automated Daily & Special Alert Broadcaster (Owner-Only Control) -->
-      <div class="settings-section">
-        <div class="settings-section-title">🍰 Automated Daily Sweet Moments &amp; Specials</div>
-
-        <div class="setting-item-row"
-          style="margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: #faf6ef; border: 1px solid #e6dccb;">
-          <div class="setting-info">
-            <div class="setting-label" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-              <span>Daily Sweet Moments &amp; Cravings</span>
-              <span id="ownerDailyCravingStatusBadge"
-                style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️
-                Owner Approval Needed</span>
-            </div>
-            <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon,
-              Evening &amp; Night notes daily</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="ownerDailyCravingApprovalToggle">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-item-row" style="margin-bottom: 12px;">
-          <div class="setting-info">
-            <div class="setting-label">Preview Today's Sweet Note</div>
-            <div class="setting-hint">See how your automated emotional customer reminder looks right now</div>
-          </div>
-          <button id="ownerCravingPreviewBtn" class="setting-action-btn" type="button">
-            🔔 Preview
-          </button>
-        </div>
-
-        <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders
-          <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
-        </p>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-          <button type="button" class="craving-preset-btn setting-action-btn"
-            style="font-size: 0.7rem; padding: 5px 9px;" data-title="🍫 Warm Comfort Ready for You, {name}!"
-            data-msg="Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}">
-            🍫 Tough Day Comfort
-          </button>
-          <button type="button" class="craving-preset-btn setting-action-btn"
-            style="font-size: 0.7rem; padding: 5px 9px;" data-title="🌧️ Cozy Sweet Mood, {name}!"
-            data-msg="This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}">
-            🌧️ Cozy Weather
-          </button>
-          <button type="button" class="craving-preset-btn setting-action-btn"
-            style="font-size: 0.7rem; padding: 5px 9px;" data-title="✨ Fresh Batch Just Out, {name}!"
-            data-msg="We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}">
-            ✨ Fresh Batch
-          </button>
-          <button type="button" class="craving-preset-btn setting-action-btn"
-            style="font-size: 0.7rem; padding: 5px 9px;" data-title="💛 We Miss Your Smile, {name}!"
-            data-msg="It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}">
-            💛 Miss You
-          </button>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
-          <input type="text" id="cravingAlertTitleInput" class="custom-input"
-            placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
-            style="font-size: 0.85rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
-          <textarea id="cravingAlertMessageInput" rows="3" class="custom-input"
-            placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
-            style="font-size: 0.82rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; resize: vertical; font-family: inherit; line-height: 1.45;"></textarea>
-          <button id="pushCravingAlertBtn" type="button" class="primary-btn"
-            style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
-            💛 Send Sweet Alert to All Customers
-          </button>
-          <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;">
-          </div>
-        </div>
       </div>
 
       <!-- Version Broadcast Controller for Owner -->
