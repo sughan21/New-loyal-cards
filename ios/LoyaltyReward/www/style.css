@@ -6754,7 +6754,13 @@ body.modal-open {
   position: relative;
   z-index: 1;
   width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
   justify-content: center !important;
+  gap: 2px !important;
+  white-space: nowrap !important;
+  font-size: 0.68rem !important;
   text-align: center !important;
   border: none !important;
   background: transparent !important;
@@ -6762,7 +6768,7 @@ body.modal-open {
   outline: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
-  padding: 6px 2px !important;
+  padding: 5px 2px !important;
 }
   position: fixed;
   bottom: 0;
