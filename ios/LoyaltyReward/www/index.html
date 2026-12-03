@@ -862,22 +862,17 @@
           <div id="scFbSentMsg" style="display: none; font-size: 0.76rem; font-weight: 700; color: #059669;">✓ Sent privately to the store owner. Thank you!</div>
         </div>
 
-        <!-- Birthday Treat (Optional) -->
-        <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
-          <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">🎂 Birthday Treat (Optional)</div>
-          <div style="font-size: 0.75rem; color: var(--text-secondary);">Save your birthday for a special Sweet Alert &amp; +1 birthday tick!</div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
-            <select id="scBdayDay" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;"></select>
-            <select id="scBdayMonth" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;">
-              <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
-              <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
-              <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
-              <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
-            </select>
-            <button type="button" class="sc-btn-dark" onclick="window.scSaveBirthday()" style="padding: 9px 14px;">Save</button>
+        <!-- Birthday Gift & Scratch Card Entry Button -->
+        <button type="button" class="sc-card-panel" onclick="window.scOpenBirthdayPage()" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <div style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #c58441, #8f561f); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;">🎂</div>
+            <div>
+              <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">Birthday Gift &amp; Scratch Card</div>
+              <div style="font-size: 0.74rem; color: var(--text-secondary);">Get 1 FREE dessert on your birthday →</div>
+            </div>
           </div>
-          <div id="scBdaySavedMsg" style="display: none; font-size: 0.75rem; font-weight: 700; color: #059669;">✓ Birthday saved!</div>
-        </div>
+          <span style="font-size: 1rem; font-weight: 800; color: var(--gold-primary);">›</span>
+        </button>
 
         <!-- Google Review Prompt Card -->
         <a id="customerGoogleReviewBtn" href="https://share.google/q0NPPENHYIeZs7ReR" target="_blank" rel="noopener" class="customer-google-review-box">
@@ -917,6 +912,51 @@
         </div>
 
         </div><!-- /#tabViewCard -->
+
+        <!-- TAB 5: BIRTHDAY GIFT & SCRATCH CARD PAGE -->
+        <div id="tabViewBirthday" class="sc-tab-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button type="button" onclick="window.scSwitchTab('card')" style="border: none; background: transparent; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); cursor: pointer;">← Back to My Card</button>
+            <span style="font-size: 0.66rem; font-weight: 800; color: var(--gold-primary); background: var(--gold-subtle); padding: 4px 10px; border-radius: 999px;">BIRTHDAY GIFT</span>
+          </div>
+
+          <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-pure);">🎂 Your Birthday Treat</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+              Save your birthday below! When it's your birthday, scratch the card to collect <strong>1 FREE Dessert of Your Choice</strong> at Sugar Cubes Hopes.
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
+              <select id="scBdayDay" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;"></select>
+              <select id="scBdayMonth" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;">
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+              <button type="button" class="sc-btn-dark" onclick="window.scSaveBirthday()" style="padding: 9px 14px;">Save</button>
+            </div>
+            <div id="scBdaySavedMsg" style="display: none; font-size: 0.75rem; font-weight: 700; color: #059669;">✓ Birthday saved!</div>
+          </div>
+
+          <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">✨ Birthday Scratch Card</span>
+              <span id="scBdayLockBadge" style="font-size: 0.7rem; font-weight: 700; color: var(--text-secondary);">Save birthday first</span>
+            </div>
+            <div style="position: relative; height: 165px; border-radius: 18px; overflow: hidden; background: linear-gradient(145deg, #241711, #170d08); color: #faf6ef; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; border: 2px solid #d89b56;">
+              <div style="font-size: 1.6rem;">🎁</div>
+              <div style="font-size: 0.98rem; font-weight: 800; color: #e7b57c; margin-top: 4px;">HAPPY BIRTHDAY!</div>
+              <div style="font-size: 0.8rem; margin-top: 2px;">Get 1 FREE Dessert of Your Choice</div>
+              <div id="scBdayVoucherCode" style="font-size: 0.74rem; font-family: monospace; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 8px; margin-top: 8px;">BDAY-GIFT</div>
+              <canvas id="scBdayScratchCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none;"></canvas>
+              <div id="scBdayLockedOverlay" style="position: absolute; inset: 0; background: rgba(23,13,8,0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 6px;">
+                <span style="font-size: 1.4rem;">🔒</span>
+                <span id="scBdayLockedText" style="font-size: 0.8rem; font-weight: 700; color: #e7b57c;">Unlocks on your birthday!</span>
+              </div>
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin: 0;">Show the revealed gift at the counter to collect your free dessert.</p>
+          </div>
+        </div><!-- /#tabViewBirthday -->
 
         <!-- Fixed 4-Tab Bottom Navigation -->
         <nav id="customerBottomNav" class="sc-bottom-nav" aria-label="Customer Navigation">
@@ -1844,8 +1884,8 @@
       }
 
       window.scSwitchTab = function (tab) {
-        const map = { home: 'tabViewHome', chat: 'tabViewChat', order: 'tabViewOrder', card: 'tabViewCard' };
-        const idxMap = { home: 0, chat: 1, order: 2, card: 3 };
+        const map = { home: 'tabViewHome', chat: 'tabViewChat', order: 'tabViewOrder', card: 'tabViewCard', birthday: 'tabViewBirthday' };
+        const idxMap = { home: 0, chat: 1, order: 2, card: 3, birthday: 3 };
         Object.keys(map).forEach(function (k) {
           const el = document.getElementById(map[k]);
           if (el) el.classList.toggle('active', k === tab);
@@ -2031,6 +2071,70 @@
         if (sent) sent.style.display = 'block';
       };
 
+      window.scOpenBirthdayPage = function () {
+        window.scSwitchTab('birthday');
+        initBirthdayScratchCard();
+      };
+
+      function initBirthdayScratchCard() {
+        const lockOverlay = document.getElementById('scBdayLockedOverlay');
+        const lockText = document.getElementById('scBdayLockedText');
+        const lockBadge = document.getElementById('scBdayLockBadge');
+        const voucherEl = document.getElementById('scBdayVoucherCode');
+        const canvas = document.getElementById('scBdayScratchCanvas');
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null'); } catch (e) {}
+
+        const now = new Date();
+        const isTodayBday = saved && Number(saved.day) === now.getDate() && Number(saved.month) === (now.getMonth() + 1);
+        if (voucherEl && saved) {
+          voucherEl.textContent = 'BDAY-' + String(saved.day).padStart(2, '0') + String(saved.month).padStart(2, '0');
+        }
+        if (isTodayBday) {
+          if (lockOverlay) lockOverlay.style.display = 'none';
+          if (lockBadge) { lockBadge.textContent = '🎉 Unlocked Today!'; lockBadge.style.color = '#059669'; }
+        } else {
+          if (lockOverlay) lockOverlay.style.display = 'flex';
+          if (lockText) lockText.textContent = saved ? ('Unlocks on your birthday (Day ' + saved.day + ')!') : 'Save your birthday above to unlock!';
+          if (lockBadge) { lockBadge.textContent = saved ? '🔒 Locked' : 'Save birthday first'; lockBadge.style.color = 'var(--text-secondary)'; }
+        }
+
+        if (!canvas || canvas.dataset.init === '1') return;
+        canvas.dataset.init = '1';
+        const ctx = canvas.getContext('2d');
+        canvas.width = 330;
+        canvas.height = 165;
+        const grad = ctx.createLinearGradient(0, 0, 330, 165);
+        grad.addColorStop(0, '#d89b56');
+        grad.addColorStop(1, '#9e642c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 330, 165);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎂 SCRATCH FOR FREE DESSERT', 165, 86);
+
+        let drawing = false;
+        function scratch(e) {
+          if (!drawing) return;
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          const x = (clientX - rect.left) * (canvas.width / rect.width);
+          const y = (clientY - rect.top) * (canvas.height / rect.height);
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.arc(x, y, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        canvas.addEventListener('mousedown', function () { drawing = true; });
+        window.addEventListener('mouseup', function () { drawing = false; });
+        canvas.addEventListener('mousemove', scratch);
+        canvas.addEventListener('touchstart', function () { drawing = true; }, { passive: true });
+        canvas.addEventListener('touchend', function () { drawing = false; });
+        canvas.addEventListener('touchmove', function (e) { e.preventDefault(); scratch(e); }, { passive: false });
+      }
+
       window.scSaveBirthday = function (source) {
         const dEl = document.getElementById(source === 'settings' ? 'scSettingsBdayDay' : 'scBdayDay');
         const mEl = document.getElementById(source === 'settings' ? 'scSettingsBdayMonth' : 'scBdayMonth');
@@ -2045,6 +2149,7 @@
           msg.style.display = 'block';
           setTimeout(function () { msg.style.display = 'none'; }, 2500);
         }
+        initBirthdayScratchCard();
         if (source === 'settings') alert('🎂 Birthday saved!');
       };
 
