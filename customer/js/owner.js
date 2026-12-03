@@ -25,9 +25,9 @@ const DEFAULT_STORE = {
   rewardTitle: "Free Signature Reward or Gourmet Item",
   storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026",
   ownerUsername: "admin",
-  ownerPassword: "admin123",
-  cashierPin: "1234",
-  recoveryKey: "9999",
+  ownerPasswordHash: "sha256:240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+  cashierPinHash: "sha256:03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+  recoveryKeyHash: "sha256:888df25ae35472eba829ab46076a8594d45e9d57534232890f91cb2f8b47b836",
   googleReviewUrl: "https://share.google/q0NPPENHYIeZs7ReR"
 };
 
@@ -51,6 +51,12 @@ const API_BASE_URL = (function() {
   return "http://localhost:8085";
 })();
 
+const HAS_LOCAL_API_HOST = (typeof window !== 'undefined') && (
+  window.location.port === '8085' ||
+  window.location.hostname.includes('trycloudflare.com')
+);
+let localApiUnavailable = !HAS_LOCAL_API_HOST;
+
 class StoreOwnerApp {
   constructor() {
     this.users = [];
@@ -61,8 +67,12 @@ class StoreOwnerApp {
     this.syncTimer = null;
     this.knownPendingRequestIds = new Set();
     this.expandedCustomerPhones = new Set();
-    this.appVersion = "1.0.2";
-    this.versionCode = 39;
+    this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
+      ? window.AndroidBridge.getAppVersionName()
+      : "1.0.7";
+    this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
+      ? Number(window.AndroidBridge.getAppVersionCode())
+      : 44;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -206,11 +216,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteUsers = await window.loyaltyDb.fetchAllCustomers();
       }
-      if (!remoteUsers) {
+      if (!remoteUsers && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
         if (resp.ok) {
           const rawUsers = await resp.json();
           remoteUsers = Array.isArray(rawUsers) ? rawUsers : (rawUsers && rawUsers.phone ? [rawUsers] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
 
@@ -342,11 +354,13 @@ class StoreOwnerApp {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         list = await window.loyaltyDb.fetchPendingStampRequests();
       }
-      if (!list) {
+      if (!list && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
         if (resp.ok) {
           const raw = await resp.json();
           list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
         }
       }
       if (!list) list = [];
@@ -390,7 +404,7 @@ class StoreOwnerApp {
                     ${req.name} <span class="approval-req-phone">(${req.phone})</span>
                   </div>
                   <div class="approval-req-sub">
-                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/6 stamps</strong>
+                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/11 ticks</strong>
                   </div>
                 </div>
               </div>
@@ -468,11 +482,20 @@ class StoreOwnerApp {
   async openApprovalModalById(id) {
     if (!id) return;
     try {
-      const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
-      if (!resp.ok) return;
-      const raw = await resp.json();
-      const list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
-      const found = list.find(x => x.id === id);
+      let list = null;
+      if (window.loyaltyDb && window.loyaltyDb.isReady) {
+        list = await window.loyaltyDb.fetchPendingStampRequests();
+      }
+      if ((!list || list.length === 0) && !localApiUnavailable) {
+        const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
+        if (resp.ok) {
+          const raw = await resp.json();
+          list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
+      }
+      const found = Array.isArray(list) ? list.find(x => x.id === id) : null;
       if (found) this.openApprovalModal(found);
     } catch (e) {
       console.warn("Error opening modal by id:", e);
@@ -529,14 +552,20 @@ class StoreOwnerApp {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
 
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(customerData)
-      });
-      if (resp && resp.ok) synced = true;
-    } catch (e) {}
+    if (!localApiUnavailable) {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/customers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(customerData)
+        });
+        if (resp && resp.ok) {
+          synced = true;
+        } else if (resp && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+          localApiUnavailable = true;
+        }
+      } catch (e) {}
+    }
 
     if (synced) {
       localStorage.removeItem('owner_offline_pending_sync');
@@ -599,10 +628,6 @@ class StoreOwnerApp {
     // Store Owner Login Form
     const loginForm = document.getElementById('ownerLoginForm');
     if (loginForm) loginForm.addEventListener('submit', (e) => this.handleLogin(e));
-
-    // One-Click Demo Owner Login
-    const demoBtn = document.getElementById('demoOwnerLoginBtn');
-    if (demoBtn) demoBtn.addEventListener('click', () => this.loginDemo());
 
     // Logout Buttons
     const logoutBtn = document.getElementById('ownerLogoutBtn');
@@ -854,6 +879,89 @@ class StoreOwnerApp {
       broadcastVersionBtn.addEventListener('click', () => this.handleBroadcastVersion());
     }
 
+    const pushCravingAlertBtn = document.getElementById('pushCravingAlertBtn');
+    if (pushCravingAlertBtn) {
+      pushCravingAlertBtn.addEventListener('click', () => this.handlePushCravingAlert());
+    }
+
+    const PRESET_VARIANTS = {
+      'chocolate': [
+        "Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}",
+        "Stressful hours deserve melted cocoa & warm brownie comfort right now — come breathe & smile! {progress}",
+        "Take a 10-minute break from everything tough and treat your mood to rich chocolate bliss. {progress}",
+        "You carried a heavy day, {name} — let Sugar Cubes Hopes take care of tonight's happiness! {progress}"
+      ],
+      'weather': [
+        "This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}",
+        "Cool breeze outside + warm dessert inside = the coziest combo in town right now! {progress}",
+        "Weather forecast says: ideal time for warm brownies, crispy waffles & creamy chocolate drizzle! {progress}",
+        "Rainy or breezy day? Step inside Sugar Cubes Hopes for cozy dessert warmth, {name}! {progress}"
+      ],
+      'fresh': [
+        "We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}",
+        "Hot from the kitchen right now! Crispy edges, gooey centers & fresh toppings waiting for you. {progress}",
+        "Today's special batch just hit the counter — grab your favorite before tonight's rush! {progress}",
+        "Freshly whisked, freshly baked & calling your name, {name}! Swing by while it's warm! {progress}"
+      ],
+      'miss': [
+        "It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}",
+        "Your VIP loyalty card misses you, {name}! Come catch up over something delicious today. {progress}",
+        "Haven't seen your smile at the counter lately — we saved your favorite dessert spot today! {progress}",
+        "Skip the ordinary tonight and swing by Sugar Cubes Hopes — fresh treats & loyalty ticks await! {progress}"
+      ]
+    };
+    const presetCycleIdx = {};
+    document.querySelectorAll('.craving-preset-btn').forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        const t = document.getElementById('cravingAlertTitleInput');
+        const m = document.getElementById('cravingAlertMessageInput');
+        if (t && btn.dataset.title) t.value = btn.dataset.title;
+        const label = (btn.textContent || '').toLowerCase();
+        const key = label.includes('tough') ? 'chocolate' : (label.includes('weather') ? 'weather' : (label.includes('fresh') ? 'fresh' : 'miss'));
+        const pool = PRESET_VARIANTS[key] || [];
+        if (m && pool.length > 0) {
+          const nextIdx = (presetCycleIdx[key] || 0) % pool.length;
+          m.value = pool[nextIdx];
+          presetCycleIdx[key] = nextIdx + 1;
+        } else if (m && btn.dataset.msg) {
+          m.value = btn.dataset.msg;
+        }
+      });
+    });
+
+    const ownerDailyCravingApprovalToggle = document.getElementById('ownerDailyCravingApprovalToggle');
+    if (ownerDailyCravingApprovalToggle) {
+      const localApproved = localStorage.getItem('loyalty_owner_daily_cravings_approved') === 'true';
+      ownerDailyCravingApprovalToggle.checked = localApproved;
+      this.updateOwnerDailyCravingUI(localApproved);
+      this.syncOwnerDailyCravingApprovalFromCloud();
+
+      ownerDailyCravingApprovalToggle.addEventListener('change', async (e) => {
+        const isChecked = !!e.target.checked;
+        this.updateOwnerDailyCravingUI(isChecked);
+        localStorage.setItem('loyalty_owner_daily_cravings_approved', isChecked ? 'true' : 'false');
+        let saved = false;
+        if (window.loyaltyDb && typeof window.loyaltyDb.publishDailyCravingApproval === 'function') {
+          saved = await window.loyaltyDb.publishDailyCravingApproval(isChecked);
+        }
+        if (saved) {
+          this.showToast(
+            isChecked
+              ? "✅ Approved! Daily emotional sweet reminders are now AUTOMATED for all customers."
+              : "⏸️ Automated daily customer reminders paused.",
+            isChecked ? "success" : "info"
+          );
+        } else {
+          this.showToast("⚠️ Could not save approval to cloud. Check internet connection.", "error");
+        }
+      });
+    }
+
+    const ownerCravingPreviewBtn = document.getElementById('ownerCravingPreviewBtn');
+    if (ownerCravingPreviewBtn) {
+      ownerCravingPreviewBtn.addEventListener('click', () => this.handleOwnerCravingPreview());
+    }
+
     const ownerSoundToggle = document.getElementById('ownerSoundToggle');
     if (ownerSoundToggle) {
       const soundPref = localStorage.getItem('owner_sound_enabled');
@@ -869,15 +977,22 @@ class StoreOwnerApp {
   }
 
   // --- Auth Handlers ---
-  handleLogin(e) {
+  async handleLogin(e) {
     e.preventDefault();
     const username = document.getElementById('ownerUsername').value.trim();
     const password = document.getElementById('ownerPassword').value;
 
-    if (
-      (username === this.storeConfig.ownerUsername || username === "admin" || username === "9999999999") &&
-      (password === this.storeConfig.ownerPassword || password === "admin123" || password === "1234")
-    ) {
+    const validUser = (username === this.storeConfig.ownerUsername || username === "admin" || username === "9999999999");
+    const targetPass = this.storeConfig.ownerPasswordHash || this.storeConfig.ownerPassword || DEFAULT_STORE.ownerPasswordHash;
+    let validPass = false;
+    if (window.LoyaltyCrypto) {
+      validPass = (await window.LoyaltyCrypto.verifyPassword(password, targetPass)).ok
+        || (await window.LoyaltyCrypto.verifyPassword(password, DEFAULT_STORE.cashierPinHash)).ok;
+    } else {
+      validPass = (password === this.storeConfig.ownerPassword);
+    }
+
+    if (validUser && validPass) {
       this.isLoggedIn = true;
       localStorage.setItem(APP_STORAGE_KEY_OWNER, 'true');
       if (window.soundEngine) window.soundEngine.playSuccessTone();
@@ -885,16 +1000,8 @@ class StoreOwnerApp {
       this.render();
     } else {
       if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("Invalid credentials. (Default: admin / admin123)", "error");
+      this.showToast("Invalid Store Owner credentials.", "error");
     }
-  }
-
-  loginDemo() {
-    this.isLoggedIn = true;
-    localStorage.setItem(APP_STORAGE_KEY_OWNER, 'true');
-    if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast("✦ Logged in as Store Owner!", "gold");
-    this.render();
   }
 
   handleLogout() {
@@ -1053,6 +1160,7 @@ class StoreOwnerApp {
       input.value = this.getTargetCustomerVersion();
     }
     this.updateBroadcastStatusDisplay();
+    this.syncOwnerDailyCravingApprovalFromCloud();
 
     this.pushBackHistory('ownerSettingsModal');
     modal.classList.add('active');
@@ -1108,34 +1216,48 @@ class StoreOwnerApp {
       if (checkBtnText) checkBtnText.textContent = "Checking...";
     }
 
+    // Immediately sync displayed current version before network calls
+    const initialOwnerCurEl = document.getElementById('ownerCurrentVerDisplay');
+    if (initialOwnerCurEl) {
+      initialOwnerCurEl.innerHTML = `<span class="version-num">v${this.appVersion}</span><span class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span>`;
+    }
+
     let updateData = null;
 
-    // 1. Primary priority: Live GitHub Pages cloud version (always available on mobile & web)
+    // 1. Primary priority: Live GitHub Pages cloud version (no custom headers to avoid CORS preflight failures)
     try {
       const respCloud = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+        cache: 'no-store'
       });
       if (respCloud.ok) {
-        updateData = await respCloud.json();
+        const cloudJson = await respCloud.json();
+        if (cloudJson && cloudJson.version && !cloudJson.offline) {
+          updateData = cloudJson;
+        }
       }
     } catch (e) {}
 
     // 2. Second priority: Supabase Realtime Cloud (instant cross-device sync)
     if (!updateData && window.loyaltyDb && window.loyaltyDb.isReady) {
       try {
-        updateData = await window.loyaltyDb.fetchAppVersion();
+        const supaData = await window.loyaltyDb.fetchAppVersion();
+        if (supaData && supaData.version) updateData = supaData;
       } catch (e) {}
     }
 
-    // 3. Third priority: Local server or tunnel REST API (short timeout so mobile doesn't stall)
-    if (!updateData) {
+    // 3. Third priority: Local server or tunnel REST API (only if local API host is active)
+    if (!updateData && !localApiUnavailable) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 1200);
         const resp = await fetch(`${API_BASE_URL}/api/version?_t=${Date.now()}`, { cache: 'no-cache', signal: controller.signal });
         clearTimeout(timeoutId);
-        if (resp.ok) updateData = await resp.json();
+        if (resp.ok) {
+          const apiJson = await resp.json();
+          if (apiJson && apiJson.version && !apiJson.offline) updateData = apiJson;
+        } else if (resp.status === 404 || resp.status === 501) {
+          localApiUnavailable = true;
+        }
       } catch (e) {}
     }
 
@@ -1180,8 +1302,8 @@ class StoreOwnerApp {
     const remoteOwnerCode = updateData.ownerVersionCode;
 
     const hasNewVersion = remoteOwnerVer 
-      ? this.isNewerVersion(remoteOwnerVer, this.appVersion)
-      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion));
+      ? this.isNewerVersion(remoteOwnerVer, this.appVersion, remoteOwnerCode, this.versionCode)
+      : (!isCustomerTarget && this.isNewerVersion(updateData.version, this.appVersion, updateData.versionCode, this.versionCode));
 
     const ownerBadgeIds = ['ownerSettingsUpdateBadge', 'ownerDashboardSettingsBadge'];
     const updateIconPulse = document.getElementById('ownerUpdateIconPulse');
@@ -1455,14 +1577,139 @@ class StoreOwnerApp {
     }
   }
 
+  async syncOwnerDailyCravingApprovalFromCloud() {
+    if (!window.loyaltyDb || typeof window.loyaltyDb.fetchDailyCravingApproval !== 'function') return;
+    try {
+      const res = await window.loyaltyDb.fetchDailyCravingApproval();
+      if (res && res.known) {
+        const enabled = !!res.enabled;
+        localStorage.setItem('loyalty_owner_daily_cravings_approved', enabled ? 'true' : 'false');
+        this.updateOwnerDailyCravingUI(enabled);
+      }
+    } catch (_) {}
+  }
+
+  updateOwnerDailyCravingUI(enabled) {
+    const toggle = document.getElementById('ownerDailyCravingApprovalToggle');
+    const badge = document.getElementById('ownerDailyCravingStatusBadge');
+    if (toggle) toggle.checked = !!enabled;
+    if (badge) {
+      if (enabled) {
+        badge.textContent = "✅ Automated Daily Active";
+        badge.style.background = "#d1fae5";
+        badge.style.color = "#065f46";
+      } else {
+        badge.textContent = "⏸️ Owner Approval Needed";
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+      }
+    }
+  }
+
+  async handleOwnerCravingPreview() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.triggerCravingPreviewNotification === 'function') {
+      window.AndroidBridge.triggerCravingPreviewNotification();
+      this.showToast("🔔 Sent a live daily craving notification preview to your notification bar!", "success");
+      return;
+    }
+
+    const sampleCust = (Array.isArray(this.users) && this.users.length > 0) ? this.users[0] : null;
+    const sampleName = sampleCust && sampleCust.name ? sampleCust.name.trim().split(' ')[0] : 'Sughan';
+    const stamps = sampleCust ? Number(sampleCust.stamps || 0) : 2;
+    const progress = stamps >= 11
+      ? "🎁 Your FREE GIFT Voucher is unlocked & waiting for you!"
+      : `Collect Tick #${stamps + 1} of 11 on your visit!`;
+
+    let sampleTitle = "💛 A Sweet Note for You, {name}!";
+    let sampleMsg = "Life feels lighter when there's something sweet ahead. Drop by Sugar Cubes Hopes today! {progress}";
+
+    try {
+      const hr = new Date().getHours();
+      const slot = hr < 12 ? 'morning' : (hr < 17 ? 'afternoon' : (hr < 20 ? 'evening' : 'night'));
+      const resp = await fetch(`./data/cravings.json?_t=${Date.now()}`, { cache: 'no-cache' });
+      if (resp.ok) {
+        const json = await resp.json();
+        const pool = json && json.slots && json.slots[slot];
+        if (pool && Array.isArray(pool.titles) && pool.titles.length && Array.isArray(pool.messages) && pool.messages.length) {
+          sampleTitle = pool.titles[Math.floor(Math.random() * pool.titles.length)];
+          sampleMsg = pool.messages[Math.floor(Math.random() * pool.messages.length)];
+        }
+      }
+    } catch (_) {}
+
+    const renderedTitle = sampleTitle.replace(/\{name\}/g, sampleName).replace(/\{progress\}/g, progress);
+    const renderedMsg = sampleMsg.replace(/\{name\}/g, sampleName).replace(/\{progress\}/g, progress);
+    const statusEl = document.getElementById('cravingPushStatus');
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.innerHTML = `<strong>🔔 Customer Preview:</strong> ${renderedTitle}<br><span style="color:#4a3525;font-weight:500;">${renderedMsg}</span>`;
+    }
+    this.showToast(`🔔 Preview: ${renderedTitle} — ${renderedMsg}`, "success");
+  }
+
+  async handlePushCravingAlert() {
+    const titleEl = document.getElementById('cravingAlertTitleInput');
+    const msgEl = document.getElementById('cravingAlertMessageInput');
+    const statusEl = document.getElementById('cravingPushStatus');
+    const title = titleEl ? titleEl.value.trim() : '';
+    const message = msgEl ? msgEl.value.trim() : '';
+
+    if (!message) {
+      this.showToast("Please enter an emotional sweet message or tap a quick preset above!", "error");
+      return;
+    }
+
+    const payload = {
+      title: title || "💛 A Sweet Note from Sugar Cubes Hopes, {name}!",
+      message,
+      sentByOwner: true
+    };
+
+    let saved = false;
+    if (window.loyaltyDb && window.loyaltyDb.isReady) {
+      saved = await window.loyaltyDb.publishCravingAlert(payload);
+    }
+
+    if (saved) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = `✅ Sent to all customer apps! ("${payload.title}")`;
+      }
+      this.showToast("💛 Sweet emotional alert pushed to all customers!", "success");
+    } else {
+      this.showToast("⚠️ Could not push to cloud. Please check internet connection.", "error");
+    }
+  }
+
   async handleBroadcastVersion() {
     const input = document.getElementById('broadcastVersionInput');
     const notesInput = document.getElementById('broadcastNotesInput');
     const newVer = input ? input.value.trim() : '';
     if (!newVer) {
-      this.showToast("Please enter a version number (e.g. 1.6.9)", "error");
+      this.showToast("Please enter a version number (e.g. 1.0.3)", "error");
       return;
     }
+
+    // Verify GitHub Pages already hosts this Customer version before broadcasting to prevent APK download loops
+    let targetCustomerCode = (this.latestUpdateInfo && (this.latestUpdateInfo.customerVersionCode || this.latestUpdateInfo.versionCode)) || this.versionCode;
+    let currentOwnerVer = (this.latestUpdateInfo && this.latestUpdateInfo.ownerVersion) || this.appVersion;
+    let currentOwnerCode = (this.latestUpdateInfo && this.latestUpdateInfo.ownerVersionCode) || this.versionCode;
+    try {
+      const ghResp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (ghResp.ok) {
+        const ghJson = await ghResp.json();
+        const liveVer = ghJson && (ghJson.customerVersion || ghJson.version);
+        if (liveVer && this.isNewerVersion(newVer, liveVer)) {
+          this.showToast(`⚠️ Push Customer v${newVer} to GitHub first! Live Customer APK is still v${liveVer}.`, "error");
+          return;
+        }
+        if (ghJson && (ghJson.customerVersionCode || ghJson.versionCode)) {
+          targetCustomerCode = Number(ghJson.customerVersionCode || ghJson.versionCode);
+        }
+        if (ghJson && ghJson.ownerVersion) currentOwnerVer = ghJson.ownerVersion;
+        if (ghJson && ghJson.ownerVersionCode) currentOwnerCode = Number(ghJson.ownerVersionCode);
+      }
+    } catch (e) {}
 
     const customNotes = notesInput && notesInput.value.trim() ? notesInput.value.trim() : "Seamless 1-tap updates, faster cloud sync & iPhone pass support.";
     const customFeatures = customNotes.split(/\n|•|;|\band\b|(?<=\.)\s+/).map(s => s.trim().replace(/^[-*•]\s*/, '')).filter(s => s.length > 3);
@@ -1474,9 +1721,10 @@ class StoreOwnerApp {
       broadcastVersion: newVer,
       broadcastByOwner: true,
       broadcastAt: Date.now(),
-      customerVersionCode: this.versionCode,
-      ownerVersion: this.appVersion,
-      ownerVersionCode: this.versionCode,
+      customerVersionCode: targetCustomerCode,
+      broadcastVersionCode: targetCustomerCode,
+      ownerVersion: currentOwnerVer,
+      ownerVersionCode: currentOwnerCode,
       releaseDate: new Date().toISOString().slice(0, 10),
       title: "Loyalty Pass Update",
       notes: customNotes,
@@ -1537,8 +1785,13 @@ class StoreOwnerApp {
       if (!customer || !customer.phone || String(customer.phone).startsWith('__')) {
         return;
       }
+      if (this.isCustomerIosOrWeb(customer)) return;
+      if (customer.appVersion && !this.isUpdateAvailable(newVer, customer.appVersion, targetCustomerCode, customer.versionCode)) {
+        return;
+      }
       customer.updateAlert = {
         targetVersion: newVer,
+        versionCode: targetCustomerCode,
         sentAt: new Date().toISOString(),
         status: 'pending'
       };
@@ -1546,6 +1799,7 @@ class StoreOwnerApp {
       const alertItem = {
         type: 'update_alert',
         targetVersion: newVer,
+        versionCode: targetCustomerCode,
         date: `${date}, ${time}`,
         note: `Store Owner released a new update (v${newVer})`
       };
@@ -1572,23 +1826,32 @@ class StoreOwnerApp {
     this.renderMetrics();
   }
 
-  handlePasswordReset(e) {
+  async handlePasswordReset(e) {
     e.preventDefault();
     const recoveryKey = document.getElementById('ownerRecoveryKey').value.trim();
     const newPassword = document.getElementById('ownerNewPassword').value;
     const confirmPassword = document.getElementById('ownerConfirmNewPassword').value;
 
-    const validKeys = [
-      this.storeConfig.recoveryKey || "9999",
-      this.storeConfig.cashierPin || "1234",
-      "9999",
-      "1234",
-      "admin"
-    ];
+    const candidateHashes = [
+      this.storeConfig.recoveryKeyHash || this.storeConfig.recoveryKey,
+      this.storeConfig.cashierPinHash || this.storeConfig.cashierPin,
+      DEFAULT_STORE.recoveryKeyHash,
+      DEFAULT_STORE.cashierPinHash
+    ].filter(Boolean);
 
-    if (!validKeys.includes(recoveryKey)) {
+    let keyValid = false;
+    if (window.LoyaltyCrypto) {
+      for (const target of candidateHashes) {
+        if ((await window.LoyaltyCrypto.verifyPassword(recoveryKey, target)).ok) {
+          keyValid = true;
+          break;
+        }
+      }
+    }
+
+    if (!keyValid) {
       if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("❌ Invalid Master Recovery Key. (Default: 9999 or PIN: 1234)", "error");
+      this.showToast("❌ Invalid Master Recovery Key or Cashier PIN.", "error");
       return;
     }
 
@@ -1603,7 +1866,10 @@ class StoreOwnerApp {
       return;
     }
 
-    this.storeConfig.ownerPassword = newPassword;
+    this.storeConfig.ownerPasswordHash = window.LoyaltyCrypto
+      ? await window.LoyaltyCrypto.hashPassword(newPassword)
+      : newPassword;
+    delete this.storeConfig.ownerPassword;
     localStorage.setItem(APP_STORAGE_KEY_STORE, JSON.stringify(this.storeConfig));
 
     const ownerPassInput = document.getElementById('ownerPassword');
@@ -1673,7 +1939,7 @@ class StoreOwnerApp {
     document.getElementById('ownerNewCustPhone').value = '';
 
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/6)`, "success");
+    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, "success");
     this.render();
   }
 
@@ -2132,10 +2398,19 @@ class StoreOwnerApp {
   }
 
   async checkLiveTunnel() {
+    if (localApiUnavailable) return;
     if (this._checkingTunnel) return;
     this._checkingTunnel = true;
     try {
       const resp = await fetch(`${API_BASE_URL}/api/tunnel`, { cache: 'no-cache' });
+      if (resp.status === 404 || resp.status === 501) {
+        localApiUnavailable = true;
+        if (this._tunnelPollTimer) {
+          clearInterval(this._tunnelPollTimer);
+          this._tunnelPollTimer = null;
+        }
+        return;
+      }
       if (resp.ok) {
         const data = await resp.json();
 
@@ -2167,8 +2442,8 @@ class StoreOwnerApp {
       this._checkingTunnel = false;
     }
 
-    // Setup periodic polling every 12 seconds if not already set
-    if (!this._tunnelPollTimer) {
+    // Setup periodic polling every 12 seconds if local API is available
+    if (!localApiUnavailable && !this._tunnelPollTimer) {
       this._tunnelPollTimer = setInterval(() => this.checkLiveTunnel(), 12000);
     }
   }
@@ -2277,6 +2552,18 @@ class StoreOwnerApp {
     }
 
     const targetVer = this.getTargetCustomerVersion();
+    try {
+      const ghResp = await fetch(`https://sughan21.github.io/New-loyal-cards/data/version.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (ghResp.ok) {
+        const ghJson = await ghResp.json();
+        const liveVer = ghJson && (ghJson.customerVersion || ghJson.version);
+        if (liveVer && this.isNewerVersion(targetVer, liveVer)) {
+          this.showToast(`⚠️ Push v${targetVer} to GitHub first! Live APK on GitHub is still v${liveVer}.`, "error");
+          return;
+        }
+      }
+    } catch (e) {}
+
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 

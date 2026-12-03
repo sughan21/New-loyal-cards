@@ -18,8 +18,8 @@ android {
         create("customer") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.customer"
-            versionCode = 43
-            versionName = "1.0.6"
+            versionCode = 44
+            versionName = "1.0.7"
             manifestPlaceholders["appName"] = "Loyalty Reward"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_customer"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_customer_round"
@@ -29,8 +29,8 @@ android {
         create("owner") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.owner"
-            versionCode = 43
-            versionName = "1.0.6"
+            versionCode = 44
+            versionName = "1.0.7"
             manifestPlaceholders["appName"] = "Store Terminal"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_owner"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_owner_round"

@@ -1,19 +1,18 @@
-{
-    "version": "1.0.6",
-    "versionCode": 43,
+﻿{
+    "version": "1.0.7",
+    "versionCode": 44,
     "target": "customer",
-    "customerVersion": "1.0.6",
-    "customerVersionCode": 43,
-    "ownerVersion": "1.0.6",
-    "ownerVersionCode": 43,
-    "releaseDate": "2026-11-30",
-    "title": "Loyalty Pass v1.0.6 Update",
-    "notes": "Official Update v1.0.6: SHA-256 password & PIN hashing, secured Owner Terminal login, Android WindowCompat polish, and security cleanup.",
+    "customerVersion": "1.0.7",
+    "customerVersionCode": 44,
+    "ownerVersion": "1.0.7",
+    "ownerVersionCode": 44,
+    "releaseDate": "2026-12-03",
+    "title": "Sugar Cubes Hopes v1.0.7 UI Upgrade",
+    "notes": "Official Update v1.0.7: New 4-tab Customer UI, Sweet Chat, Order & Pickup Slots, Smart Feedback, Birthday Treat, and Owner Sidebar + Mobile Nav.",
     "features": [
-        "SHA-256 customer password & PIN hashing with seamless auto-upgrade",
-        "Secured Store Owner portal login (removed default credential leaks & demo bypass)",
-        "Cleaned Android WindowCompat status/navigation bar handling",
-        "Non-repeating 16-message daily craving shuffle & independent app updates"
+        "New 4-tab Customer App: Home, Sweet chat, Order & My card",
+        "Custom Pickup Time Slots, Smart Feedback & Birthday Treat",
+        "Owner Terminal Sidebar + Mobile Bottom Navigation & Live Orders"
     ],
     "customerApk": "LoyaltyPass-Customer.apk",
     "ownerApk": "StoreTerminal-Owner.apk",
