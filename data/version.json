@@ -1,18 +1,18 @@
-﻿{
-    "version": "1.6.16",
-    "versionCode": 45,
+{
+    "version": "1.6.18",
+    "versionCode": 47,
     "target": "customer",
-    "customerVersion": "1.6.16",
-    "customerVersionCode": 45,
-    "ownerVersion": "1.6.16",
-    "ownerVersionCode": 45,
+    "customerVersion": "1.6.18",
+    "customerVersionCode": 47,
+    "ownerVersion": "1.6.18",
+    "ownerVersionCode": 47,
     "releaseDate": "2026-12-03",
-    "title": "Sugar Cubes Hopes v1.6.16 Update",
-    "notes": "Official Update v1.6.16: Tighter Sweet Chat bottom bar, direct Store Settings modal, and full Sugar Cubes Hopes UI.",
+    "title": "Sugar Cubes Hopes v1.6.18 Update",
+    "notes": "Official Update v1.6.18: Centered Swiggy/Zomato/Porter Order pop-up, Birthday Scratch Card page, Liquid Glass header & fixed Sweet Chat composer.",
     "features": [
-        "Tighter Sweet Chat typing area fixed cleanly above bottom nav",
-        "Direct 1-tap Store Settings & Versions modal from Owner More menu",
-        "4-tab Customer App, Smart Feedback, Birthday Treat & Custom Pickup"
+        "Centered Swiggy, Zomato & Porter Order pop-up in Sweet Chat",
+        "Dedicated Birthday Gift & Scratch Card page (1 FREE Dessert)",
+        "Liquid Glass header & fixed bottom Sweet Chat composer"
     ],
     "customerApk": "LoyaltyPass-Customer.apk",
     "ownerApk": "StoreTerminal-Owner.apk",
