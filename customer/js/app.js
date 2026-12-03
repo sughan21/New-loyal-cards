@@ -72,10 +72,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.17";
+      : "1.6.18";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 46;
+      : 47;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
