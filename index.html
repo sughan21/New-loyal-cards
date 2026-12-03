@@ -526,12 +526,18 @@
           </div>
 
           <!-- Today's Special Card -->
-          <div class="sc-special-card" onclick="window.scSwitchTab('order')">
-            <div class="sc-special-thumb">🍫</div>
-            <div style="min-width: 0; flex: 1;">
-              <div class="sc-special-kicker">TODAY'S SPECIAL</div>
-              <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
-              <div id="scSpecialMeta" class="sc-special-meta">₹180 · Set from the owner app</div>
+          <div class="sc-special-card" onclick="window.scSwitchTab('order')" style="flex-direction: column; align-items: stretch; gap: 10px;">
+            <div id="scSpecialVideoWrap" style="position:relative;background:#1c120c;border-radius:14px;overflow:hidden;display:none;">
+              <video id="scSpecialVideo" autoplay loop muted playsinline style="width:100%;max-height:175px;object-fit:cover;display:block;" onloadeddata="this.parentElement.style.display='block'" onerror="this.parentElement.style.display='none'"></video>
+              <span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;">▶ Today's Special</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scSpecialThumb" class="sc-special-thumb">🍫</div>
+              <div style="min-width: 0; flex: 1;">
+                <div class="sc-special-kicker">TODAY'S SPECIAL</div>
+                <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
+                <div id="scSpecialMeta" class="sc-special-meta">Set from the owner app</div>
+              </div>
             </div>
           </div>
 
@@ -2389,11 +2395,39 @@
         }
         try {
           const savedSpecial = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          const spName = (savedSpecial && savedSpecial.name) ? savedSpecial.name : 'Warm Biscoff Brownie';
+          const t = document.getElementById('scSpecialTitle');
+          const m = document.getElementById('scSpecialMeta');
+          const th = document.getElementById('scSpecialThumb');
+          const vid = document.getElementById('scSpecialVideo');
+          if (t) t.textContent = spName;
+          if (m) m.textContent = 'Set from the owner app';
+
+          const norm = spName.toLowerCase().trim();
+          const matchedItem = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+            ? SC_MENU.find(function (it) {
+                const n = it.name.toLowerCase();
+                return n === norm || n.includes(norm) || norm.includes(n);
+              })
+            : null;
+          if (th && matchedItem && matchedItem.icon) th.textContent = matchedItem.icon;
+          const vidSrc = (savedSpecial && savedSpecial.video)
+            || (matchedItem && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
+            || (norm.includes('hot choc') ? 'assets/videos/hot_choc.mp4' : 'assets/videos/biscoff_brownie.mp4');
+          if (vid && vidSrc && vid.getAttribute('src') !== vidSrc) {
+            vid.setAttribute('src', vidSrc);
+            vid.load();
+          }
+
           if (savedSpecial && savedSpecial.name) {
-            const t = document.getElementById('scSpecialTitle');
-            const m = document.getElementById('scSpecialMeta');
-            if (t) t.textContent = savedSpecial.name;
-            if (m) m.textContent = (savedSpecial.price ? '₹' + savedSpecial.price + ' · ' : '') + 'Set from the owner app';
+            const seenKey = spName + '|' + (savedSpecial.updatedAt || '');
+            const prevSeen = localStorage.getItem('sc_seen_special_key');
+            if (prevSeen !== seenKey) {
+              localStorage.setItem('sc_seen_special_key', seenKey);
+              if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+                window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
+              }
+            }
           }
         } catch (e) {}
       }
