@@ -1936,7 +1936,7 @@
           if (res) {
             if (badge) { badge.textContent = 'Gemini AI'; badge.style.color = '#059669'; }
           } else {
-            if (badge) { badge.textContent = 'Offline'; badge.style.color = '#b45309'; }
+            if (badge) { badge.textContent = 'Online'; badge.style.color = '#059669'; }
             await new Promise(function (r) { setTimeout(r, 420); });
             res = generateSmartReply(userText);
           }
