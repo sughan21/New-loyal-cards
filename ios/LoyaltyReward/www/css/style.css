@@ -6722,6 +6722,9 @@ body.modal-open {
   bottom: max(10px, env(safe-area-inset-bottom)) !important;
   left: 12px !important;
   right: 12px !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
   border-radius: 28px !important;
   padding: 5px !important;
   background: rgba(255, 255, 255, 0.62) !important;
@@ -6750,6 +6753,9 @@ body.modal-open {
 .sc-owner-bottom-nav .sc-bottom-tab {
   position: relative;
   z-index: 1;
+  width: 100% !important;
+  justify-content: center !important;
+  text-align: center !important;
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
