@@ -2444,11 +2444,9 @@
           if (savedSpecial && savedSpecial.name) {
             const seenKey = spName + '|' + (savedSpecial.updatedAt || '');
             const prevSeen = localStorage.getItem('sc_seen_special_key');
-            if (prevSeen !== seenKey) {
+            if (prevSeen !== seenKey && window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
               localStorage.setItem('sc_seen_special_key', seenKey);
-              if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
-                window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
-              }
+              window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
             }
           }
         } catch (e) {}
@@ -2462,6 +2460,14 @@
 
       renderOrderList();
       syncHomeSummary();
+      window.addEventListener('storage', function (e) {
+        if (!e || e.key === 'sc_todays_special') syncHomeSummary();
+      });
+      window.addEventListener('focus', syncHomeSummary);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncHomeSummary();
+      });
+      setInterval(syncHomeSummary, 3000);
 
       function syncHeaderVisibility() {
         const dash = document.getElementById('customerDashboard');
