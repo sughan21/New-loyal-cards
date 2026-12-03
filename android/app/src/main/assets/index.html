@@ -1631,6 +1631,10 @@
         return arr[Math.floor(Math.random() * arr.length)];
       }
 
+      function pickById(id) {
+        return MENU_ITEMS.find(function (m) { return m.id === id; }) || MENU_ITEMS[0];
+      }
+
       function generateSmartReply(userText) {
         const lower = userText.toLowerCase().trim();
         const uName = getCustomerCallName();
@@ -1723,44 +1727,44 @@
 
         // 4. Today's Special & Menu queries
         if (/special|today/i.test(lower)) {
-          const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Warm Biscoff Brownie';
+          const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Triple Chocolate Cake';
           return {
             text: 'Today\'s special is ' + spTitle + ' — really good if you want something fresh!',
-            pick: MENU_ITEMS[1]
+            pick: pickById('triple-choco-cake')
           };
         }
         if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
-          const listStr = MENU_ITEMS.map(function (m) { return m.name + ' (₹' + m.price + ')'; }).join(', ');
-          return { text: 'Right now we\'ve got: ' + listStr + '. Anything catch your eye?', pick: null };
+          const listStr = MENU_ITEMS.slice(0, 8).map(function (m) { return m.name; }).join(', ');
+          return { text: 'We have 34 treats including: ' + listStr + ' — check the Order tab for the full menu!', pick: null };
         }
         if (/warm|hot|cozy|cosy|winter|rain/i.test(lower)) {
-          return { text: 'Oh, definitely go for something warm — Hot chocolate or Cardamom Milk Cake hits the spot.', pick: MENU_ITEMS[0] };
+          return { text: 'Oh, definitely go for something warm — Belgian Hot Chocolate hits the spot.', pick: pickById('hot-choc') };
         }
         if (/cold|chill|ice|shake|cool|summer/i.test(lower)) {
-          return { text: 'Chilled sounds great right now. Have you tried our Classic Tiramisu Jar or Belgian Choco Shake?', pick: MENU_ITEMS[3] };
+          return { text: 'Chilled sounds great right now. Have you tried our Biscoff Shake?', pick: pickById('biscoff-shake') };
         }
         if (/cake|brownie|bake|suggest|recommend|craving|hungry|sweet|give me|want something|order|dessert/i.test(lower)) {
-          return { text: 'If you want something really satisfying right now, our Warm Biscoff Brownie is a huge favorite.', pick: MENU_ITEMS[1] };
+          return { text: 'If you want something really satisfying right now, our Triple Chocolate Brownie is a huge favorite.', pick: pickById('triple-choco-brownie') };
         }
 
         // 5. Moods & feelings — empathetic, human
         if (/low|sad|down|cry|upset|bad|rough|heavy|depress/.test(lower)) {
-          return { text: 'Aw, I\'m sorry ' + uName + '. Rough days are exhausting. Want to vent about it, or should I pick something warm and comforting for you?', pick: MENU_ITEMS[0] };
+          return { text: 'Aw, I\'m sorry ' + uName + '. Rough days are exhausting. Want to vent about it, or should I pick a warm Hot Chocolate for you?', pick: pickById('hot-choc') };
         }
         if (/stress|anxious|work|busy|pressure|tense/.test(lower)) {
-          return { text: 'Sounds like a lot on your plate right now. Take a breather — even 10 minutes with something sweet helps reset.', pick: MENU_ITEMS[1] };
+          return { text: 'Sounds like a lot on your plate right now. Rich dark chocolate helps melt stress away — try our Triple Chocolate Cake.', pick: pickById('triple-choco-cake') };
         }
         if (/tired|sleepy|exhaust|long day|drain/.test(lower)) {
-          return { text: 'You\'ve earned a proper break today. Something rich with a touch of espresso might give you a nice little lift.', pick: MENU_ITEMS[2] };
+          return { text: 'You\'ve earned a proper break today. Something rich with a touch of espresso like Tiramisu might give you a nice little lift.', pick: pickById('tiramisu') };
         }
         if (/celebrat|party|birthday|win|promo|anniversary/.test(lower)) {
-          return { text: 'Wait, what are we celebrating?! Congrats ' + uName + '! Definitely calls for a treat.', pick: MENU_ITEMS[3] };
+          return { text: 'Wait, what are we celebrating?! Congrats ' + uName + '! Definitely calls for a Triple Delight Platter.', pick: pickById('triple-delight-platter') };
         }
         if (/happy|awesome|excited/.test(lower)) {
-          return { text: 'Love that! Good days deserve something nice too.', pick: MENU_ITEMS[4] };
+          return { text: 'Love that! Good days deserve a creamy Biscoff Shake too.', pick: pickById('biscoff-shake') };
         }
         if (/home|miss|nostalg|family/.test(lower)) {
-          return { text: 'Missing home hits different. Warm cardamom & milk flavors always feel a little closer to home.', pick: MENU_ITEMS[5] };
+          return { text: 'Missing home hits different. Biscoff Tres Leches always feels warm, milky, and comforting.', pick: pickById('biscoff-tres') };
         }
 
         // 6. Identity / Name / Thanks / Bye
