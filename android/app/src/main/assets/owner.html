@@ -738,6 +738,7 @@
 
         <!-- Mobile Option 1: Fixed 4-Tab Bottom Navigation -->
         <nav id="scOwnerMobileNav" class="sc-owner-bottom-nav" aria-label="Owner Mobile Navigation">
+          <span id="scOwnerNavSlider" class="sc-nav-slider"></span>
           <button type="button" class="sc-bottom-tab active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
             <span>📊</span><span>Home</span>
           </button>
@@ -1301,6 +1302,12 @@
       var moreBtn = document.getElementById('scOwnerMoreBtn');
       if (moreBtn && ['menu', 'qr', 'settings'].indexOf(panel) !== -1) {
         moreBtn.classList.add('active');
+      }
+      var oIdx = { dashboard: 0, orders: 1, alerts: 2 };
+      var oSlider = document.getElementById('scOwnerNavSlider');
+      if (oSlider) {
+        var idx = oIdx[panel] !== undefined ? oIdx[panel] : 3;
+        oSlider.style.transform = 'translateX(' + (idx * 100) + '%)';
       }
       var sheet = document.getElementById('scOwnerMoreSheet');
       if (sheet) sheet.classList.remove('open');

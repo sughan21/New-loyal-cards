@@ -916,6 +916,7 @@
 
         <!-- Fixed 4-Tab Bottom Navigation -->
         <nav id="customerBottomNav" class="sc-bottom-nav" aria-label="Customer Navigation">
+          <span id="scCustomerNavSlider" class="sc-nav-slider"></span>
           <button type="button" class="sc-bottom-tab active" data-sc-tab="home" onclick="window.scSwitchTab('home')">
             <span>🏠</span><span>Home</span>
           </button>
@@ -1793,6 +1794,7 @@
 
       window.scSwitchTab = function (tab) {
         const map = { home: 'tabViewHome', chat: 'tabViewChat', order: 'tabViewOrder', card: 'tabViewCard' };
+        const idxMap = { home: 0, chat: 1, order: 2, card: 3 };
         Object.keys(map).forEach(function (k) {
           const el = document.getElementById(map[k]);
           if (el) el.classList.toggle('active', k === tab);
@@ -1800,6 +1802,10 @@
         document.querySelectorAll('#customerBottomNav .sc-bottom-tab').forEach(function (btn) {
           btn.classList.toggle('active', btn.dataset.scTab === tab);
         });
+        const slider = document.getElementById('scCustomerNavSlider');
+        if (slider && idxMap[tab] !== undefined) {
+          slider.style.transform = 'translateX(' + (idxMap[tab] * 100) + '%)';
+        }
         if (tab === 'chat') renderChatThread(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };

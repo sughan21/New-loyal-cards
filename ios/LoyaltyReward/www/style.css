@@ -94,7 +94,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Sugar Cubes warm cream canvas */
+/* Sugar Cubes warm caramel-cream ambient canvas for Liquid Glass */
 body::before {
   content: '';
   position: fixed;
@@ -102,7 +102,10 @@ body::before {
   left: 0;
   width: 100%;
   height: 100%;
-  background: #faf6ef;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(216, 155, 86, 0.28), transparent 44%),
+    radial-gradient(circle at 88% 78%, rgba(184, 119, 55, 0.22), transparent 48%),
+    linear-gradient(180deg, #faf4ea 0%, #efe2cf 100%);
   pointer-events: none;
   z-index: 0;
 }
@@ -6696,7 +6699,58 @@ body.modal-open {
 }
 
 /* Fixed 4-Tab Bottom Navigation */
-.sc-bottom-nav {
+/* Full-App iPhone Liquid Glass Cards & Floating Moving Dock */
+.sc-card-panel,
+.sc-special-card,
+.sc-qr-outline-btn,
+.sc-chat-bubble.bot,
+.sc-chat-pick-card,
+.sc-order-item,
+.glass-panel,
+.metric-card,
+.customer-row-card {
+  background: rgba(255, 255, 255, 0.58) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  box-shadow: 0 8px 24px rgba(28, 18, 12, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.sc-bottom-nav,
+.sc-owner-bottom-nav {
+  position: fixed !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  left: 12px !important;
+  right: 12px !important;
+  border-radius: 28px !important;
+  padding: 5px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 10px 30px rgba(28, 18, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.sc-nav-slider {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 4);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(244, 232, 215, 0.88));
+  border: 1px solid rgba(184, 119, 55, 0.28);
+  box-shadow: 0 4px 14px rgba(184, 119, 55, 0.2), inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sc-bottom-nav .sc-bottom-tab,
+.sc-owner-bottom-nav .sc-bottom-tab {
+  position: relative;
+  z-index: 1;
+}
   position: fixed;
   bottom: 0;
   left: 0;
