@@ -958,6 +958,43 @@
           </div>
         </div><!-- /#tabViewBirthday -->
 
+        <!-- Order App Redirect Pop-up (Swiggy, Zomato, Porter) -->
+        <div id="scOrderAppModal" style="display:none;position:fixed;inset:0;z-index:80;background:rgba(23,13,8,0.48);backdrop-filter:blur(6px);align-items:flex-end;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+          <div style="width:100%;max-width:420px;background:rgba(255,255,255,0.92);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,0.95);border-radius:26px;padding:18px 16px;box-shadow:0 18px 40px rgba(23,13,8,0.28);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:0.98rem;font-weight:800;color:var(--text-pure);">Order Sugar Cubes Hopes</div>
+                <div id="scOrderAppSubtitle" style="font-size:0.74rem;color:var(--text-secondary);">Choose your delivery app</div>
+              </div>
+              <button type="button" onclick="document.getElementById('scOrderAppModal').style.display='none'" style="border:none;background:transparent;font-size:1.1rem;color:var(--text-secondary);cursor:pointer;">✕</button>
+            </div>
+
+            <a href="https://www.swiggy.com/menu/1488728?source=sharing" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#fc8019;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">S</span>
+                <span>Order on Swiggy</span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#fc8019;color:#fff;">Open ↗</span>
+            </a>
+
+            <a href="https://zomato.onelink.me/xqzv/l19p4g1f" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#e23744;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">Z</span>
+                <span>Order on Zomato</span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#e23744;color:#fff;">Open ↗</span>
+            </a>
+
+            <a href="https://play.google.com/store/apps/details?id=com.theporter.android.customerapp" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#2962ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">P</span>
+                <span>Book via Porter</span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#2962ff;color:#fff;">Open ↗</span>
+            </a>
+          </div>
+        </div>
+
         <!-- Fixed 4-Tab Bottom Navigation -->
         <nav id="customerBottomNav" class="sc-bottom-nav" aria-label="Customer Navigation">
           <span id="scCustomerNavSlider" class="sc-nav-slider"></span>
@@ -1977,9 +2014,11 @@
       };
 
       window.scOrderSpecific = function (id) {
-        cart[id] = (cart[id] || 0) + 1;
-        renderOrderList();
-        window.scSwitchTab('order');
+        const item = MENU_ITEMS.find(function (m) { return m.id === id; });
+        const sub = document.getElementById('scOrderAppSubtitle');
+        if (sub) sub.textContent = item ? ('Order ' + item.name + ' on:') : 'Choose your delivery app';
+        const modal = document.getElementById('scOrderAppModal');
+        if (modal) modal.style.display = 'flex';
       };
 
       window.scOrderPick = function () {
