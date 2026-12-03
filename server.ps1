@@ -1,4 +1,4 @@
-﻿# Ultra-lightweight HTTP & REST Server for Loyalty Card App
+# Ultra-lightweight HTTP & REST Server for Loyalty Card App
 param(
     [int]$Port = 8085
 )
