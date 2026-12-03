@@ -6750,6 +6750,13 @@ body.modal-open {
 .sc-owner-bottom-nav .sc-bottom-tab {
   position: relative;
   z-index: 1;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding: 6px 2px !important;
 }
   position: fixed;
   bottom: 0;
