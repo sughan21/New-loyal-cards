@@ -541,6 +541,19 @@
             </div>
           </div>
 
+          <!-- Most Ordered Favorite Card (Home) -->
+          <div id="scHomeFavOrderCard" class="sc-special-card" onclick="window.scSwitchTab('order')" style="display:none;flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scHomeFavIcon" class="sc-special-thumb">🍮</div>
+              <div style="min-width:0;flex:1;">
+                <div class="sc-special-kicker">YOUR MOST ORDERED</div>
+                <div id="scHomeFavTitle" class="sc-special-title">Classic Tres Leches</div>
+                <div id="scHomeFavMeta" class="sc-special-meta">Ordered 2× · Tap to order again →</div>
+              </div>
+            </div>
+            <div id="scHomeFavQuote" style="font-size:0.74rem;font-style:italic;color:#6f5a47;background:rgba(184,119,55,0.08);padding:7px 10px;border-radius:10px;">“Life is uncertain. Eat dessert first.”</div>
+          </div>
+
           <!-- At the shop? Scan QR -->
           <button type="button" class="sc-qr-outline-btn" onclick="document.getElementById('openScannerBtn')?.click()">
             <span>📷</span>
@@ -659,11 +672,6 @@
               <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">Ready to order</div>
             </div>
             <button type="button" class="sc-btn-amber" onclick="window.scPlaceOrder()">Place order</button>
-          </div>
-
-          <div id="scCustomerOrderHistoryWrap" style="margin-top:16px;display:none;">
-            <div style="font-size:0.86rem;font-weight:800;color:#1c120c;margin-bottom:8px;">Your Order History</div>
-            <div id="scCustomerOrderHistory" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
 
           <!-- Dedicated Order History Page Overlay -->
@@ -2414,8 +2422,6 @@
           }
         }
 
-        const histWrap = document.getElementById('scCustomerOrderHistoryWrap');
-        const histEl = document.getElementById('scCustomerOrderHistory');
         const pageListEl = document.getElementById('scOrderHistoryPageList');
         const cardsHtml = orders.slice(0, 20).map(function (o) {
           const st = (o.status || 'placed').toLowerCase();
@@ -2432,18 +2438,49 @@
             '<div style="font-size:0.78rem;color:#5a4636;line-height:1.4;">' + escapeHtml(o.items || '') + '</div>' +
           '</div>';
         }).join('');
-        if (histWrap && histEl) {
-          if (orders.length === 0) {
-            histWrap.style.display = 'none';
-          } else {
-            histWrap.style.display = 'block';
-            histEl.innerHTML = cardsHtml;
-          }
-        }
         if (pageListEl) {
           pageListEl.innerHTML = orders.length === 0
             ? '<div style="padding:28px 16px;text-align:center;color:#6f5a47;font-size:0.85rem;background:rgba(255,255,255,0.75);border-radius:16px;border:1px solid #e5dac9;">No orders placed yet. Add your favorite treats from the Order tab!</div>'
             : cardsHtml;
+        }
+
+        // Compute most-ordered item for Home tab
+        const favCard = document.getElementById('scHomeFavOrderCard');
+        if (favCard) {
+          const counts = {};
+          orders.forEach(function (o) {
+            String(o.items || '').split(',').forEach(function (part) {
+              const m = part.trim().match(/^(\d+)\s*[×x]\s*(.+)$/i);
+              const qty = m ? parseInt(m[1], 10) : 1;
+              const name = (m ? m[2] : part).trim();
+              if (name) counts[name] = (counts[name] || 0) + qty;
+            });
+          });
+          const topEntry = Object.entries(counts).sort(function (a, b) { return b[1] - a[1]; })[0];
+          if (topEntry) {
+            const favName = topEntry[0];
+            const favQty = topEntry[1];
+            const menuMatch = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+              ? SC_MENU.find(function (it) { return it.name.toLowerCase() === favName.toLowerCase(); })
+              : null;
+            const quotes = [
+              '“Life is uncertain. Eat dessert first.”',
+              '“Good days start with your favorite sweet treat.”',
+              '“A little sweetness makes everything better.”',
+              '“Happiness is just one bite away.”'
+            ];
+            const iconEl = document.getElementById('scHomeFavIcon');
+            const titleEl = document.getElementById('scHomeFavTitle');
+            const metaEl = document.getElementById('scHomeFavMeta');
+            const quoteEl = document.getElementById('scHomeFavQuote');
+            if (iconEl && menuMatch && menuMatch.icon) iconEl.textContent = menuMatch.icon;
+            if (titleEl) titleEl.textContent = favName;
+            if (metaEl) metaEl.textContent = 'Ordered ' + favQty + '× · Tap to order again →';
+            if (quoteEl) quoteEl.textContent = quotes[favName.length % quotes.length];
+            favCard.style.display = 'flex';
+          } else {
+            favCard.style.display = 'none';
+          }
         }
       }
 
