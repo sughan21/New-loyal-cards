@@ -1599,49 +1599,57 @@
   <script src="js/app.js?v=20261130_v106" onerror="this.onerror=null;this.src='app.js?v=20261130_v106'"></script>
   <script>
     (function () {
-      const MENU_ITEMS = [
+      const DEFAULT_MENU_ITEMS = [
         // Tres Leches
-        { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', mood: 'Missing home', icon: '🥛', mustTry: true, reply: 'Classic Tres Leches is soft, milky, and comforting — feels just like home.' },
-        { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', mood: 'Celebrating', icon: '🍮', mustTry: true, reply: 'Biscoff Tres Leches is rich, spiced caramel perfection!' },
-        { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', mood: 'Missing home', icon: '🌹', mustTry: false, reply: 'Rose Milk Tres Leches has that nostalgic, floral warmth.' },
-        { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', mood: 'Happy', icon: '🥭', mustTry: false, reply: 'Fresh, sunny Mango Tres Leches to match your mood!' },
+        { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🥛', mustTry: true, reply: 'Classic Tres Leches is soft, milky, and comforting — feels just like home.' },
+        { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Celebrating', icon: '🍮', mustTry: true, reply: 'Biscoff Tres Leches is rich, spiced caramel perfection!' },
+        { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🌹', mustTry: false, reply: 'Rose Milk Tres Leches has that nostalgic, floral warmth.' },
+        { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Happy', icon: '🥭', mustTry: false, reply: 'Fresh, sunny Mango Tres Leches to match your mood!' },
         // Cakes
-        { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', mood: 'Tired', icon: '☕', mustTry: true, reply: 'Tiramisu gives you a smooth coffee-cocoa lift when you\'re tired.' },
-        { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Deep, rich Triple Chocolate Cake melts stress right away.' },
-        { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', mood: 'Happy', icon: '☁️', mustTry: true, reply: 'Light, dreamy Cloud Cake — pure happiness in every bite.' },
-        { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', mood: 'Stressed', icon: '🍰', mustTry: true, reply: 'Matilda Cake is ultra-fudgy dark chocolate comfort.' },
-        { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', mood: 'Celebrating', icon: '🧀', mustTry: false, reply: 'Creamy Cheesecake is always a great treat!' },
-        { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', mood: 'Happy', icon: '🍯', mustTry: false, reply: 'Sweet, velvety London Caramell Cake!' },
+        { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', price: 180, enabled: true, mood: 'Tired', icon: '☕', mustTry: true, reply: 'Tiramisu gives you a smooth coffee-cocoa lift when you\'re tired.' },
+        { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Deep, rich Triple Chocolate Cake melts stress right away.' },
+        { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', price: 175, enabled: true, mood: 'Happy', icon: '☁️', mustTry: true, reply: 'Light, dreamy Cloud Cake — pure happiness in every bite.' },
+        { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', price: 170, enabled: true, mood: 'Stressed', icon: '🍰', mustTry: true, reply: 'Matilda Cake is ultra-fudgy dark chocolate comfort.' },
+        { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', price: 160, enabled: true, mood: 'Celebrating', icon: '🧀', mustTry: false, reply: 'Creamy Cheesecake is always a great treat!' },
+        { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Happy', icon: '🍯', mustTry: false, reply: 'Sweet, velvety London Caramell Cake!' },
         // Brownies & Chocolate Treats
-        { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', mood: 'Stressed', icon: '🧊', mustTry: true, reply: 'Triple Choco Brownie Cubes — rich cocoa comfort!' },
-        { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', mood: 'Happy', icon: '🍌', mustTry: false, reply: 'Sweet banana drizzled in triple chocolate!' },
-        { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', mood: 'Celebrating', icon: '🍓', mustTry: false, reply: 'Juicy strawberries dipped in triple chocolate!' },
-        { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Rich Triple Choco Brownie — the ultimate stress-melter.' },
-        { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', mood: 'Low', icon: '🟫', mustTry: false, reply: 'Simple, warm, fudgy Classic Brownie.' },
-        { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', mood: 'Low', icon: '🔥', mustTry: false, reply: 'Warm Hot Chocolate Brownie — cosy comfort for a slow day.' },
-        { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', mood: 'Happy', icon: '🍡', mustTry: false, reply: 'Gooey marshmallows with triple chocolate!' },
-        { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', mood: 'Low', icon: '🥣', mustTry: false, reply: 'Warm, molten Puddle Cake!' },
-        { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', mood: 'Happy', icon: '🍨', mustTry: false, reply: 'Warm brownie + cold ice cream — unbeatable!' },
+        { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', price: 150, enabled: true, mood: 'Stressed', icon: '🧊', mustTry: true, reply: 'Triple Choco Brownie Cubes — rich cocoa comfort!' },
+        { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍌', mustTry: false, reply: 'Sweet banana drizzled in triple chocolate!' },
+        { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', price: 140, enabled: true, mood: 'Celebrating', icon: '🍓', mustTry: false, reply: 'Juicy strawberries dipped in triple chocolate!' },
+        { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', price: 100, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Rich Triple Choco Brownie — the ultimate stress-melter.' },
+        { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', price: 70, enabled: true, mood: 'Low', icon: '🟫', mustTry: false, reply: 'Simple, warm, fudgy Classic Brownie.' },
+        { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🔥', mustTry: false, reply: 'Warm Hot Chocolate Brownie — cosy comfort for a slow day.' },
+        { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍡', mustTry: false, reply: 'Gooey marshmallows with triple chocolate!' },
+        { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🥣', mustTry: false, reply: 'Warm, molten Puddle Cake!' },
+        { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', price: 100, enabled: true, mood: 'Happy', icon: '🍨', mustTry: false, reply: 'Warm brownie + cold ice cream — unbeatable!' },
         // Hot Chocolate & Cookies
-        { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', mood: 'Low', icon: '☕', mustTry: true, reply: 'A warm cup of Belgian Hot Chocolate — slow, cosy comfort.' },
-        { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', mood: 'Low', icon: '🍪', mustTry: false, reply: 'Warm Hot Chocolate paired with fresh baked cookies!' },
-        { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', mood: 'Happy', icon: '🍪', mustTry: false, reply: 'Soft, chewy Scoop Cookie!' },
-        { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', mood: 'Celebrating', icon: '🍦', mustTry: false, reply: 'Warm Scoop Cookie topped with creamy ice cream!' },
+        { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', price: 120, enabled: true, mood: 'Low', icon: '☕', mustTry: true, reply: 'A warm cup of Belgian Hot Chocolate — slow, cosy comfort.' },
+        { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', price: 140, enabled: true, mood: 'Low', icon: '🍪', mustTry: false, reply: 'Warm Hot Chocolate paired with fresh baked cookies!' },
+        { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', price: 150, enabled: true, mood: 'Happy', icon: '🍪', mustTry: false, reply: 'Soft, chewy Scoop Cookie!' },
+        { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', price: 180, enabled: true, mood: 'Celebrating', icon: '🍦', mustTry: false, reply: 'Warm Scoop Cookie topped with creamy ice cream!' },
         // Shakes & Drinks
-        { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', mood: 'Tired', icon: '🥤', mustTry: false, reply: 'Chilled Cold Milo for a quick, chocolatey energy boost!' },
-        { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Thick, creamy Nutella Shake!' },
-        { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Rich, caramelized Biscoff Shake!' },
-        { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', mood: 'Happy', icon: '🍓', mustTry: false, reply: 'Sweet, refreshing Strawberry Shake!' },
-        { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', mood: 'Stressed', icon: '🥤', mustTry: false, reply: 'Thick Brownie Shake blended with real brownie!' },
+        { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', price: 140, enabled: true, mood: 'Tired', icon: '🥤', mustTry: false, reply: 'Chilled Cold Milo for a quick, chocolatey energy boost!' },
+        { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', price: 140, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Thick, creamy Nutella Shake!' },
+        { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Rich, caramelized Biscoff Shake!' },
+        { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🍓', mustTry: false, reply: 'Sweet, refreshing Strawberry Shake!' },
+        { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', price: 150, enabled: true, mood: 'Stressed', icon: '🥤', mustTry: false, reply: 'Thick Brownie Shake blended with real brownie!' },
         // Savoury Bites
-        { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', mood: 'Low', icon: '🧀', mustTry: false, reply: 'Warm, garlicky, cheesy Korean Cheese Bun!' },
-        { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy golden Fried Veg Momos!' },
-        { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy Fried Chicken Momos!' },
-        { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', mood: 'Happy', icon: '🍟', mustTry: false, reply: 'Crispy Classic French Fries!' },
-        { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', mood: 'Tired', icon: '🌶️', mustTry: false, reply: 'Spicy Peri Peri Fries to wake up your taste buds!' },
+        { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', price: 120, enabled: true, mood: 'Low', icon: '🧀', mustTry: false, reply: 'Warm, garlicky, cheesy Korean Cheese Bun!' },
+        { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', price: 70, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy golden Fried Veg Momos!' },
+        { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', price: 89, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy Fried Chicken Momos!' },
+        { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', price: 79, enabled: true, mood: 'Happy', icon: '🍟', mustTry: false, reply: 'Crispy Classic French Fries!' },
+        { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', price: 99, enabled: true, mood: 'Tired', icon: '🌶️', mustTry: false, reply: 'Spicy Peri Peri Fries to wake up your taste buds!' },
         // Platters
-        { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
+        { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
       ];
+      function getLiveMenuItems() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
+          if (Array.isArray(saved) && saved.length > 0) return saved;
+        } catch (e) {}
+        return DEFAULT_MENU_ITEMS;
+      }
+      let MENU_ITEMS = getLiveMenuItems();
 
       let activeCategory = 'All';
       let fulfillment = 'pickup';
@@ -2509,11 +2517,13 @@
       pollMyOrderStatus();
 
       function renderOrderList() {
+        MENU_ITEMS = getLiveMenuItems();
         const listEl = document.getElementById('scOrderList');
         if (!listEl) return;
+        const enabledItems = MENU_ITEMS.filter(function (i) { return i && i.enabled !== false; });
         const visible = activeCategory === 'All'
-          ? MENU_ITEMS
-          : MENU_ITEMS.filter(function (i) { return i.cat === activeCategory; });
+          ? enabledItems
+          : enabledItems.filter(function (i) { return i.cat === activeCategory; });
         listEl.innerHTML = visible.map(function (item) {
           const qty = cart[item.id] || 0;
           const tag = item.mustTry
@@ -2521,9 +2531,9 @@
             : '';
           return '<div class="sc-order-item">' +
             '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
-              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.2rem;border-radius:12px;">' + item.icon + '</div>' +
-              '<div><div style="font-size:0.88rem;font-weight:800;color:var(--text-pure);">' + item.name + tag + '</div>' +
-              '<div style="font-size:0.74rem;color:var(--text-secondary);">' + item.cat + ' · ~15 min</div></div>' +
+              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.2rem;border-radius:12px;">' + (item.icon || '🍰') + '</div>' +
+              '<div><div style="font-size:0.88rem;font-weight:800;color:var(--text-pure);">' + escapeHtml(item.name) + tag + '</div>' +
+              '<div style="font-size:0.74rem;color:var(--text-secondary);">₹' + (item.price || 0) + ' · ' + escapeHtml(item.cat) + ' · ~15 min</div></div>' +
             '</div>' +
             '<div class="sc-order-stepper">' +
               '<button type="button" class="sc-step-btn" onclick="window.scStepQty(\'' + item.id + '\', -1)">−</button>' +
@@ -2534,12 +2544,15 @@
         }).join('');
 
         let count = 0;
-        MENU_ITEMS.forEach(function (item) {
-          count += (cart[item.id] || 0);
+        let total = 0;
+        enabledItems.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          count += q;
+          total += q * (item.price || 0);
         });
         const totalEl = document.getElementById('scCartTotal');
         const stickyBar = document.getElementById('scOrderStickyBar');
-        if (totalEl) totalEl.textContent = count > 0 ? 'Ready to order' : 'Select items';
+        if (totalEl) totalEl.textContent = count > 0 ? ('₹' + total + ' · Ready to order') : 'Select items';
         if (stickyBar) stickyBar.style.display = count > 0 ? 'flex' : 'none';
       }
 

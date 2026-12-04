@@ -666,6 +666,37 @@
             </div>
             <div id="scOwnerSpecialSavedMsg" style="font-size:0.76rem;color:#059669;font-weight:700;display:none;">✓ Saved Today's Special!</div>
           </div>
+
+          <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">📋 Menu Manager</h3>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:2px 0 0;">Edit prices, enable/disable items, remove items, or add new treats.</p>
+              </div>
+              <button type="button" class="sc-btn-dark" style="padding:7px 12px;font-size:0.74rem;" onclick="window.scResetMenuDefault()">Reset PDF Default</button>
+            </div>
+
+            <div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:0.78rem;font-weight:800;color:var(--text-pure);">➕ Add New Menu Item</div>
+              <div style="display:grid;grid-template-columns:2fr 1.2fr 80px 56px;gap:6px;">
+                <input id="scNewMenuName" type="text" class="custom-input" placeholder="Item name" style="padding:8px 10px;font-size:0.8rem;" />
+                <select id="scNewMenuCat" class="custom-input" style="padding:8px 6px;font-size:0.78rem;">
+                  <option value="Tres Leches">Tres Leches</option>
+                  <option value="Cakes">Cakes</option>
+                  <option value="Brownies">Brownies</option>
+                  <option value="Hot Choco">Hot Choco</option>
+                  <option value="Shakes">Shakes</option>
+                  <option value="Savoury">Savoury</option>
+                  <option value="Platters">Platters</option>
+                </select>
+                <input id="scNewMenuPrice" type="number" class="custom-input" placeholder="₹" style="padding:8px 8px;font-size:0.8rem;" />
+                <input id="scNewMenuIcon" type="text" class="custom-input" value="🍰" style="padding:8px 6px;font-size:0.85rem;text-align:center;" />
+              </div>
+              <button type="button" class="primary-btn" style="padding:9px 14px;font-size:0.8rem;" onclick="window.scAddMenuItem()">Add to Menu</button>
+            </div>
+
+            <div id="scOwnerMenuManagerList" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;"></div>
+          </div>
         </div>
 
         <!-- PANEL 5: STORE QR & SECURITY -->
@@ -1448,6 +1479,131 @@
         '</div>';
       }).join('');
     };
+
+    var SC_DEFAULT_OWNER_MENU = [
+      { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🥛', mustTry: true },
+      { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🍮', mustTry: true },
+      { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🌹', mustTry: false },
+      { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', price: 160, enabled: true, icon: '🥭', mustTry: false },
+      { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', price: 180, enabled: true, icon: '☕', mustTry: true },
+      { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', price: 150, enabled: true, icon: '🍫', mustTry: true },
+      { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', price: 175, enabled: true, icon: '☁️', mustTry: true },
+      { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', price: 170, enabled: true, icon: '🍰', mustTry: true },
+      { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', price: 160, enabled: true, icon: '🧀', mustTry: false },
+      { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', price: 150, enabled: true, icon: '🍯', mustTry: false },
+      { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', price: 150, enabled: true, icon: '🧊', mustTry: true },
+      { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', price: 70, enabled: true, icon: '🍌', mustTry: false },
+      { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', price: 140, enabled: true, icon: '🍓', mustTry: false },
+      { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', price: 100, enabled: true, icon: '🍫', mustTry: true },
+      { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', price: 70, enabled: true, icon: '🟫', mustTry: false },
+      { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', price: 150, enabled: true, icon: '🔥', mustTry: false },
+      { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', price: 70, enabled: true, icon: '🍡', mustTry: false },
+      { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', price: 150, enabled: true, icon: '🥣', mustTry: false },
+      { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', price: 100, enabled: true, icon: '🍨', mustTry: false },
+      { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', price: 120, enabled: true, icon: '☕', mustTry: true },
+      { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', price: 140, enabled: true, icon: '🍪', mustTry: false },
+      { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', price: 150, enabled: true, icon: '🍪', mustTry: false },
+      { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', price: 180, enabled: true, icon: '🍦', mustTry: false },
+      { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', price: 140, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', price: 140, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', price: 160, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', price: 160, enabled: true, icon: '🍓', mustTry: false },
+      { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', price: 150, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', price: 120, enabled: true, icon: '🧀', mustTry: false },
+      { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', price: 70, enabled: true, icon: '🥟', mustTry: false },
+      { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', price: 89, enabled: true, icon: '🥟', mustTry: false },
+      { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', price: 79, enabled: true, icon: '🍟', mustTry: false },
+      { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', price: 99, enabled: true, icon: '🌶️', mustTry: false },
+      { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, icon: '🎉', mustTry: false }
+    ];
+
+    function scGetOwnerMenu() {
+      try {
+        var saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (e) {}
+      return SC_DEFAULT_OWNER_MENU.map(function (m) { return Object.assign({}, m); });
+    }
+
+    function scSaveOwnerMenu(list) {
+      localStorage.setItem('sc_menu_items', JSON.stringify(list));
+      window.scRenderOwnerMenuManager();
+    }
+
+    window.scRenderOwnerMenuManager = function () {
+      var listEl = document.getElementById('scOwnerMenuManagerList');
+      if (!listEl) return;
+      var items = scGetOwnerMenu();
+      listEl.innerHTML = items.map(function (item, idx) {
+        var isOn = item.enabled !== false;
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:' + (isOn ? '#fff' : '#f3f4f6') + ';border:1px solid var(--border-subtle);opacity:' + (isOn ? '1' : '0.65') + ';">' +
+          '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
+            '<span style="font-size:1.1rem;">' + (item.icon || '🍰') + '</span>' +
+            '<div style="min-width:0;">' +
+              '<div style="font-size:0.82rem;font-weight:800;color:var(--text-pure);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.name + '</div>' +
+              '<div style="font-size:0.68rem;color:var(--text-muted);">' + item.cat + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+            '<input type="number" value="' + (item.price || 0) + '" onchange="window.scUpdateMenuPrice(' + idx + ', this.value)" style="width:62px;padding:5px 6px;border-radius:8px;border:1px solid #d6c7b4;font-size:0.78rem;font-weight:700;text-align:center;" />' +
+            '<button type="button" onclick="window.scToggleMenuEnabled(' + idx + ')" style="padding:5px 9px;border-radius:8px;border:none;font-size:0.7rem;font-weight:800;cursor:pointer;background:' + (isOn ? '#d1fae5' : '#fee2e2') + ';color:' + (isOn ? '#065f46' : '#991b1b') + ';">' + (isOn ? 'ON' : 'OFF') + '</button>' +
+            '<button type="button" onclick="window.scRemoveMenuItem(' + idx + ')" style="padding:5px 8px;border-radius:8px;border:none;background:#fee2e2;color:#991b1b;font-size:0.72rem;font-weight:800;cursor:pointer;">🗑️</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    };
+
+    window.scUpdateMenuPrice = function (idx, val) {
+      var items = scGetOwnerMenu();
+      if (items[idx]) {
+        items[idx].price = Math.max(0, parseInt(val, 10) || 0);
+        scSaveOwnerMenu(items);
+      }
+    };
+
+    window.scToggleMenuEnabled = function (idx) {
+      var items = scGetOwnerMenu();
+      if (items[idx]) {
+        items[idx].enabled = (items[idx].enabled === false);
+        scSaveOwnerMenu(items);
+      }
+    };
+
+    window.scRemoveMenuItem = function (idx) {
+      var items = scGetOwnerMenu();
+      items.splice(idx, 1);
+      scSaveOwnerMenu(items);
+    };
+
+    window.scAddMenuItem = function () {
+      var nameEl = document.getElementById('scNewMenuName');
+      var catEl = document.getElementById('scNewMenuCat');
+      var priceEl = document.getElementById('scNewMenuPrice');
+      var iconEl = document.getElementById('scNewMenuIcon');
+      var name = (nameEl && nameEl.value || '').trim();
+      var price = parseInt(priceEl && priceEl.value || '0', 10) || 0;
+      if (!name) return;
+      var items = scGetOwnerMenu();
+      items.unshift({
+        id: 'custom-' + Date.now(),
+        name: name,
+        cat: (catEl && catEl.value) || 'Cakes',
+        price: price,
+        enabled: true,
+        icon: (iconEl && iconEl.value) || '🍰',
+        mustTry: false
+      });
+      if (nameEl) nameEl.value = '';
+      if (priceEl) priceEl.value = '';
+      scSaveOwnerMenu(items);
+    };
+
+    window.scResetMenuDefault = function () {
+      localStorage.removeItem('sc_menu_items');
+      window.scRenderOwnerMenuManager();
+    };
+
+    window.scRenderOwnerMenuManager();
 
     window.scResolveFeedback = async function (fbId) {
       try {
