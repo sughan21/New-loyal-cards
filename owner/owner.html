@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Loyalty Reward — Store Owner Admin Portal</title>
+  <meta name="description"
+    content="Dedicated Store Owner Admin Portal for managing customer loyalty stamps, standee QR codes, and gift rewards.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Store Terminal">
+  <meta name="application-name" content="Store Terminal">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/owner-icon-512.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/owner-icon-512.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/owner-icon-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/owner-icon-512.png">
+  <link rel="shortcut icon" type="image/x-icon" href="icons/owner-icon-512.png">
+  <link rel="apple-touch-icon" href="icons/owner-icon-512.png">
+
+  <script>
+    // Bypass browser tab favicon cache immediately
+    (function () {
+      try {
+        const link = document.createElement('link');
+        link.type = 'image/png';
+        link.rel = 'shortcut icon';
+        link.href = 'icons/owner-icon-512.png?v=' + Date.now();
+        document.head.appendChild(link);
+      } catch (e) { }
+    })();
+
+    // Bulletproof Owner Terminal Update Handlers (Available immediately before scripts load)
+    window.triggerOwnerAppUpdate = function () {
+      var app = window.ownerApp || window.loyaltyOwnerApp;
+      if (app && typeof app.handleApplyUpdate === 'function') {
+        app.handleApplyUpdate();
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.downloadApk === 'function') {
+        var actionBtn = document.getElementById('ownerAppUpdateModalActionBtn');
+        var progressBox = document.getElementById('ownerAppUpdateProgressBox');
+        if (actionBtn) {
+          actionBtn.innerHTML = '⏳ Downloading Update...';
+          actionBtn.style.opacity = '0.85';
+          actionBtn.style.pointerEvents = 'none';
+        }
+        if (progressBox) progressBox.style.display = 'block';
+        window.AndroidBridge.downloadApk('https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk');
+      } else {
+        window.location.href = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk';
+      }
+    };
+    window.triggerOwnerRemindLater = function () {
+      var app = window.ownerApp || window.loyaltyOwnerApp;
+      if (app && typeof app.remindLaterUpdate === 'function') {
+        app.remindLaterUpdate();
+      } else {
+        var m = document.getElementById('ownerUpdateAlertModal');
+        if (m) {
+          m.classList.remove('active');
+          m.style.setProperty('display', 'none', 'important');
+        }
+      }
+    };
+    window.triggerOwnerCloseUpdateModal = function () {
+      var app = window.ownerApp || window.loyaltyOwnerApp;
+      if (app && typeof app.closeOwnerUpdateModal === 'function') {
+        app.closeOwnerUpdateModal();
+      } else {
+        var m = document.getElementById('ownerUpdateAlertModal');
+        if (m) {
+          m.classList.remove('active');
+          m.style.setProperty('display', 'none', 'important');
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Stylesheet (Supports both nested css/ and root uploads) -->
+  <link rel="stylesheet" href="css/style.css?v=20261118_v1620">
+  <link rel="stylesheet" href="style.css?v=20261118_v1620">
+
+  <style>
+    /* Critical Mobile Fix for Version Comparison Strip */
+    .update-version-strip.has-update {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      padding: 10px 8px !important;
+      background: #ffffff !important;
+      border: 1.5px solid #e7ded2 !important;
+      border-radius: 16px !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      position: relative !important;
+    }
+
+    .update-version-strip.has-update .version-chip {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      background: #fbf9f6 !important;
+      border: 1.5px solid #ebd9c8 !important;
+      border-radius: 12px !important;
+      padding: 8px 4px !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .update-version-strip.has-update .version-chip.new-version-chip {
+      background: #fefce8 !important;
+      border-color: #fde68a !important;
+    }
+
+    .update-version-strip.has-update .version-chip-label {
+      font-size: 0.58rem !important;
+      font-weight: 800 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.05em !important;
+      color: #8c7260 !important;
+      white-space: nowrap !important;
+      margin-bottom: 2px !important;
+      text-align: center !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    .update-version-strip.has-update .version-chip.new-version-chip .version-chip-label {
+      color: #b45309 !important;
+    }
+
+    .update-version-strip.has-update .version-chip-val {
+      font-size: 1.15rem !important;
+      font-weight: 900 !important;
+      color: #1c120c !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      width: 100% !important;
+      text-align: center !important;
+    }
+
+    .update-version-strip.has-update .version-num {
+      font-size: 1.12rem !important;
+      font-weight: 900 !important;
+      color: #1c120c !important;
+      line-height: 1.1 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+    }
+
+    .update-version-strip.has-update .version-chip-badge {
+      font-size: 0.60rem !important;
+      padding: 2px 6px !important;
+      border-radius: 6px !important;
+      font-weight: 800 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+      line-height: 1.2 !important;
+      box-sizing: border-box !important;
+    }
+
+    .update-version-strip.has-update .version-chip-arrow {
+      width: 28px !important;
+      height: 28px !important;
+      min-width: 28px !important;
+      min-height: 28px !important;
+      border-radius: 50% !important;
+      background: #fef3c7 !important;
+      color: #d97706 !important;
+      font-size: 0.82rem !important;
+      font-weight: 900 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border: 1.5px solid #fde68a !important;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.15) !important;
+      grid-column: 2 !important;
+      margin: 0 auto !important;
+      z-index: 2 !important;
+      box-sizing: border-box !important;
+    }
+  </style>
+
+  <!-- External Libraries with Local + CDN Fallbacks -->
+  <script src="js/vendor/qrcode.min.js" onerror="this.onerror=null;this.src='qrcode.min.js'"></script>
+  <script>if (!window.QRCode) document.write('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>');</script>
+
+  <script src="js/vendor/confetti.browser.min.js"
+    onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
+  <script>if (!window.confetti) document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
+</head>
+
+<body class="store-mode-active">
+
+  <!-- Top Navigation Header (Hidden: controls consolidated into dashboard header & settings) -->
+  <header class="app-header" style="display: none !important;">
+    <div class="header-actions">
+      <!-- Settings & Version Trigger -->
+      <button id="ownerOpenSettingsBtn" class="header-icon-btn" title="Settings & Version Manager"
+        aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
+        </svg>
+        <span id="ownerSettingsUpdateBadge" class="settings-update-badge" style="display: none;"></span>
+      </button>
+
+      <a href="../customer/" class="mode-toggle-btn" target="_blank" title="Open Customer App">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        Customer App Pass ↗
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Application Wrapper -->
+  <main class="main-wrapper">
+    <div class="app-container" style="max-width: 1040px;">
+
+      <!-- =====================================================================
+           SECTION 1: STORE OWNER LOGIN SCREEN
+           ===================================================================== -->
+      <div id="ownerAuthSection" class="glass-panel auth-panel" style="max-width: 440px; margin: 30px auto;">
+        <div class="auth-hero">
+          <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+            alt="Loyalty App Logo" class="auth-hero-img">
+          <h2>Store Owner Login</h2>
+          <p>Access customer directory, real-time analytics, and counter standee QR.</p>
+        </div>
+
+        <form id="ownerLoginForm" class="auth-form" style="display: flex;">
+          <div
+            style="background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.78rem; color: var(--text-secondary); text-align: left;">
+            <strong style="color: var(--text-pure); display: block; margin-bottom: 2px;">✦ Merchant Terminal
+              Access</strong>
+            Authorized store staff only. Sign in with your Store Owner ID and password.
+          </div>
+
+          <div class="input-group">
+            <label for="ownerUsername">Store Owner Username / ID</label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🏪</span>
+              <input type="text" id="ownerUsername" class="custom-input" placeholder="Enter Store Owner ID"
+                autocomplete="username" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <label for="ownerPassword" style="margin-bottom: 0;">Store Admin Password / PIN</label>
+              <button type="button" id="ownerForgotBtn" class="forgot-link-btn">Forgot Password / PIN?</button>
+            </div>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔑</span>
+              <input type="password" id="ownerPassword" class="custom-input has-toggle" placeholder="Enter admin password"
+                autocomplete="current-password" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn">
+            <span>Log In to Owner Dashboard</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <!-- =====================================================================
+           SECTION 2: STORE OWNER MANAGEMENT DASHBOARD
+           ===================================================================== -->
+      <div id="ownerDashboardSection" class="store-owner-dashboard" style="display: none; width: 100%;">
+        <div class="sc-owner-shell">
+          <!-- Dark Espresso Left Sidebar -->
+          <aside class="sc-owner-sidebar">
+            <div class="sc-owner-brand">
+              <div class="owner-badge-icon" style="width: 38px; height: 38px; flex-shrink: 0;">
+                <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+                  alt="Sugar Cubes Hopes Logo" class="owner-badge-logo-img">
+              </div>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff; line-height: 1.2;">Sugar Cubes Hopes</div>
+                <div style="font-size: 0.68rem; color: #cbb9ab;">Owner · Counter Terminal</div>
+              </div>
+            </div>
+
+            <nav class="sc-owner-nav" aria-label="Owner Terminal Navigation">
+              <button type="button" class="sc-owner-nav-btn active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
+                <span>📊 Dashboard &amp; customers</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
+                <span>🛍️ Orders</span>
+                <span id="scOwnerOrdersBadge" style="display:none;font-size:0.68rem;background:#dc2626;color:#fff;padding:2px 7px;border-radius:999px;font-weight:800;">0</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
+                <span>💛 Sweet alerts</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="menu" onclick="window.scSwitchOwnerPanel('menu')">
+                <span>🍰 Menu &amp; moods</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="qr" onclick="window.scSwitchOwnerPanel('qr')">
+                <span>📷 Store QR &amp; security</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="settings" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">
+                <span>⚙️ Settings &amp; versions</span>
+              </button>
+              <a href="index.html" class="sc-owner-nav-btn" style="text-decoration: none;">
+                <span>🎟️ Customer Pass ↗</span>
+              </a>
+            </nav>
+          </aside>
+
+          <!-- Main Owner Workspace -->
+          <div class="sc-owner-main">
+
+        <!-- Store Owner Top Header (Hidden visually; IDs preserved for owner.js bindings) -->
+        <div class="owner-header-bar" style="display: none !important;">
+          <div class="owner-title-wrap">
+            <div class="owner-badge-icon">
+              <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
+                alt="Loyalty Reward Brand Logo" class="owner-badge-logo-img">
+            </div>
+            <div class="owner-title-text">
+              <h3 id="ownerStoreTitleDisplay">Loyalty Reward • Store Owner Portal</h3>
+              <p>Customer Loyalty Tracker & 11-Tick Management Terminal</p>
+            </div>
+          </div>
+
+          <div class="owner-header-actions">
+            <!-- Mobile & Desktop Owner Settings Button -->
+            <button id="ownerDashboardSettingsBtn" class="mode-toggle-btn" title="Settings & Version Manager"
+              style="position: relative; display: inline-flex; align-items: center; gap: 6px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
+              </svg>
+              <span>Settings</span>
+              <span id="ownerDashboardSettingsBadge" class="settings-update-badge"
+                style="display: none; top: 2px; right: 2px;"></span>
+            </button>
+
+            <a href="index.html" class="mode-toggle-btn" title="Open Customer App">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              Customer Pass ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- PANEL 1: DASHBOARD & CUSTOMERS -->
+        <div id="ownerPanelDashboard" class="sc-owner-panel active">
+
+        <!-- Live Same-Day Approval Alerts Banner -->
+        <div id="repeatApprovalAlertBanner" class="repeat-approval-banner" style="display: none;">
+          <div class="approval-banner-header">
+            <div class="approval-banner-title-wrap">
+              <div class="approval-banner-icon">🔔</div>
+              <div class="approval-banner-text">
+                <h4>Customer Awaiting 2nd Stamp Confirmation</h4>
+                <p>A customer already collected today's free daily stamp and is requesting a 2nd purchase tick.</p>
+              </div>
+            </div>
+            <span id="pendingRequestsBadge" class="approval-pending-badge">0 PENDING</span>
+          </div>
+          <div id="pendingRequestsList" class="approval-requests-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Store Owner Metrics Grid -->
+        <div class="owner-metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon gold">👥</div>
+            <div class="metric-info">
+              <h4 id="ownerTotalCustomers">0</h4>
+              <p>Total Customers</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon emerald">🎁</div>
+            <div class="metric-info">
+              <h4 id="ownerReadyForGiftCount">0</h4>
+              <p>Ready For Gift (11/11 Ticks)</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon purple">⚡</div>
+            <div class="metric-info">
+              <h4 id="ownerOffersActiveCount">0</h4>
+              <p>Active Offers (5+ or 8+ Ticks)</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon gold">★</div>
+            <div class="metric-info">
+              <h4 id="ownerTotalGiftsGiven">0</h4>
+              <p>Gifts &amp; Offers Redeemed</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Customer Database & Stamp Manager Card -->
+        <div class="glass-panel owner-card-panel">
+          <div class="owner-section-header">
+            <div class="owner-section-title-wrap">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-pure); margin: 0;">Customer Loyalty
+                  Progress Directory</h3>
+                <span id="liveSyncBadge"
+                  style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 20px; padding: 2px 8px;">
+                  <span
+                    style="width: 6px; height: 6px; background: #10b981; border-radius: 50%; display: inline-block;"></span>
+                  LIVE CLOUD SYNC
+                </span>
+                <button id="manualSyncBtn" type="button"
+                  style="background: #f7f4ee; border: 1px solid #dcd4cb; color: #5a4537; border-radius: 8px; padding: 3px 8px; font-size: 0.7rem; cursor: pointer;">
+                  🔄 Refresh Now
+                </button>
+              </div>
+              <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                Shows exact stamps collected, 11-tick milestone progress, and fast cashier stamp/gift/offer buttons.
+              </p>
+            </div>
+
+            <!-- Live Search Bar -->
+            <div class="owner-search-wrap">
+              <svg class="owner-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="ownerCustomerSearch" class="owner-search-input"
+                placeholder="Search customer name or phone...">
+            </div>
+          </div>
+
+          <!-- Category Quick Filter Pills Bar -->
+          <div class="owner-filter-pills-container">
+            <div class="owner-filter-pills" role="tablist" aria-label="Customer Category Filters">
+              <button type="button" class="filter-pill active" data-filter="all" role="tab" aria-selected="true">
+                <span class="pill-label">All Customers</span>
+                <span class="pill-count" id="pillCountAll">0</span>
+              </button>
+              <button type="button" class="filter-pill" data-filter="ready" role="tab" aria-selected="false">
+                <span class="pill-icon">🎉</span>
+                <span class="pill-label">Ready for Gift</span>
+                <span class="pill-count" id="pillCountReady">0</span>
+              </button>
+              <button type="button" class="filter-pill" data-filter="offers" role="tab" aria-selected="false">
+                <span class="pill-icon">🏷️</span>
+                <span class="pill-label">Active Offers (5 or 8)</span>
+                <span class="pill-count" id="pillCountOffers">0</span>
+              </button>
+              <button type="button" class="filter-pill" data-filter="progress" role="tab" aria-selected="false">
+                <span class="pill-icon">⏳</span>
+                <span class="pill-label">In Progress</span>
+                <span class="pill-count" id="pillCountProgress">0</span>
+              </button>
+              <button type="button" class="filter-pill" data-filter="new" role="tab" aria-selected="false">
+                <span class="pill-icon">★</span>
+                <span class="pill-label">New Customers</span>
+                <span class="pill-count" id="pillCountNew">0</span>
+              </button>
+              <button type="button" class="filter-pill" data-filter="outdated" role="tab" aria-selected="false">
+                <span class="pill-icon">⚠️</span>
+                <span class="pill-label">Needs Update</span>
+                <span class="pill-count" id="pillCountOutdated" style="background:#fee2e2; color:#b91c1c;">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Header for Precision Column Alignment -->
+          <div class="customer-table-header">
+            <div class="th-col th-customer">Customer</div>
+            <div class="th-col th-progress">Stamps (11 Ticks)</div>
+            <div class="th-col th-status">Milestones &amp; Status</div>
+            <div class="th-col th-action">Cashier Actions</div>
+          </div>
+
+          <!-- Customer Directory Table List -->
+          <div id="ownerCustomerList" class="owner-customer-list">
+            <!-- Dynamically populated customer directory rows -->
+          </div>
+
+          <!-- Quick Register Customer at Counter Form -->
+          <div class="add-customer-panel">
+            <div class="add-customer-panel-title">
+              ⚡ Quick Register Customer at Counter (Optional)
+            </div>
+            <form id="ownerAddCustomerForm" class="add-customer-form">
+              <input type="text" id="ownerNewCustName" class="custom-input" placeholder="Enter Customer Name" required>
+              <input type="tel" id="ownerNewCustPhone" class="custom-input" placeholder="Enter 10-Digit Mobile Number"
+                maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required>
+              <button type="submit" class="primary-btn add-cust-btn">
+                Add Customer
+              </button>
+            </form>
+          </div>
+        </div>
+
+        </div><!-- /#ownerPanelDashboard -->
+
+        <!-- PANEL 2: ORDERS -->
+        <div id="ownerPanelOrders" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">Incoming Orders</h3>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Tap <strong>Mark Ready</strong> to notify the customer, then <strong>Delivered</strong> to clear it from the list.</p>
+              </div>
+              <span style="font-size:0.72rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--gold-subtle);color:var(--gold-primary);">Placed → Ready → Delivered</span>
+            </div>
+            <div id="scOwnerOrdersQueue" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="glass-panel" style="padding: 20px;">
+            <div style="margin-bottom: 12px;">
+              <h3 style="font-size:1.05rem;font-weight:800;color:var(--text-pure);margin:0;">💬 Private Customer Feedback</h3>
+              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Only visible to the owner — reply on WhatsApp or mark resolved.</p>
+            </div>
+            <div id="scOwnerFeedbackList" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: SWEET ALERTS -->
+        <div id="ownerPanelAlerts" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px;">
+            <div class="settings-section-title" style="margin-bottom: 10px;">🍰 Automated Daily Sweet Moments &amp; Specials</div>
+
+            <div class="setting-item-row"
+              style="margin-bottom: 10px; padding: 14px 16px; gap: 12px; border-radius: 14px; background: #faf6ef; border: 1px solid #e6dccb;">
+              <div class="setting-info">
+                <div class="setting-label" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span>Daily Sweet Moments &amp; Cravings</span>
+                  <span id="ownerDailyCravingStatusBadge"
+                    style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e;">⏸️
+                    Owner Approval Needed</span>
+                </div>
+                <div class="setting-hint">Once approved, all customer passes automatically send rotating Morning, Afternoon,
+                  Evening &amp; Night notes daily</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="ownerDailyCravingApprovalToggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item-row" style="margin-bottom: 12px;">
+              <div class="setting-info">
+                <div class="setting-label">Preview Today's Sweet Note</div>
+                <div class="setting-hint">See how your automated emotional customer reminder looks right now</div>
+              </div>
+              <button id="ownerCravingPreviewBtn" class="setting-action-btn" type="button">
+                🔔 Preview
+              </button>
+            </div>
+
+            <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
+              Or send a one-time heartfelt dessert special straight to your customers' phones! Use placeholders
+              <code>{name}</code> and <code>{progress}</code> to personalize it for every customer.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="🍫 Warm Comfort Ready for You, {name}!"
+                data-msg="Tough day? Let one bite of warm chocolate magic at Sugar Cubes Hopes melt the stress away tonight. {progress}">
+                🍫 Tough Day Comfort
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="🌧️ Cozy Sweet Mood, {name}!"
+                data-msg="This weather was made for sweet cravings! Drop by Sugar Cubes Hopes with someone you love today. {progress}">
+                🌧️ Cozy Weather
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="✨ Fresh Batch Just Out, {name}!"
+                data-msg="We just prepared something extra special at Sugar Cubes Hopes! Come smile with us today — {progress}">
+                ✨ Fresh Batch
+              </button>
+              <button type="button" class="craving-preset-btn setting-action-btn"
+                style="font-size: 0.7rem; padding: 5px 9px;" data-title="💛 We Miss Your Smile, {name}!"
+                data-msg="It's been a while! Treat yourself to a little happiness at Sugar Cubes Hopes — you deserve it today. {progress}">
+                💛 Miss You
+              </button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+              <input type="text" id="cravingAlertTitleInput" class="custom-input"
+                placeholder="Title (e.g. 💛 Sweet Evening Treat, {name}!)"
+                style="font-size: 0.85rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
+              <textarea id="cravingAlertMessageInput" rows="3" class="custom-input"
+                placeholder="Emotional message (e.g. You worked hard today! End tonight with something sweet at Sugar Cubes Hopes. {progress})"
+                style="font-size: 0.82rem; padding: 10px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; resize: vertical; font-family: inherit; line-height: 1.45;"></textarea>
+              <button id="pushCravingAlertBtn" type="button" class="primary-btn"
+                style="padding: 10px 14px; margin: 0; font-size: 0.84rem;">
+                💛 Send Sweet Alert to All Customers
+              </button>
+              <div id="cravingPushStatus" style="font-size: 0.74rem; color: #059669; font-weight: 600; display: none;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 4: MENU & MOODS (TODAY'S SPECIAL) -->
+        <div id="ownerPanelMenu" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px; display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">🍰 Today's Special (Shows on Customer Home)</h3>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin:0;">Update today's featured dessert name and price — customers see it on their Home screen.</p>
+            <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:center;">
+              <input id="scOwnerSpecialName" type="text" class="custom-input" placeholder="e.g. Warm Biscoff Brownie" value="Warm Biscoff Brownie" />
+              <input id="scOwnerSpecialPrice" type="number" class="custom-input" placeholder="Price ₹" value="180" />
+              <button type="button" class="primary-btn" onclick="window.scSaveTodaysSpecial()">Save Special</button>
+            </div>
+            <div id="scOwnerSpecialSavedMsg" style="font-size:0.76rem;color:#059669;font-weight:700;display:none;">✓ Saved Today's Special!</div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: STORE QR & SECURITY -->
+        <div id="ownerPanelQr" class="sc-owner-panel">
+        <!-- Store Counter Standee & Cashier Terminal (CONSOLIDATED 1 UNIVERSAL QR) -->
+        <div class="store-counter-grid single-standee-layout">
+          <!-- The Unified All-in-One Store Counter Standee Card -->
+          <div class="store-qr-card unified-standee-card">
+            <span class="store-qr-badge">✦ OFFICIAL STORE COUNTER STANDEE (ALL-IN-ONE) ✦</span>
+            <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-pure); margin: 4px 0;">All-in-One Store
+              QR Code</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); max-width: 400px;">
+              Single QR code for every customer! Works with phone cameras and the in-app scanner.
+            </p>
+
+            <!-- The ONE Single Universal QR Box -->
+            <div id="unifiedStoreQrContainer" class="store-qr-display-box prominent-qr-box">
+              <img src="assets/store_qr_live.png"
+                onerror="if(!this.dataset.t){this.dataset.t=1;this.src='store_qr_live.png';}"
+                alt="Store Counter QR Code"
+                style="width:220px; height:220px; object-fit:contain; border-radius:12px; display:block; margin:0 auto; background:#fff; padding:6px; box-sizing:border-box;">
+            </div>
+
+            <!-- Destination URL Indicator -->
+            <div
+              style="font-size: 0.72rem; color: #94a3b8; margin: 6px auto 0; word-break: break-all; max-width: 320px; text-align: center;">
+              🔗 <span id="standeeQrTargetDisplay"
+                style="color: var(--gold-light);">download.html?store_scan=LOYALTY-REWARD-STORE-TOKEN-2026</span>
+            </div>
+
+            <!-- Warning if QR uses localhost (mobile phones cannot scan localhost) -->
+            <div id="standeeLocalhostWarning"
+              style="display: none; background: #fff5f5; border: 1.5px solid #f87171; color: #991b1b; border-radius: 12px; padding: 10px 12px; margin: 10px auto 0; max-width: 330px; font-size: 0.76rem; text-align: left; line-height: 1.45; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.1);">
+              <strong>⚠️ Mobile Scan Warning:</strong><br>
+              This QR code currently contains <code>localhost</code>. Mobile phones cannot reach your computer via
+              <code>localhost</code>.<br>
+              <span style="color: #b91c1c; font-weight: 600;">Please tap one of the live link buttons below or run
+                <code>start-cloudflare.bat</code>.</span>
+            </div>
+
+            <!-- Quick Preset Switching Buttons -->
+            <div id="standeeTargetPresets"
+              style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px;">
+              <button type="button" id="useGithubCloudPresetBtn" class="scanner-opt-btn"
+                style="font-size: 0.74rem; padding: 6px 14px; background: #f3e8ff; border: 1.5px solid #9333ea; color: #6b21a8; font-weight: 800; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(192, 132, 252, 0.2);">
+                ✓ Permanent GitHub Cloud Link (Active 24/7)
+              </button>
+              <button type="button" id="useCloudflarePresetBtn" class="scanner-opt-btn"
+                style="display: none; font-size: 0.72rem; padding: 5px 12px; background: #ecfdf5; border: 1px solid #34d399; color: #065f46; font-weight: 700; border-radius: 8px; cursor: pointer;">
+                🌐 Use Live Cloudflare URL
+              </button>
+              <button type="button" id="useLanPresetBtn" class="scanner-opt-btn"
+                style="display: none; font-size: 0.72rem; padding: 5px 12px; background: #eff6ff; border: 1px solid #60a5fa; color: #1e40af; font-weight: 700; border-radius: 8px; cursor: pointer;">
+                📶 Use Wi-Fi Network IP
+              </button>
+            </div>
+
+            <!-- Standee Action Explainer Badges for Customers -->
+            <div class="standee-features-list">
+              <div class="standee-feature-item">
+                <span class="standee-feat-icon">📱</span>
+                <div class="standee-feat-text">
+                  <strong>Already Installed App / Member?</strong>
+                  <span>Scan to instantly collect +1 purchase loyalty tick</span>
+                </div>
+              </div>
+              <div class="standee-feature-item">
+                <span class="standee-feat-icon">🎁</span>
+                <div class="standee-feat-text">
+                  <strong>Need to Redeem Loyalty?</strong>
+                  <span>Shows 11/11 completed Gift Voucher for cashier</span>
+                </div>
+              </div>
+              <div class="standee-feature-item">
+                <span class="standee-feat-icon">✨</span>
+                <div class="standee-feat-text">
+                  <strong>New First-Time Customer?</strong>
+                  <span>Opens app, saves digital pass & gives 1st tick</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="font-size: 0.74rem; color: var(--gold-primary); font-weight: 700;">
+              ✓ Active Store Token: <code
+                style="color:var(--text-pure); font-family: monospace;">LOYALTY-REWARD-STORE-TOKEN-2026</code>
+            </div>
+
+            <div class="standee-action-btn-row">
+              <button id="printStandeeBtn" class="scanner-opt-btn" type="button">
+                🖨️ Print Counter Standee
+              </button>
+              <a id="testScanFlowLink" href="download.html" class="scanner-opt-btn test-btn" target="_blank">
+                ⚡ Test Customer Scan Flow ↗
+              </a>
+              <a id="ownerTerminalApkDownloadLink"
+                href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk"
+                download="StoreTerminal-Owner.apk" class="scanner-opt-btn"
+                style="background: rgba(184, 119, 55, 0.12); border-color: rgba(184, 119, 55, 0.35); color: var(--gold-light);">
+                📲 Download Cashier APK
+              </a>
+            </div>
+          </div>
+        </div>
+        </div><!-- /#ownerPanelQr -->
+
+        <!-- PANEL 6: SETTINGS & VERSIONS -->
+        <div id="ownerPanelSettings" class="sc-owner-panel">
+          <div class="glass-panel" style="padding: 20px; display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">⚙️ Settings, Cashier PIN &amp; App Versions</h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin:0;">Manage Cashier PIN, broadcast Customer/Owner APK updates, or sign out of the terminal.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="primary-btn" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">Open Settings &amp; Version Broadcast</button>
+            </div>
+          </div>
+        </div>
+
+          </div><!-- /.sc-owner-main -->
+        </div><!-- /.sc-owner-shell -->
+
+        <!-- Mobile Option 1: More Pop-up Sheet -->
+        <div id="scOwnerMoreSheet" class="sc-owner-more-sheet" aria-label="More Owner Tools">
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('menu')">
+            <span>🍰</span><span>Menu &amp; moods</span>
+          </button>
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('qr')">
+            <span>📷</span><span>Store QR</span>
+          </button>
+          <button type="button" class="sc-owner-more-item" onclick="document.getElementById('scOwnerMoreSheet')?.classList.remove('open'); document.getElementById('ownerDashboardSettingsBtn')?.click();">
+            <span>⚙️</span><span>Settings</span>
+          </button>
+          <a href="index.html" class="sc-owner-more-item">
+            <span>🎟️</span><span>Customer Pass ↗</span>
+          </a>
+        </div>
+
+        <!-- Mobile Option 1: Fixed 4-Tab Bottom Navigation -->
+        <nav id="scOwnerMobileNav" class="sc-owner-bottom-nav" aria-label="Owner Mobile Navigation">
+          <span id="scOwnerNavSlider" class="sc-nav-slider"></span>
+          <button type="button" class="sc-bottom-tab active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
+            <span>📊</span><span>Home</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')" style="position:relative;">
+            <span id="scOwnerOrdersMobileBadge" style="display:none;position:absolute;top:2px;right:18%;background:#dc2626;color:#fff;font-size:0.6rem;font-weight:800;padding:1px 5px;border-radius:999px;">0</span>
+            <span>🛍️</span><span>Orders</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
+            <span>💛</span><span>Alerts</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" id="scOwnerMoreBtn" onclick="window.scToggleOwnerMore()">
+            <span>☰</span><span>More</span>
+          </button>
+        </nav>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       STORE OWNER PASSWORD RECOVERY MODAL
+       ========================================================================= -->
+  <div id="forgotPasswordModal" class="modal-backdrop">
+    <div class="modal-dialog forgot-dialog">
+      <button class="modal-close-btn modal-close-trigger">&times;</button>
+
+      <div id="ownerForgotView">
+        <div class="modal-header" style="text-align: center;">
+          <div class="store-scan-badge">✦ STORE OWNER RECOVERY</div>
+          <h3 style="font-size: 1.3rem; color: #fff; margin-top: 8px;">Reset Store Admin Password</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+            Verify your master security key or cashier PIN to create a new admin password.
+          </p>
+        </div>
+
+        <form id="ownerForgotForm" class="auth-form"
+          style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
+          <div class="input-group">
+            <label for="ownerRecoveryKey">Admin Master Key or Cashier PIN</label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🛡️</span>
+              <input type="password" id="ownerRecoveryKey" class="custom-input has-toggle"
+                placeholder="Enter Master Key (e.g. 9999) or PIN (1234)" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: block;">
+              💡 Default Master Key is <strong style="color: var(--gold-light);">9999</strong> or Cashier PIN <strong
+                style="color: var(--gold-light);">1234</strong>
+            </span>
+          </div>
+
+          <div class="input-group">
+            <label for="ownerNewPassword">New Admin Password / PIN</label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔒</span>
+              <input type="password" id="ownerNewPassword" class="custom-input has-toggle"
+                placeholder="Create new admin password" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="ownerConfirmNewPassword">Confirm New Password</label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔒</span>
+              <input type="password" id="ownerConfirmNewPassword" class="custom-input has-toggle"
+                placeholder="Confirm new password" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
+                tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn" style="width: 100%; margin: 6px 0 0 0;">
+            <span>Update Admin Password & Sign In</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <!-- =========================================================================
+       MODAL 2: STORE OWNER LIVE STAMP APPROVAL POPUP MODAL
+       ========================================================================= -->
+  <div id="ownerApprovalModal" class="modal-backdrop">
+    <div class="modal-dialog owner-approval-dialog">
+      <button class="modal-close-btn modal-close-trigger" type="button" aria-label="Close dialog">&times;</button>
+
+      <div class="owner-modal-header">
+        <div class="owner-modal-bell-icon">🔔</div>
+        <div class="owner-modal-badge">✦ 2ND VISIT STAMP REQUEST ✦</div>
+      </div>
+
+      <div class="owner-modal-cust-card">
+        <div class="owner-modal-avatar" id="ownerModalCustAvatar">C</div>
+        <h3 id="ownerModalCustName" class="owner-modal-name">Customer Name</h3>
+        <p id="ownerModalCustPhone" class="owner-modal-phone">+91 0000000000</p>
+        <div id="ownerModalCustDevice"
+          style="font-size: 0.72rem; color: #38bdf8; font-weight: 600; margin-top: 4px; display: none;"></div>
+      </div>
+
+      <div class="owner-modal-info-panel">
+        <div class="owner-modal-stats-row">
+          <div class="owner-stat-box">
+            <span class="stat-lbl">Card Progress</span>
+            <span id="ownerModalCustStampsBadge" class="stat-val emerald">1 of 11 Stamps</span>
+          </div>
+          <div class="owner-stat-box">
+            <span class="stat-lbl">Requested Time</span>
+            <span id="ownerModalCustTime" class="stat-val white">Just now</span>
+          </div>
+        </div>
+        <div class="owner-modal-hint">
+          <span class="hint-icon">🧾</span>
+          <span>Customer scanned store wall QR a 2nd time today. Please verify purchase bill receipt before
+            approving.</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Symmetrically Balanced 50% / 50% -->
+      <div class="owner-modal-actions">
+        <button id="ownerModalApproveBtn" type="button" class="owner-modal-btn btn-approve">
+          ✓ Approve Stamp
+        </button>
+        <button id="ownerModalDeclineBtn" type="button" class="owner-modal-btn btn-decline">
+          ✕ Decline
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: STORE OWNER SETTINGS & APP VERSION MANAGER
+       ========================================================================= -->
+  <div id="ownerSettingsModal" class="modal-backdrop">
+    <div class="modal-dialog settings-dialog">
+      <button type="button" id="ownerCloseSettingsModalBtn" class="modal-close-btn modal-close-trigger"
+        aria-label="Close Settings">✕</button>
+
+      <div class="modal-header" style="text-align: center;">
+        <div class="settings-modal-icon">⚙️</div>
+        <h3>Store Settings & Versions</h3>
+        <p>Terminal preferences, system updates & version broadcast</p>
+      </div>
+
+      <!-- Update Status Card -->
+      <div class="update-status-card">
+        <div class="update-card-header">
+          <div class="update-icon-pulse" id="ownerUpdateIconPulse">
+            <span id="ownerUpdateIconSymbol">✅</span>
+          </div>
+          <div style="flex: 1; text-align: left;">
+            <div class="update-status-title" id="ownerUpdateStatusTitle">Terminal is up to date</div>
+            <div class="update-status-subtitle" id="ownerUpdateStatusSubtitle">You have the latest terminal build
+              installed</div>
+          </div>
+        </div>
+
+        <!-- Current & New Version Comparison Strip -->
+        <div class="update-version-strip" id="ownerUpdateVersionStrip">
+          <div class="version-chip current-version-chip">
+            <span class="version-chip-label">Current Version</span>
+            <span class="version-chip-val" id="ownerCurrentVerDisplay"><span class="version-num">v1.0.6</span> <span
+                class="version-chip-badge latest" id="ownerCurrentVerBadge">Latest ✅</span></span>
+          </div>
+          <div class="version-chip-arrow" id="ownerVersionChipArrow" style="display: none;">➔</div>
+          <div class="version-chip new-version-chip" id="ownerNewVersionChip" style="display: none;">
+            <span class="version-chip-label">New Version</span>
+            <span class="version-chip-val" id="ownerNewVerDisplay"><span class="version-num">v1.0.6</span> <span
+                class="version-chip-badge update">⚡ New</span></span>
+          </div>
+        </div>
+
+        <!-- Banner shown when a new update is detected -->
+        <div id="ownerNewUpdateBanner" class="new-update-banner" style="display: none !important;">
+          <div class="new-update-tag">⚡ TERMINAL UPDATE AVAILABLE</div>
+          <div class="new-update-ver" id="ownerNewUpdateVerText">New Version Available</div>
+          <p class="new-update-notes" id="ownerNewUpdateNotesText" style="display: none;"></p>
+
+          <!-- What's New Feature Highlights Box -->
+          <div id="ownerNewUpdateChangelogBox" class="new-update-changelog-box">
+            <div class="new-update-changelog-title">✨ What's New in this update:</div>
+            <div id="ownerNewUpdateFeatureList" class="new-update-feature-list">
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Seamless 1-tap in-place updates without uninstalling</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Realtime Supabase cross-device sync</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Optimized counter scan flow and cashier tools</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Enhanced security, battery &amp; offline reliability</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="ownerApplyUpdateBtn" class="btn-update-now">
+            <span>🚀 Update Terminal App</span>
+          </button>
+        </div>
+
+        <!-- Manual Check Button -->
+        <button id="ownerManualCheckUpdateBtn" class="check-update-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </svg>
+          <span id="ownerCheckUpdateBtnText">Check for Updates</span>
+        </button>
+      </div>
+
+      <!-- Version Broadcast Controller for Owner -->
+      <div class="settings-section">
+        <div class="settings-section-title">Customer App Version Release (Broadcast to Customers)</div>
+        <p style="font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 10px;">
+          When you want to roll out an update or new reward milestone to your customers, publish the new version here.
+          All customer passes will immediately receive the update notification!
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="broadcastVersionInput" class="custom-input" placeholder="e.g. 1.0.3"
+              style="flex: 1; font-size: 0.85rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px; font-weight: 600;">
+            <button id="broadcastVersionBtn" class="primary-btn"
+              style="white-space: nowrap; padding: 9px 14px; margin: 0; font-size: 0.8rem;">
+              📢 Broadcast to Customers
+            </button>
+          </div>
+          <input type="text" id="broadcastNotesInput" class="custom-input"
+            placeholder="What's new in this release for customers (e.g. Emotional reminders, faster sync)"
+            style="font-size: 0.8rem; padding: 9px 12px; background: #ffffff; border: 1.5px solid #ded5c8; color: #1c120c; border-radius: 10px;">
+
+          <!-- Customer Release Status Banner -->
+          <div id="broadcastStatusInfo"
+            style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 9px 12px; border-radius: 10px; background: #faf6ef; border: 1px solid #e6dccb; margin-top: 4px;">
+            <span style="color: var(--text-secondary); display: flex; align-items: center; gap: 5px;">
+              <span>📡 Customer Broadcast:</span>
+            </span>
+            <span id="currentBroadcastVerDisplay" style="color: #059669; font-weight: 700;">Active: v1.0.3 ✅</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Preferences -->
+      <div class="settings-section">
+        <div class="settings-section-title">Preferences</div>
+
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Audio Chimes & Alerts</div>
+            <div class="setting-hint">Sound notification on 2nd visit customer approval requests</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="ownerSoundToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Terminal Offline Cache</div>
+            <div class="setting-hint">Clear cached data & reload latest backend code</div>
+          </div>
+          <button id="ownerClearCacheReloadBtn" class="setting-action-btn">
+            Clear Cache
+          </button>
+        </div>
+      </div>
+
+      <!-- Store Admin Session & Logout Section -->
+      <div id="ownerSettingsSessionSection" class="settings-section">
+        <div class="settings-section-title">Terminal Session</div>
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Sign Out Owner</div>
+            <div class="setting-hint">Lock store terminal and exit to admin login</div>
+          </div>
+          <button id="ownerLogoutBtn" type="button" class="setting-action-btn"
+            style="background: #fee2e2 !important; border: 1.5px solid #fca5a5 !important; color: #b91c1c !important; font-weight: 800 !important; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; cursor: pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Done Action Button -->
+      <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #ede5da;">
+        <button type="button" id="ownerDoneSettingsModalBtn" class="modal-close-trigger primary-btn"
+          style="width: 100%; margin: 0; padding: 13px; font-weight: 800; font-size: 0.95rem; border-radius: 14px; background: linear-gradient(135deg, #2b1810 0%, #170d08 100%); color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(35, 20, 10, 0.2);">
+          ✓ Done
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Dedicated Customer Account Delete Confirmation Modal -->
+  <div id="ownerDeleteCustomerModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog delete-customer-dialog"
+      style="max-width: 400px; text-align: center; border-radius: 20px; padding: 24px 20px;">
+      <button type="button" class="modal-close-btn modal-close-trigger"
+        onclick="window.ownerApp?.closeDeleteCustomerModal()" aria-label="Close dialog">&times;</button>
+
+      <div
+        style="width: 60px; height: 60px; border-radius: 50%; background: #fee2e2; border: 2px solid #ef4444; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
+        🗑️
+      </div>
+
+      <div
+        style="display: inline-block; padding: 4px 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        Permanent Account Deletion
+      </div>
+
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: #1c120c; margin-bottom: 6px;">
+        Delete Customer Account?
+      </h3>
+
+      <div
+        style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left;">
+        <div style="font-size: 0.98rem; font-weight: 800; color: #991b1b; display: flex; align-items: center; gap: 6px;"
+          id="deleteCustModalName">
+          Customer Name
+        </div>
+        <div style="font-size: 0.84rem; color: #7f1d1d; margin-top: 4px; font-weight: 600;" id="deleteCustModalPhone">
+          📞 918940757402
+        </div>
+        <div style="font-size: 0.78rem; color: #b91c1c; margin-top: 6px; font-weight: 600;" id="deleteCustModalStats">
+          Pass Progress: 1 of 11 Ticks
+        </div>
+      </div>
+
+      <p style="font-size: 0.82rem; color: #695547; line-height: 1.45; margin-bottom: 18px;">
+        This action is permanent. The customer's Loyalty Pass, stamps, and history will be completely deleted from both
+        the store and cloud database.
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" id="confirmDeleteCustomerBtn" onclick="window.ownerApp?.executeConfirmDeleteCustomer()"
+          style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <span>🗑️ Yes, Delete Customer Fully</span>
+        </button>
+        <button type="button" onclick="window.ownerApp?.closeDeleteCustomerModal()"
+          style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer;">
+          Cancel &amp; Keep Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Terminal Auto Update Popup Modal (App Open Alert) -->
+  <div id="ownerUpdateAlertModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog update-alert-dialog">
+      <button type="button" class="modal-close-btn" data-action="close-update-modal"
+        onclick="window.triggerOwnerCloseUpdateModal ? window.triggerOwnerCloseUpdateModal() : (window.ownerApp||window.loyaltyOwnerApp)?.closeOwnerUpdateModal()"
+        title="Close">&times;</button>
+      <div
+        style="width: 58px; height: 58px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 2px solid #f59e0b; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px auto;">
+        ⚡
+      </div>
+      <div
+        style="display: inline-block; padding: 4px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        Store Terminal Update Available
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: #1c120c; margin-bottom: 6px;"
+        id="ownerAppUpdateModalTitle">
+        Terminal Update Available
+      </h3>
+      <p style="font-size: 0.85rem; color: #695547; line-height: 1.45; margin-bottom: 18px;"
+        id="ownerAppUpdateModalDesc">
+        A new version of the Store Terminal App is ready to install! Update now to sync the latest features, cashier
+        tools, and optimizations.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn-update-now" id="ownerAppUpdateModalActionBtn" data-action="apply-update"
+          onclick="window.triggerOwnerAppUpdate ? window.triggerOwnerAppUpdate() : (window.ownerApp||window.loyaltyOwnerApp)?.handleApplyUpdate()"
+          style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          🚀 Update Terminal App
+        </button>
+        <button type="button" data-action="remind-later"
+          onclick="window.triggerOwnerRemindLater ? window.triggerOwnerRemindLater() : (window.ownerApp||window.loyaltyOwnerApp)?.remindLaterUpdate()"
+          style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          🕒 Remind Me Later
+        </button>
+      </div>
+
+      <!-- In-Place Download Progress / Status Indicator -->
+      <div id="ownerAppUpdateProgressBox"
+        style="display: none; margin-top: 14px; text-align: left; background: #fdfaf6; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span id="ownerAppUpdateProgressStatus"
+            style="font-size: 0.78rem; font-weight: 700; color: #9a3412;">Downloading update package (10.3 MB)...</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: #ffedd5; border-radius: 999px; overflow: hidden;">
+          <div id="ownerAppUpdateProgressBar"
+            style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; border-radius: 999px;">
+          </div>
+        </div>
+        <div style="margin-top: 8px; text-align: center;">
+          <a href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk"
+            download="StoreTerminal-Owner.apk"
+            style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK
+            Download Link (if prompt doesn't open)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Cloud Database Scripts (Single script load with fallback) -->
+  <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
+  <script>if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
+
+  <script src="js/supabase-client.js?v=20261130_v106"
+    onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v106'"></script>
+
+  <!-- Application Scripts -->
+  <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
+  <script src="js/owner.js?v=20261130_v106" onerror="this.onerror=null;this.src='owner.js?v=20261130_v106'"></script>
+  <script>
+    window.scSwitchOwnerPanel = function (panel) {
+      var map = {
+        dashboard: 'ownerPanelDashboard',
+        orders: 'ownerPanelOrders',
+        alerts: 'ownerPanelAlerts',
+        menu: 'ownerPanelMenu',
+        qr: 'ownerPanelQr',
+        settings: 'ownerPanelSettings'
+      };
+      Object.keys(map).forEach(function (k) {
+        var el = document.getElementById(map[k]);
+        if (el) el.classList.toggle('active', k === panel);
+      });
+      document.querySelectorAll('.sc-owner-nav-btn, #scOwnerMobileNav .sc-bottom-tab').forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.scOpanel === panel);
+      });
+      var moreBtn = document.getElementById('scOwnerMoreBtn');
+      if (moreBtn && ['menu', 'qr', 'settings'].indexOf(panel) !== -1) {
+        moreBtn.classList.add('active');
+      }
+      var oIdx = { dashboard: 0, orders: 1, alerts: 2 };
+      var oSlider = document.getElementById('scOwnerNavSlider');
+      if (oSlider) {
+        var idx = oIdx[panel] !== undefined ? oIdx[panel] : 3;
+        oSlider.style.transform = 'translateX(' + (idx * 100) + '%)';
+      }
+      var sheet = document.getElementById('scOwnerMoreSheet');
+      if (sheet) sheet.classList.remove('open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.scToggleOwnerMore = function () {
+      var sheet = document.getElementById('scOwnerMoreSheet');
+      if (sheet) sheet.classList.toggle('open');
+    };
+
+    window.scSaveTodaysSpecial = function () {
+      var nameEl = document.getElementById('scOwnerSpecialName');
+      var priceEl = document.getElementById('scOwnerSpecialPrice');
+      var msgEl = document.getElementById('scOwnerSpecialSavedMsg');
+      if (!nameEl || !nameEl.value.trim()) return;
+      try {
+        localStorage.setItem('sc_todays_special', JSON.stringify({
+          name: nameEl.value.trim(),
+          price: priceEl ? priceEl.value.trim() : ''
+        }));
+      } catch (e) {}
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        setTimeout(function () { msgEl.style.display = 'none'; }, 2500);
+      }
+    };
+
+    var scSampleOrder = {
+      id: 'ORD-104',
+      customerName: 'Sample Customer',
+      customerPhone: '',
+      fulfillment: 'pickup',
+      items: '1× Hot Chocolate',
+      total: 140,
+      status: 'placed',
+      isSample: true
+    };
+
+    window.scOwnerUpdateOrder = async function (orderId, newStatus) {
+      if (orderId === 'ORD-104' && scSampleOrder) {
+        scSampleOrder.status = newStatus;
+        window.scLoadOwnerOrders();
+        return;
+      }
+      try {
+        await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'update_status', id: orderId, status: newStatus })
+        });
+      } catch (e) {}
+      window.scLoadOwnerOrders();
+    };
+
+    window.scLoadOwnerOrders = async function () {
+      var listEl = document.getElementById('scOwnerOrdersQueue');
+      if (!listEl) return;
+      var orders = [];
+      try {
+        if (window.supabaseDB && window.supabaseDB.client) {
+          var sbRes = await window.supabaseDB.client.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+          if (!sbRes.error && Array.isArray(sbRes.data)) {
+            orders = sbRes.data.map(function (row) {
+              return {
+                id: row.id,
+                customerName: row.customer_name || 'Customer',
+                customerPhone: row.phone || '',
+                items: Array.isArray(row.items) ? row.items.join(', ') : (row.items || ''),
+                total: row.total || 0,
+                status: (row.status || 'placed').toLowerCase(),
+                fulfillment: row.notes || 'pickup'
+              };
+            });
+          }
+        }
+      } catch (e) {}
+      if (orders.length === 0) {
+        try {
+          var r = await fetch('/api/orders');
+          if (r.ok) {
+            var data = await r.json();
+            if (Array.isArray(data)) orders = data;
+          }
+        } catch (e) {}
+      }
+      if (orders.length === 0) {
+        try {
+          var localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+          if (Array.isArray(localOrders)) orders = localOrders;
+        } catch (e) {}
+      }
+
+      var active = orders.filter(function (o) { return o && o.status !== 'delivered'; });
+      var bDesk = document.getElementById('scOwnerOrdersBadge');
+      var bMob = document.getElementById('scOwnerOrdersMobileBadge');
+      [bDesk, bMob].forEach(function (b) {
+        if (!b) return;
+        if (active.length > 0) {
+          b.style.display = 'inline-block';
+          b.textContent = String(active.length);
+        } else {
+          b.style.display = 'none';
+        }
+      });
+
+      if (active.length === 0) {
+        listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:0.82rem;color:var(--text-muted);background:#faf6ef;border-radius:14px;">No pending orders right now. New customer orders appear here automatically!</div>';
+        return;
+      }
+
+      listEl.innerHTML = active.map(function (o) {
+        var isReady = o.status === 'ready';
+        var statusPill = isReady
+          ? '<span style="font-size:0.7rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 9px;border-radius:999px;">✓ Ready · Customer Notified</span>'
+          : '<span style="font-size:0.7rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 9px;border-radius:999px;">⏳ Placed</span>';
+        var actionBtn = isReady
+          ? '<button type="button" class="sc-btn-dark" style="background:#059669;" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'delivered\')">✓ Delivered</button>'
+          : '<button type="button" class="sc-btn-amber" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'ready\')">Mark Ready</button>';
+        var waBtn = (isReady && o.customerPhone)
+          ? '<a href="https://wa.me/91' + encodeURIComponent(o.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (o.customerName || '') + ', your Sugar Cubes Hopes order ' + o.id + ' is READY for pickup!') + '" target="_blank" style="padding:10px 12px;border-radius:12px;background:#dcfce7;color:#166534;font-size:0.78rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
+          : '';
+        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+              '<span style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
+              statusPill +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-secondary);">' + (o.items || '') + ' (₹' + (o.total || 0) + ') · ' + ((o.fulfillment || 'pickup').toUpperCase()) + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + waBtn + actionBtn + '</div>' +
+        '</div>';
+      }).join('');
+    };
+
+    window.scResolveFeedback = async function (fbId) {
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'resolve', id: fbId })
+        });
+      } catch (e) {}
+      window.scLoadOwnerFeedback();
+    };
+
+    window.scLoadOwnerFeedback = async function () {
+      var listEl = document.getElementById('scOwnerFeedbackList');
+      if (!listEl) return;
+      var items = [];
+      try {
+        var r = await fetch('/api/feedback');
+        if (r.ok) {
+          var d = await r.json();
+          if (Array.isArray(d)) items = d;
+        }
+      } catch (e) {}
+      if (items.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px;text-align:center;font-size:0.8rem;color:var(--text-muted);background:#faf6ef;border-radius:12px;">No private feedback right now.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map(function (fb) {
+        var wa = fb.customerPhone
+          ? '<a href="https://wa.me/91' + encodeURIComponent(fb.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (fb.customerName || '') + ', thank you for your feedback at Sugar Cubes Hopes!') + '" target="_blank" style="padding:8px 12px;border-radius:10px;background:#dcfce7;color:#166534;font-size:0.76rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
+          : '';
+        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:0.86rem;font-weight:800;color:var(--text-pure);">' + (fb.customerName || 'Customer') + (fb.customerPhone ? ' · ' + fb.customerPhone : '') + '</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">“' + (fb.message || '') + '”</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' + wa + '<button type="button" class="sc-btn-dark" style="padding:8px 12px;font-size:0.76rem;" onclick="window.scResolveFeedback(\'' + fb.id + '\')">Resolve</button></div>' +
+        '</div>';
+      }).join('');
+    };
+
+    setInterval(function () { window.scLoadOwnerOrders(); window.scLoadOwnerFeedback(); }, 4000);
+    window.scLoadOwnerOrders();
+    window.scLoadOwnerFeedback();
+  </script>
+</body>
+
+</html>
