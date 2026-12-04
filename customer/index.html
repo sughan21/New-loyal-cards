@@ -2613,6 +2613,9 @@
             if (prevSeen !== seenKey && window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
               localStorage.setItem('sc_seen_special_key', seenKey);
               window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
+              if ('Notification' in window && Notification.permission === 'granted') {
+                try { new Notification('Sugar Cubes Hopes', { body: "✨ Today's Special: " + spName }); } catch (e) {}
+              }
             }
           }
         } catch (e) {}

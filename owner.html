@@ -1387,7 +1387,8 @@
       try {
         localStorage.setItem('sc_todays_special', JSON.stringify({
           name: nameEl.value.trim(),
-          price: priceEl ? priceEl.value.trim() : ''
+          price: priceEl ? priceEl.value.trim() : '',
+          updatedAt: Date.now()
         }));
       } catch (e) {}
       if (msgEl) {
