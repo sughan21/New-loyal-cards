@@ -212,6 +212,43 @@
   <script src="js/vendor/confetti.browser.min.js"
     onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
   <script>if (!window.confetti) document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
+  <style>
+    @media (min-width: 900px) {
+      .sc-owner-shell {
+        max-width: 1320px !important;
+        margin: 0 auto !important;
+        padding: 24px !important;
+        gap: 24px !important;
+        grid-template-columns: 260px minmax(0, 1fr) !important;
+        align-items: start !important;
+      }
+      .sc-owner-sidebar {
+        position: sticky !important;
+        top: 24px !important;
+        min-height: calc(100vh - 48px) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        border-radius: 24px !important;
+        padding: 20px 16px !important;
+        box-shadow: 0 18px 40px rgba(28, 18, 12, 0.16) !important;
+      }
+      .sc-owner-main {
+        min-width: 0 !important;
+      }
+      .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        align-items: stretch !important;
+      }
+      .stats-grid .stat-card {
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+    }
+  </style>
 </head>
 
 <body class="store-mode-active">
