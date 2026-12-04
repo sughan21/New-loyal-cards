@@ -654,7 +654,7 @@
             Ready in about 15 min — we will notify you.
           </div>
 
-          <div class="sc-order-sticky">
+          <div id="scOrderStickyBar" class="sc-order-sticky" style="display:none;position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom, 0px));z-index:95;box-shadow:0 12px 28px rgba(28,18,12,0.28);max-width:440px;margin:0 auto;">
             <div>
               <div id="scCartMeta" style="font-size: 0.74rem; color: #e4b580; font-weight: 700;">1 item · +1 tick when paid</div>
               <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">₹140</div>
@@ -2391,8 +2391,10 @@
         });
         const metaEl = document.getElementById('scCartMeta');
         const totalEl = document.getElementById('scCartTotal');
+        const stickyBar = document.getElementById('scOrderStickyBar');
         if (metaEl) metaEl.textContent = count + (count === 1 ? ' item' : ' items') + ' · +1 tick when paid';
         if (totalEl) totalEl.textContent = count > 0 ? 'Ready to order' : 'Select items';
+        if (stickyBar) stickyBar.style.display = count > 0 ? 'flex' : 'none';
       }
 
       function syncHomeSummary() {
