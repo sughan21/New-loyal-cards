@@ -660,6 +660,11 @@
             </div>
             <button type="button" class="sc-btn-amber" onclick="window.scPlaceOrder()">Place order</button>
           </div>
+
+          <div id="scCustomerOrderHistoryWrap" style="margin-top:16px;display:none;">
+            <div style="font-size:0.86rem;font-weight:800;color:#1c120c;margin-bottom:8px;">Your Order History</div>
+            <div id="scCustomerOrderHistory" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
         </div>
 
         <!-- TAB 4: MY CARD (Full 11-Tick Loyalty Pass, Vouchers, Stats & History) -->
@@ -2342,29 +2347,85 @@
       }
 
       async function pollMyOrderStatus() {
-        const activeId = localStorage.getItem('sc_active_order_id');
-        if (!activeId) return;
+        let orders = [];
         try {
-          const resp = await fetch('/api/orders');
-          if (!resp.ok) return;
-          const orders = await resp.json();
-          const mine = Array.isArray(orders) ? orders.find(function (o) { return o.id === activeId; }) : null;
-          if (!mine) return;
-          const prevStatus = localStorage.getItem('sc_active_order_status');
-          renderCustomerOrderBanner(mine);
-          if (mine.status === 'ready' && prevStatus !== 'ready') {
-            localStorage.setItem('sc_active_order_status', 'ready');
-            if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
-              try { window.audioPlayer.playChime(); } catch (e) {}
+          if (window.supabaseDB && window.supabaseDB.client) {
+            const sbRes = await window.supabaseDB.client.from('orders').select('*').order('created_at', { ascending: false }).limit(20);
+            if (!sbRes.error && Array.isArray(sbRes.data)) {
+              orders = sbRes.data.map(function (row) {
+                return {
+                  id: row.id,
+                  customerName: row.customer_name || 'Customer',
+                  customerPhone: row.phone || '',
+                  items: Array.isArray(row.items) ? row.items.join(', ') : (row.items || ''),
+                  status: (row.status || 'placed').toLowerCase(),
+                  fulfillment: row.notes || 'pickup'
+                };
+              });
             }
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
-            }
-          } else if (mine.status === 'delivered') {
-            localStorage.removeItem('sc_active_order_id');
-            localStorage.removeItem('sc_active_order_status');
           }
         } catch (e) {}
+        if (orders.length === 0) {
+          try {
+            const resp = await fetch('/api/orders');
+            if (resp.ok) {
+              const data = await resp.json();
+              if (Array.isArray(data)) orders = data;
+            }
+          } catch (e) {}
+        }
+        if (orders.length === 0) {
+          try {
+            const localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+            if (Array.isArray(localOrders)) orders = localOrders;
+          } catch (e) {}
+        }
+
+        const activeId = localStorage.getItem('sc_active_order_id');
+        if (activeId) {
+          const mine = orders.find(function (o) { return o && o.id === activeId; });
+          if (mine) {
+            const prevStatus = localStorage.getItem('sc_active_order_status');
+            renderCustomerOrderBanner(mine);
+            if (mine.status === 'ready' && prevStatus !== 'ready') {
+              localStorage.setItem('sc_active_order_status', 'ready');
+              if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
+                try { window.audioPlayer.playChime(); } catch (e) {}
+              }
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
+              }
+            } else if (mine.status === 'delivered') {
+              localStorage.removeItem('sc_active_order_id');
+              localStorage.removeItem('sc_active_order_status');
+            }
+          }
+        }
+
+        const histWrap = document.getElementById('scCustomerOrderHistoryWrap');
+        const histEl = document.getElementById('scCustomerOrderHistory');
+        if (histWrap && histEl) {
+          if (orders.length === 0) {
+            histWrap.style.display = 'none';
+          } else {
+            histWrap.style.display = 'block';
+            histEl.innerHTML = orders.slice(0, 10).map(function (o) {
+              const st = (o.status || 'placed').toLowerCase();
+              const pill = st === 'delivered'
+                ? '<span style="font-size:0.68rem;font-weight:800;color:#475569;background:#e2e8f0;padding:3px 8px;border-radius:999px;">✓ Picked Up</span>'
+                : st === 'ready'
+                  ? '<span style="font-size:0.68rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:999px;">✓ Ready</span>'
+                  : '<span style="font-size:0.68rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 8px;border-radius:999px;">⏳ Placed</span>';
+              return '<div style="background:rgba(255,255,255,0.82);border:1px solid #e5dac9;border-radius:14px;padding:11px 13px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">' +
+                  '<span style="font-size:0.82rem;font-weight:800;color:#1c120c;">' + escapeHtml(o.id) + '</span>' +
+                  pill +
+                '</div>' +
+                '<div style="font-size:0.74rem;color:#6f5a47;">' + escapeHtml(o.items || '') + '</div>' +
+              '</div>';
+            }).join('');
+          }
+        }
       }
       setInterval(pollMyOrderStatus, 4000);
       pollMyOrderStatus();
