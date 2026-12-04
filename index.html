@@ -1829,12 +1829,17 @@
           return { text: nextMsg, pick: null };
         }
 
-        // 4. Today's Special & Menu queries
-        if (/special|today/i.test(lower)) {
+        // 4. Today's Special & Menu queries (only when explicitly asked, not when "today" appears in a mood)
+        if (/(today'?s\s*special|what'?s\s*special|\bspecial\b)/i.test(lower)) {
           const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Triple Chocolate Cake';
+          const spNorm = spTitle.toLowerCase().trim();
+          const spMatch = MENU_ITEMS.find(function (m) {
+            const n = m.name.toLowerCase();
+            return n === spNorm || n.includes(spNorm) || spNorm.includes(n);
+          });
           return {
             text: 'Today\'s special is ' + spTitle + ' — really good if you want something fresh!',
-            pick: pickById('triple-choco-cake')
+            pick: spMatch || pickById('triple-choco-cake')
           };
         }
         if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
