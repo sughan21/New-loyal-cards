@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Supabase Edge Function: sweet-chat
 // Deploy with: supabase functions deploy sweet-chat
 // Set secret:  supabase secrets set GEMINI_API_KEY=your_key_here
