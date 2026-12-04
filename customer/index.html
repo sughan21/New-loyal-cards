@@ -542,7 +542,7 @@
           </div>
 
           <!-- Most Ordered Favorite Card (Home) -->
-          <div id="scHomeFavOrderCard" class="sc-special-card" onclick="window.scSwitchTab('order')" style="display:none;flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
+          <div id="scHomeFavOrderCard" class="sc-special-card" onclick="window.scOrderMostOrdered()" style="display:none;flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
             <div style="display:flex;align-items:center;gap:12px;">
               <div id="scHomeFavIcon" class="sc-special-thumb">🍮</div>
               <div style="min-width:0;flex:1;">
@@ -2483,6 +2483,18 @@
           }
         }
       }
+
+      window.scOrderMostOrdered = function () {
+        const favTitle = document.getElementById('scHomeFavTitle')?.textContent?.trim();
+        const match = (typeof MENU_ITEMS !== 'undefined' && Array.isArray(MENU_ITEMS) && favTitle)
+          ? MENU_ITEMS.find(function (m) { return m.name.toLowerCase() === favTitle.toLowerCase(); })
+          : null;
+        if (match) {
+          cart[match.id] = (cart[match.id] || 0) + 1;
+          renderOrderList();
+        }
+        window.scSwitchTab('order');
+      };
 
       window.scOpenOrderHistoryPage = function () {
         const pg = document.getElementById('scOrderHistoryPage');
