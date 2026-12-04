@@ -1345,6 +1345,23 @@
         return;
       }
       try {
+        var localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+        if (Array.isArray(localOrders)) {
+          localOrders = localOrders.map(function (o) {
+            return (o && o.id === orderId) ? Object.assign({}, o, { status: newStatus }) : o;
+          });
+          localStorage.setItem('sc_orders', JSON.stringify(localOrders));
+        }
+        if (localStorage.getItem('sc_active_order_id') === orderId) {
+          localStorage.setItem('sc_active_order_status', newStatus);
+        }
+      } catch (e) {}
+      try {
+        if (window.supabaseDB && window.supabaseDB.client) {
+          await window.supabaseDB.client.from('orders').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', orderId);
+        }
+      } catch (e) {}
+      try {
         await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
