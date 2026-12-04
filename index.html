@@ -2263,26 +2263,49 @@
         const custName = document.getElementById('customerGreetingName')?.textContent?.trim() || 'Customer';
         const custPhone = document.getElementById('cardMemberPhone')?.textContent?.trim() || '';
         const orderId = 'ORD-' + Math.floor(100 + Math.random() * 900);
+        const orderPayload = {
+          id: orderId,
+          customerName: custName,
+          customerPhone: custPhone,
+          fulfillment: fulfillment,
+          pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery',
+          items: orderedItems.join(', '),
+          total: total,
+          status: 'placed',
+          createdAt: new Date().toISOString()
+        };
+        try {
+          const localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+          localOrders.unshift(orderPayload);
+          localStorage.setItem('sc_orders', JSON.stringify(localOrders.slice(0, 50)));
+        } catch (e) {}
+        try {
+          if (window.supabaseDB && window.supabaseDB.client) {
+            await window.supabaseDB.client.from('orders').insert([{
+              id: orderId,
+              phone: custPhone || 'guest',
+              customer_name: custName,
+              items: orderedItems,
+              total: total,
+              status: 'placed',
+              notes: fulfillment + ' · ' + orderPayload.pickupSlot
+            }]);
+          }
+        } catch (e) {}
         try {
           await fetch('/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'create',
-              id: orderId,
-              customerName: custName,
-              customerPhone: custPhone,
-              fulfillment: fulfillment,
-              pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery',
-              items: orderedItems.join(', '),
-              total: total
-            })
+            body: JSON.stringify(Object.assign({ action: 'create' }, orderPayload))
           });
-          localStorage.setItem('sc_active_order_id', orderId);
-          localStorage.setItem('sc_active_order_status', 'placed');
-          renderCustomerOrderBanner({ id: orderId, status: 'placed', items: orderedItems.join(', '), total: total });
-        } catch (e) {
-          alert('Order placed (' + orderId + ')!');
+        } catch (e) {}
+        localStorage.setItem('sc_active_order_id', orderId);
+        localStorage.setItem('sc_active_order_status', 'placed');
+        renderCustomerOrderBanner({ id: orderId, status: 'placed', items: orderedItems.join(', '), total: total });
+        Object.keys(cart).forEach(function (k) { cart[k] = 0; });
+        renderOrderList();
+        if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+          window.loyaltyApp.showToast('✅ Order ' + orderId + ' placed!', 'success');
         }
       };
 

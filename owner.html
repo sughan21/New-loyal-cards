@@ -1359,12 +1359,38 @@
       if (!listEl) return;
       var orders = [];
       try {
-        var r = await fetch('/api/orders');
-        if (r.ok) {
-          var data = await r.json();
-          if (Array.isArray(data)) orders = data;
+        if (window.supabaseDB && window.supabaseDB.client) {
+          var sbRes = await window.supabaseDB.client.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+          if (!sbRes.error && Array.isArray(sbRes.data)) {
+            orders = sbRes.data.map(function (row) {
+              return {
+                id: row.id,
+                customerName: row.customer_name || 'Customer',
+                customerPhone: row.phone || '',
+                items: Array.isArray(row.items) ? row.items.join(', ') : (row.items || ''),
+                total: row.total || 0,
+                status: (row.status || 'placed').toLowerCase(),
+                fulfillment: row.notes || 'pickup'
+              };
+            });
+          }
         }
       } catch (e) {}
+      if (orders.length === 0) {
+        try {
+          var r = await fetch('/api/orders');
+          if (r.ok) {
+            var data = await r.json();
+            if (Array.isArray(data)) orders = data;
+          }
+        } catch (e) {}
+      }
+      if (orders.length === 0) {
+        try {
+          var localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+          if (Array.isArray(localOrders)) orders = localOrders;
+        } catch (e) {}
+      }
 
       var active = orders.filter(function (o) { return o && o.status !== 'delivered'; });
       var bDesk = document.getElementById('scOwnerOrdersBadge');
@@ -1378,9 +1404,6 @@
           b.style.display = 'none';
         }
       });
-      if (orders.length === 0 && scSampleOrder.status !== 'delivered') {
-        active = [scSampleOrder];
-      }
 
       if (active.length === 0) {
         listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:0.82rem;color:var(--text-muted);background:#faf6ef;border-radius:14px;">No pending orders right now. New customer orders appear here automatically!</div>';
