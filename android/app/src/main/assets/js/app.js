@@ -72,10 +72,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.17";
+      : "1.6.24";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 46;
+      : 53;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -3794,41 +3794,28 @@ class LoyaltyApp {
       totalGiftsCount.innerText = this.currentUser.giftsEarned || 0;
     }
 
-    // History Log (Only show actual stamps, gifts, and initial welcome joining)
+    // History Log (Synced with Rewards only)
     const historyList = document.getElementById('customerHistoryList');
     if (historyList) {
-      const validHistoryTypes = new Set(['stamp', 'stamp_cancelled', 'reward', 'joined']);
+      const validHistoryTypes = new Set(['reward']);
       const displayHistory = (this.currentUser.history || []).filter(item => {
         if (!item || !item.type) return false;
         if (!validHistoryTypes.has(item.type)) return false;
-        if (typeof item.note === 'string' && (item.note.includes('System Update Alert') || item.note.includes('Seamless 1-tap updates') || item.note.includes('Update verified'))) return false;
         return true;
       });
 
       if (displayHistory.length === 0) {
-        historyList.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-dark); font-size:0.8rem;">No activity yet. Scan your first store QR after purchasing!</div>`;
+        historyList.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-dark); font-size:0.8rem;">No rewards redeemed yet. Collect ticks to unlock your first reward!</div>`;
       } else {
         historyList.innerHTML = displayHistory.map(item => {
-          let tagText = '✓ STAMP';
-          let tagColor = '#10b981';
-          let tagBg = 'rgba(16, 185, 129, 0.12)';
-          if (item.type === 'reward') {
-            tagText = '🎁 REDEEMED';
-            tagColor = '#d97706';
-            tagBg = 'rgba(217, 119, 6, 0.12)';
-          } else if (item.type === 'stamp_cancelled') {
-            tagText = '↩️ REMOVED';
-            tagColor = '#ef4444';
-            tagBg = 'rgba(239, 68, 68, 0.12)';
-          } else if (item.type === 'joined') {
-            tagText = '★ JOINED';
-            tagColor = '#78716c';
-            tagBg = 'rgba(120, 113, 108, 0.12)';
-          }
+          const cleanNote = String(item.note || '').replace(/^\?\?\s*/, '🎁 ');
+          const tagText = '🎁 REDEEMED';
+          const tagColor = '#d97706';
+          const tagBg = 'rgba(217, 119, 6, 0.12)';
           return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--border-subtle); font-size:0.82rem; gap:12px;">
               <div style="flex:1;">
-                <div style="font-weight:600; color:var(--text-primary); line-height:1.4;">${item.note}</div>
+                <div style="font-weight:600; color:var(--text-primary); line-height:1.4;">${cleanNote}</div>
                 <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${item.date}</div>
               </div>
               <span style="font-size:0.7rem; font-weight:700; color:${tagColor}; background:${tagBg}; padding:4px 8px; border-radius:6px; white-space:nowrap;">

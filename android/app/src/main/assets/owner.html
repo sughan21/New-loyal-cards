@@ -212,6 +212,46 @@
   <script src="js/vendor/confetti.browser.min.js"
     onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
   <script>if (!window.confetti) document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
+  <style>
+    @media (min-width: 900px) {
+      .sc-owner-shell {
+        max-width: 1320px !important;
+        margin: 0 auto !important;
+        padding: 24px !important;
+        gap: 24px !important;
+        grid-template-columns: 260px minmax(0, 1fr) !important;
+        align-items: start !important;
+      }
+      .sc-owner-sidebar {
+        position: sticky !important;
+        top: 24px !important;
+        min-height: calc(100vh - 48px) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        border-radius: 24px !important;
+        padding: 20px 16px !important;
+        box-shadow: 0 18px 40px rgba(28, 18, 12, 0.16) !important;
+      }
+      .sc-owner-main {
+        min-width: 0 !important;
+      }
+      .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        align-items: stretch !important;
+      }
+      .stats-grid .stat-card {
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+      .sc-owner-header-settings {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 
 <body class="store-mode-active">
@@ -322,10 +362,11 @@
                 <img src="assets/logo.png?v=2026" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}"
                   alt="Sugar Cubes Hopes Logo" class="owner-badge-logo-img">
               </div>
-              <div style="min-width: 0;">
+              <div style="min-width: 0; flex: 1;">
                 <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff; line-height: 1.2;">Sugar Cubes Hopes</div>
                 <div style="font-size: 0.68rem; color: #cbb9ab;">Owner · Counter Terminal</div>
               </div>
+              <button type="button" class="sc-owner-header-settings" onclick="document.getElementById('ownerOpenSettingsBtn')?.click()" title="Store Settings" style="margin-left:auto;width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.1);color:#fff;font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">⚙️</button>
             </div>
 
             <nav class="sc-owner-nav" aria-label="Owner Terminal Navigation">
@@ -666,6 +707,37 @@
             </div>
             <div id="scOwnerSpecialSavedMsg" style="font-size:0.76rem;color:#059669;font-weight:700;display:none;">✓ Saved Today's Special!</div>
           </div>
+
+          <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">📋 Menu Manager</h3>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:2px 0 0;">Edit prices, enable/disable items, remove items, or add new treats.</p>
+              </div>
+              <button type="button" class="sc-btn-dark" style="padding:7px 12px;font-size:0.74rem;" onclick="window.scResetMenuDefault()">Reset PDF Default</button>
+            </div>
+
+            <div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:0.78rem;font-weight:800;color:var(--text-pure);">➕ Add New Menu Item</div>
+              <input id="scNewMenuName" type="text" class="custom-input" placeholder="Item name (e.g. Lotus Biscoff Cake)" style="padding:9px 11px;font-size:0.82rem;width:100%;box-sizing:border-box;" />
+              <div style="display:grid;grid-template-columns:1.5fr 84px 52px;gap:6px;">
+                <select id="scNewMenuCat" class="custom-input" style="padding:8px 8px;font-size:0.78rem;">
+                  <option value="Tres Leches">Tres Leches</option>
+                  <option value="Cakes">Cakes</option>
+                  <option value="Brownies">Brownies</option>
+                  <option value="Hot Choco">Hot Choco</option>
+                  <option value="Shakes">Shakes</option>
+                  <option value="Savoury">Savoury</option>
+                  <option value="Platters">Platters</option>
+                </select>
+                <input id="scNewMenuPrice" type="number" class="custom-input" placeholder="₹ Price" style="padding:8px 8px;font-size:0.8rem;" />
+                <input id="scNewMenuIcon" type="text" class="custom-input" value="🍰" style="padding:8px 6px;font-size:0.85rem;text-align:center;" />
+              </div>
+              <button type="button" class="primary-btn" style="padding:10px 14px;font-size:0.82rem;" onclick="window.scAddMenuItem()">Add to Menu</button>
+            </div>
+
+            <div id="scOwnerMenuManagerList" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;"></div>
+          </div>
         </div>
 
         <!-- PANEL 5: STORE QR & SECURITY -->
@@ -793,10 +865,7 @@
           <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('qr')">
             <span>📷</span><span>Store QR</span>
           </button>
-          <button type="button" class="sc-owner-more-item" onclick="document.getElementById('scOwnerMoreSheet')?.classList.remove('open'); document.getElementById('ownerDashboardSettingsBtn')?.click();">
-            <span>⚙️</span><span>Settings</span>
-          </button>
-          <a href="index.html" class="sc-owner-more-item">
+          <a href="index.html" class="sc-owner-more-item" style="grid-column: 1 / -1; justify-content: center;">
             <span>🎟️</span><span>Customer Pass ↗</span>
           </a>
         </div>
@@ -1318,7 +1387,8 @@
       try {
         localStorage.setItem('sc_todays_special', JSON.stringify({
           name: nameEl.value.trim(),
-          price: priceEl ? priceEl.value.trim() : ''
+          price: priceEl ? priceEl.value.trim() : '',
+          updatedAt: Date.now()
         }));
       } catch (e) {}
       if (msgEl) {
@@ -1345,6 +1415,23 @@
         return;
       }
       try {
+        var localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+        if (Array.isArray(localOrders)) {
+          localOrders = localOrders.map(function (o) {
+            return (o && o.id === orderId) ? Object.assign({}, o, { status: newStatus }) : o;
+          });
+          localStorage.setItem('sc_orders', JSON.stringify(localOrders));
+        }
+        if (localStorage.getItem('sc_active_order_id') === orderId) {
+          localStorage.setItem('sc_active_order_status', newStatus);
+        }
+      } catch (e) {}
+      try {
+        if (window.supabaseDB && window.supabaseDB.client) {
+          await window.supabaseDB.client.from('orders').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', orderId);
+        }
+      } catch (e) {}
+      try {
         await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1359,12 +1446,38 @@
       if (!listEl) return;
       var orders = [];
       try {
-        var r = await fetch('/api/orders');
-        if (r.ok) {
-          var data = await r.json();
-          if (Array.isArray(data)) orders = data;
+        if (window.supabaseDB && window.supabaseDB.client) {
+          var sbRes = await window.supabaseDB.client.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+          if (!sbRes.error && Array.isArray(sbRes.data)) {
+            orders = sbRes.data.map(function (row) {
+              return {
+                id: row.id,
+                customerName: row.customer_name || 'Customer',
+                customerPhone: row.phone || '',
+                items: Array.isArray(row.items) ? row.items.join(', ') : (row.items || ''),
+                total: row.total || 0,
+                status: (row.status || 'placed').toLowerCase(),
+                fulfillment: row.notes || 'pickup'
+              };
+            });
+          }
         }
       } catch (e) {}
+      if (orders.length === 0) {
+        try {
+          var r = await fetch('/api/orders');
+          if (r.ok) {
+            var data = await r.json();
+            if (Array.isArray(data)) orders = data;
+          }
+        } catch (e) {}
+      }
+      if (orders.length === 0) {
+        try {
+          var localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+          if (Array.isArray(localOrders)) orders = localOrders;
+        } catch (e) {}
+      }
 
       var active = orders.filter(function (o) { return o && o.status !== 'delivered'; });
       var bDesk = document.getElementById('scOwnerOrdersBadge');
@@ -1378,9 +1491,6 @@
           b.style.display = 'none';
         }
       });
-      if (orders.length === 0 && scSampleOrder.status !== 'delivered') {
-        active = [scSampleOrder];
-      }
 
       if (active.length === 0) {
         listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:0.82rem;color:var(--text-muted);background:#faf6ef;border-radius:14px;">No pending orders right now. New customer orders appear here automatically!</div>';
@@ -1390,26 +1500,182 @@
       listEl.innerHTML = active.map(function (o) {
         var isReady = o.status === 'ready';
         var statusPill = isReady
-          ? '<span style="font-size:0.7rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 9px;border-radius:999px;">✓ Ready · Customer Notified</span>'
-          : '<span style="font-size:0.7rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 9px;border-radius:999px;">⏳ Placed</span>';
+          ? '<span style="font-size:0.7rem;font-weight:800;color:#065f46;background:#d1fae5;padding:4px 10px;border-radius:999px;white-space:nowrap;">✓ Ready</span>'
+          : '<span style="font-size:0.7rem;font-weight:800;color:#92400e;background:#fef3c7;padding:4px 10px;border-radius:999px;white-space:nowrap;">⏳ Placed</span>';
         var actionBtn = isReady
-          ? '<button type="button" class="sc-btn-dark" style="background:#059669;" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'delivered\')">✓ Delivered</button>'
-          : '<button type="button" class="sc-btn-amber" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'ready\')">Mark Ready</button>';
+          ? '<button type="button" class="sc-btn-dark" style="background:#059669;flex:1;justify-content:center;" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'delivered\')">✓ Delivered</button>'
+          : '<button type="button" class="sc-btn-amber" style="width:100%;justify-content:center;" onclick="window.scOwnerUpdateOrder(\'' + o.id + '\', \'ready\')">Mark Ready</button>';
         var waBtn = (isReady && o.customerPhone)
-          ? '<a href="https://wa.me/91' + encodeURIComponent(o.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (o.customerName || '') + ', your Sugar Cubes Hopes order ' + o.id + ' is READY for pickup!') + '" target="_blank" style="padding:10px 12px;border-radius:12px;background:#dcfce7;color:#166534;font-size:0.78rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
+          ? '<a href="https://wa.me/91' + encodeURIComponent(o.customerPhone.replace(/\D/g, '').slice(-10)) + '?text=' + encodeURIComponent('Hi ' + (o.customerName || '') + ', your Sugar Cubes Hopes order ' + o.id + ' is READY for pickup!') + '" target="_blank" style="flex:1;text-align:center;padding:10px 12px;border-radius:12px;background:#dcfce7;color:#166534;font-size:0.8rem;font-weight:700;text-decoration:none;">WhatsApp</a>'
           : '';
-        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
-          '<div style="min-width:0;flex:1;">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-              '<span style="font-size:0.9rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
-              statusPill +
-            '</div>' +
-            '<div style="font-size:0.78rem;color:var(--text-secondary);">' + (o.items || '') + ' (₹' + (o.total || 0) + ') · ' + ((o.fulfillment || 'pickup').toUpperCase()) + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + '</div>' +
+        return '<div style="background:#faf6ef;border:1px solid var(--border-subtle);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<span style="font-size:0.92rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
+            statusPill +
           '</div>' +
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + waBtn + actionBtn + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">' + (o.items || '') + ' · <strong>' + ((o.fulfillment || 'pickup').toUpperCase()) + '</strong>' + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;width:100%;">' + waBtn + actionBtn + '</div>' +
         '</div>';
       }).join('');
     };
+
+    var SC_DEFAULT_OWNER_MENU = [
+      { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🥛', mustTry: true },
+      { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🍮', mustTry: true },
+      { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, icon: '🌹', mustTry: false },
+      { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', price: 160, enabled: true, icon: '🥭', mustTry: false },
+      { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', price: 180, enabled: true, icon: '☕', mustTry: true },
+      { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', price: 150, enabled: true, icon: '🍫', mustTry: true },
+      { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', price: 175, enabled: true, icon: '☁️', mustTry: true },
+      { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', price: 170, enabled: true, icon: '🍰', mustTry: true },
+      { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', price: 160, enabled: true, icon: '🧀', mustTry: false },
+      { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', price: 150, enabled: true, icon: '🍯', mustTry: false },
+      { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', price: 150, enabled: true, icon: '🧊', mustTry: true },
+      { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', price: 70, enabled: true, icon: '🍌', mustTry: false },
+      { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', price: 140, enabled: true, icon: '🍓', mustTry: false },
+      { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', price: 100, enabled: true, icon: '🍫', mustTry: true },
+      { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', price: 70, enabled: true, icon: '🟫', mustTry: false },
+      { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', price: 150, enabled: true, icon: '🔥', mustTry: false },
+      { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', price: 70, enabled: true, icon: '🍡', mustTry: false },
+      { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', price: 150, enabled: true, icon: '🥣', mustTry: false },
+      { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', price: 100, enabled: true, icon: '🍨', mustTry: false },
+      { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', price: 120, enabled: true, icon: '☕', mustTry: true },
+      { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', price: 140, enabled: true, icon: '🍪', mustTry: false },
+      { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', price: 150, enabled: true, icon: '🍪', mustTry: false },
+      { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', price: 180, enabled: true, icon: '🍦', mustTry: false },
+      { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', price: 140, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', price: 140, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', price: 160, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', price: 160, enabled: true, icon: '🍓', mustTry: false },
+      { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', price: 150, enabled: true, icon: '🥤', mustTry: false },
+      { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', price: 120, enabled: true, icon: '🧀', mustTry: false },
+      { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', price: 70, enabled: true, icon: '🥟', mustTry: false },
+      { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', price: 89, enabled: true, icon: '🥟', mustTry: false },
+      { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', price: 79, enabled: true, icon: '🍟', mustTry: false },
+      { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', price: 99, enabled: true, icon: '🌶️', mustTry: false },
+      { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, icon: '🎉', mustTry: false }
+    ];
+
+    function scGetOwnerMenu() {
+      try {
+        var saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (e) {}
+      return SC_DEFAULT_OWNER_MENU.map(function (m) { return Object.assign({}, m); });
+    }
+
+    function scSaveOwnerMenu(list) {
+      localStorage.setItem('sc_menu_items', JSON.stringify(list));
+      window.scRenderOwnerMenuManager();
+    }
+
+    var scEditingMenuIdx = -1;
+
+    window.scRenderOwnerMenuManager = function () {
+      var listEl = document.getElementById('scOwnerMenuManagerList');
+      if (!listEl) return;
+      var items = scGetOwnerMenu();
+      listEl.innerHTML = items.map(function (item, idx) {
+        var isOn = item.enabled !== false;
+        var isEditing = (scEditingMenuIdx === idx);
+        var editRow = isEditing
+          ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5dac9;display:grid;grid-template-columns:1fr 78px auto;gap:6px;align-items:center;">' +
+              '<input id="scEditMenuName_' + idx + '" type="text" class="custom-input" value="' + String(item.name || '').replace(/"/g, '&quot;') + '" style="padding:7px 9px;font-size:0.78rem;" />' +
+              '<input id="scEditMenuPrice_' + idx + '" type="number" class="custom-input" value="' + (item.price || 0) + '" style="padding:7px 8px;font-size:0.78rem;text-align:center;" />' +
+              '<button type="button" onclick="window.scSaveMenuEdit(' + idx + ')" style="padding:7px 11px;border-radius:9px;border:none;background:#1c120c;color:#fff;font-size:0.74rem;font-weight:800;cursor:pointer;">Save</button>' +
+            '</div>'
+          : '';
+        return '<div style="padding:11px 12px;border-radius:14px;background:' + (isOn ? '#fff' : '#f3f4f6') + ';border:1px solid var(--border-subtle);opacity:' + (isOn ? '1' : '0.68') + ';">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">' +
+              '<span style="font-size:1.15rem;flex-shrink:0;">' + (item.icon || '🍰') + '</span>' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:0.84rem;font-weight:800;color:var(--text-pure);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.name + '</div>' +
+                '<div style="font-size:0.72rem;color:var(--text-secondary);font-weight:700;">₹' + (item.price || 0) + ' · ' + item.cat + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">' +
+              '<label class="toggle-switch" style="transform:scale(0.82);margin:0;">' +
+                '<input type="checkbox" ' + (isOn ? 'checked' : '') + ' onchange="window.scToggleMenuEnabled(' + idx + ')" />' +
+                '<span class="toggle-slider"></span>' +
+              '</label>' +
+              '<button type="button" onclick="window.scStartMenuEdit(' + idx + ')" title="Edit" style="padding:6px 9px;border-radius:9px;border:1px solid #e5dac9;background:#faf6ef;color:#1c120c;font-size:0.74rem;font-weight:800;cursor:pointer;">✏️</button>' +
+              '<button type="button" onclick="window.scRemoveMenuItem(' + idx + ')" title="Remove" style="padding:6px 8px;border-radius:9px;border:none;background:#fee2e2;color:#991b1b;font-size:0.74rem;font-weight:800;cursor:pointer;">🗑️</button>' +
+            '</div>' +
+          '</div>' +
+          editRow +
+        '</div>';
+      }).join('');
+    };
+
+    window.scStartMenuEdit = function (idx) {
+      scEditingMenuIdx = (scEditingMenuIdx === idx) ? -1 : idx;
+      window.scRenderOwnerMenuManager();
+    };
+
+    window.scSaveMenuEdit = function (idx) {
+      var items = scGetOwnerMenu();
+      var nEl = document.getElementById('scEditMenuName_' + idx);
+      var pEl = document.getElementById('scEditMenuPrice_' + idx);
+      if (items[idx]) {
+        if (nEl && nEl.value.trim()) items[idx].name = nEl.value.trim();
+        if (pEl) items[idx].price = Math.max(0, parseInt(pEl.value, 10) || 0);
+        scEditingMenuIdx = -1;
+        scSaveOwnerMenu(items);
+      }
+    };
+
+    window.scUpdateMenuPrice = function (idx, val) {
+      var items = scGetOwnerMenu();
+      if (items[idx]) {
+        items[idx].price = Math.max(0, parseInt(val, 10) || 0);
+        scSaveOwnerMenu(items);
+      }
+    };
+
+    window.scToggleMenuEnabled = function (idx) {
+      var items = scGetOwnerMenu();
+      if (items[idx]) {
+        items[idx].enabled = (items[idx].enabled === false);
+        scSaveOwnerMenu(items);
+      }
+    };
+
+    window.scRemoveMenuItem = function (idx) {
+      var items = scGetOwnerMenu();
+      items.splice(idx, 1);
+      scSaveOwnerMenu(items);
+    };
+
+    window.scAddMenuItem = function () {
+      var nameEl = document.getElementById('scNewMenuName');
+      var catEl = document.getElementById('scNewMenuCat');
+      var priceEl = document.getElementById('scNewMenuPrice');
+      var iconEl = document.getElementById('scNewMenuIcon');
+      var name = (nameEl && nameEl.value || '').trim();
+      var price = parseInt(priceEl && priceEl.value || '0', 10) || 0;
+      if (!name) return;
+      var items = scGetOwnerMenu();
+      items.unshift({
+        id: 'custom-' + Date.now(),
+        name: name,
+        cat: (catEl && catEl.value) || 'Cakes',
+        price: price,
+        enabled: true,
+        icon: (iconEl && iconEl.value) || '🍰',
+        mustTry: false
+      });
+      if (nameEl) nameEl.value = '';
+      if (priceEl) priceEl.value = '';
+      scSaveOwnerMenu(items);
+    };
+
+    window.scResetMenuDefault = function () {
+      localStorage.removeItem('sc_menu_items');
+      window.scRenderOwnerMenuManager();
+    };
+
+    window.scRenderOwnerMenuManager();
 
     window.scResolveFeedback = async function (fbId) {
       try {

@@ -1,20 +1,21 @@
 ﻿{
-    "version": "1.6.17",
-    "versionCode": 46,
-    "target": "customer",
-    "customerVersion": "1.6.17",
-    "customerVersionCode": 46,
-    "ownerVersion": "1.6.17",
-    "ownerVersionCode": 46,
-    "releaseDate": "2026-12-03",
-    "title": "Sugar Cubes Hopes v1.6.17 Update",
-    "notes": "Official Update v1.6.17: Full 34-item Sugar Cubes menu, Liquid Glass UI, and Dessert Video Cards in Sweet Chat.",
-    "features": [
-        "Full 34-item Sugar Cubes Hopes menu (no prices) with Must Try badges",
-        "Looping Dessert Video Cards inside Sweet Chat matched to each mood",
-        "Full iPhone Liquid Glass UI & moving spring pill bottom navigation"
-    ],
-    "customerApk": "LoyaltyPass-Customer.apk",
-    "ownerApk": "StoreTerminal-Owner.apk",
-    "downloadUrl": "download.html"
+    "target":  "customer",
+    "version":  "1.6.24",
+    "customerVersion":  "1.6.24",
+    "broadcastVersion":  "1.6.24",
+    "broadcastByOwner":  true,
+    "broadcastAt":  1796387371363,
+    "customerVersionCode":  53,
+    "broadcastVersionCode":  53,
+    "ownerVersion":  "1.6.24",
+    "ownerVersionCode":  53,
+    "releaseDate":  "2026-12-04",
+    "title":  "Loyalty Pass Update",
+    "notes":  "Seamless 1-tap updates, faster cloud sync \u0026 iPhone pass support.",
+    "features":  [
+                     "Seamless 1-tap updates, faster cloud sync \u0026 iPhone pass support."
+                 ],
+    "customerApk":  "LoyaltyPass-Customer.apk",
+    "ownerApk":  "StoreTerminal-Owner.apk",
+    "downloadUrl":  "download.html"
 }
