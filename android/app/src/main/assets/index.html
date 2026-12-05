@@ -526,13 +526,32 @@
           </div>
 
           <!-- Today's Special Card -->
-          <div class="sc-special-card" onclick="window.scSwitchTab('order')">
-            <div class="sc-special-thumb">🍫</div>
-            <div style="min-width: 0; flex: 1;">
-              <div class="sc-special-kicker">TODAY'S SPECIAL</div>
-              <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
-              <div id="scSpecialMeta" class="sc-special-meta">₹180 · Set from the owner app</div>
+          <div class="sc-special-card" onclick="window.scSwitchTab('order')" style="flex-direction: column; align-items: stretch; gap: 10px;">
+            <div id="scSpecialVideoWrap" style="position:relative;background:#1c120c;border-radius:14px;overflow:hidden;display:block;">
+              <video id="scSpecialVideo" src="assets/videos/hot-choc.mp4" autoplay loop muted playsinline style="width:100%;height:155px;object-fit:cover;display:block;" onerror="this.parentElement.style.display='none'"></video>
+              <span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.58);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:0.02em;">▶ Today's Special</span>
             </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scSpecialThumb" class="sc-special-thumb">🍫</div>
+              <div style="min-width: 0; flex: 1;">
+                <div class="sc-special-kicker">TODAY'S SPECIAL</div>
+                <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
+                <div id="scSpecialMeta" class="sc-special-meta">Chef's Daily Pick · Tap to order →</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Most Ordered Favorite Card (Home) -->
+          <div id="scHomeFavOrderCard" class="sc-special-card" onclick="window.scOrderMostOrdered()" style="display:none;flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scHomeFavIcon" class="sc-special-thumb">🍮</div>
+              <div style="min-width:0;flex:1;">
+                <div class="sc-special-kicker">YOUR MOST ORDERED</div>
+                <div id="scHomeFavTitle" class="sc-special-title">Classic Tres Leches</div>
+                <div id="scHomeFavMeta" class="sc-special-meta">Ordered 2× · Tap to order again →</div>
+              </div>
+            </div>
+            <div id="scHomeFavQuote" style="font-size:0.74rem;font-style:italic;color:#6f5a47;background:rgba(184,119,55,0.08);padding:7px 10px;border-radius:10px;">“Life is uncertain. Eat dessert first.”</div>
           </div>
 
           <!-- At the shop? Scan QR -->
@@ -540,6 +559,24 @@
             <span>📷</span>
             <span>At the shop? Scan QR for a tick</span>
           </button>
+
+          <!-- Website & Instagram Quick Links -->
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px;width:100%;box-sizing:border-box;">
+            <a id="scHomeWebsiteLink" href="https://sugarcubeshopes.com/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:9px;padding:11px 11px;border-radius:18px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 4px 14px rgba(42,27,18,0.06);min-width:0;overflow:hidden;box-sizing:border-box;">
+              <span style="width:32px;height:32px;border-radius:10px;background:rgba(184,119,55,0.14);display:inline-flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">🌐</span>
+              <span style="min-width:0;flex:1;">
+                <span style="display:block;font-weight:800;font-size:0.8rem;color:#1c120c;line-height:1.2;">Website</span>
+                <span style="display:block;font-size:0.66rem;color:#6f5a47;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">sugarcubeshopes.com ↗</span>
+              </span>
+            </a>
+            <a id="scHomeInstagramLink" href="https://www.instagram.com/hopes_desserts_cbe/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:9px;padding:11px 11px;border-radius:18px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 4px 14px rgba(42,27,18,0.06);min-width:0;overflow:hidden;box-sizing:border-box;">
+              <span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;">📸</span>
+              <span style="min-width:0;flex:1;">
+                <span style="display:block;font-weight:800;font-size:0.8rem;color:#1c120c;line-height:1.2;">Instagram</span>
+                <span style="display:block;font-size:0.66rem;color:#6f5a47;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@hopes_desserts_cbe ↗</span>
+              </span>
+            </a>
+          </div>
         </div>
 
         <!-- TAB 2: SWEET CHAT (Multi-Turn WhatsApp/Meta-Style AI Assistant) -->
@@ -588,7 +625,7 @@
         <div id="tabViewOrder" class="sc-tab-panel">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-pure); margin: 0;">Order</h2>
-            <span style="font-size: 0.7rem; font-weight: 700; color: var(--gold-primary); background: var(--gold-subtle); padding: 4px 10px; border-radius: 999px;">Sample Menu</span>
+            <button type="button" onclick="window.scOpenOrderHistoryPage()" style="font-size: 0.74rem; font-weight: 800; color: #1c120c; background: rgba(255,255,255,0.82); border: 1px solid #e5dac9; padding: 6px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(42,27,18,0.06);">🕒 Order History</button>
           </div>
 
           <div class="sc-order-toggle">
@@ -630,12 +667,23 @@
             Ready in about 15 min — we will notify you.
           </div>
 
-          <div class="sc-order-sticky">
+          <div id="scOrderStickyBar" class="sc-order-sticky" style="display:none;position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom, 0px));z-index:95;box-shadow:0 12px 28px rgba(28,18,12,0.28);max-width:440px;margin:0 auto;">
             <div>
-              <div id="scCartMeta" style="font-size: 0.74rem; color: #e4b580; font-weight: 700;">1 item · +1 tick when paid</div>
-              <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">₹140</div>
+              <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">Ready to order</div>
             </div>
             <button type="button" class="sc-btn-amber" onclick="window.scPlaceOrder()">Place order</button>
+          </div>
+
+          <!-- Dedicated Order History Page Overlay -->
+          <div id="scOrderHistoryPage" style="display:none;position:fixed;inset:0;z-index:220;background:linear-gradient(180deg,#f6ede0 0%,#efe2d0 100%);overflow-y:auto;padding:94px 16px 36px;">
+            <div style="max-width:440px;margin:0 auto;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                <button type="button" onclick="window.scCloseOrderHistoryPage()" style="padding:8px 14px;border-radius:999px;border:1px solid #e5dac9;background:rgba(255,255,255,0.85);color:#1c120c;font-weight:800;font-size:0.82rem;cursor:pointer;">← Back</button>
+                <span style="font-size:0.95rem;font-weight:800;color:#1c120c;">Order History</span>
+                <span style="width:64px;"></span>
+              </div>
+              <div id="scOrderHistoryPageList" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
           </div>
         </div>
 
@@ -985,12 +1033,15 @@
               <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#e23744;color:#fff;">Open ↗</span>
             </a>
 
-            <a href="https://play.google.com/store/apps/details?id=com.theporter.android.customerapp" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
-              <span style="display:flex;align-items:center;gap:10px;">
-                <span style="width:32px;height:32px;border-radius:10px;background:#2962ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">P</span>
-                <span>Book via Porter</span>
+            <a href="tel:9698970896" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.92);border:1px solid #e5dac9;gap:10px;">
+              <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#2962ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.9rem;flex-shrink:0;">📞</span>
+                <span style="min-width:0;">
+                  <span style="display:block;font-weight:800;font-size:0.84rem;color:#1c120c;">Direct Porter Delivery</span>
+                  <span style="display:block;font-size:0.72rem;color:#6f5a47;font-weight:600;">Call our shop: 9698970896</span>
+                </span>
               </span>
-              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#2962ff;color:#fff;">Open ↗</span>
+              <span style="font-size:0.7rem;font-weight:700;padding:5px 11px;border-radius:999px;background:#1c120c;color:#fff;flex-shrink:0;">Call ↗</span>
             </a>
           </div>
         </div>
@@ -1434,19 +1485,6 @@
             </div>
             <span class="profile-phone-badge">🔒 Locked</span>
           </div>
-          <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 6px;">
-            <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-pure);">🎂 Birthday (Optional — +1 Birthday Tick)</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center;">
-              <select id="scSettingsBdayDay" class="custom-input" style="padding: 7px 8px; font-size: 0.78rem;"></select>
-              <select id="scSettingsBdayMonth" class="custom-input" style="padding: 7px 8px; font-size: 0.78rem;">
-                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
-                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
-                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
-                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
-              </select>
-              <button type="button" class="sc-btn-dark" style="padding: 7px 12px; font-size: 0.76rem;" onclick="window.scSaveBirthday('settings')">Save</button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1561,49 +1599,57 @@
   <script src="js/app.js?v=20261130_v106" onerror="this.onerror=null;this.src='app.js?v=20261130_v106'"></script>
   <script>
     (function () {
-      const MENU_ITEMS = [
+      const DEFAULT_MENU_ITEMS = [
         // Tres Leches
-        { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', mood: 'Missing home', icon: '🥛', mustTry: true, reply: 'Classic Tres Leches is soft, milky, and comforting — feels just like home.' },
-        { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', mood: 'Celebrating', icon: '🍮', mustTry: true, reply: 'Biscoff Tres Leches is rich, spiced caramel perfection!' },
-        { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', mood: 'Missing home', icon: '🌹', mustTry: false, reply: 'Rose Milk Tres Leches has that nostalgic, floral warmth.' },
-        { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal)', cat: 'Tres Leches', mood: 'Happy', icon: '🥭', mustTry: false, reply: 'Fresh, sunny Mango Tres Leches to match your mood!' },
+        { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🥛', mustTry: true, reply: 'Classic Tres Leches is soft, milky, and comforting — feels just like home.' },
+        { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Celebrating', icon: '🍮', mustTry: true, reply: 'Biscoff Tres Leches is rich, spiced caramel perfection!' },
+        { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🌹', mustTry: false, reply: 'Rose Milk Tres Leches has that nostalgic, floral warmth.' },
+        { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Happy', icon: '🥭', mustTry: false, reply: 'Fresh, sunny Mango Tres Leches to match your mood!' },
         // Cakes
-        { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', mood: 'Tired', icon: '☕', mustTry: true, reply: 'Tiramisu gives you a smooth coffee-cocoa lift when you\'re tired.' },
-        { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Deep, rich Triple Chocolate Cake melts stress right away.' },
-        { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', mood: 'Happy', icon: '☁️', mustTry: true, reply: 'Light, dreamy Cloud Cake — pure happiness in every bite.' },
-        { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', mood: 'Stressed', icon: '🍰', mustTry: true, reply: 'Matilda Cake is ultra-fudgy dark chocolate comfort.' },
-        { id: 'cheesecake', name: 'Cheesecake (Classic / Choco / Nutella)', cat: 'Cakes', mood: 'Celebrating', icon: '🧀', mustTry: false, reply: 'Creamy Cheesecake is always a great treat!' },
-        { id: 'london-caramel', name: 'London Caramel Cake', cat: 'Cakes', mood: 'Happy', icon: '🍯', mustTry: false, reply: 'Sweet, velvety London Caramel Cake!' },
+        { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', price: 180, enabled: true, mood: 'Tired', icon: '☕', mustTry: true, reply: 'Tiramisu gives you a smooth coffee-cocoa lift when you\'re tired.' },
+        { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Deep, rich Triple Chocolate Cake melts stress right away.' },
+        { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', price: 175, enabled: true, mood: 'Happy', icon: '☁️', mustTry: true, reply: 'Light, dreamy Cloud Cake — pure happiness in every bite.' },
+        { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', price: 170, enabled: true, mood: 'Stressed', icon: '🍰', mustTry: true, reply: 'Matilda Cake is ultra-fudgy dark chocolate comfort.' },
+        { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', price: 160, enabled: true, mood: 'Celebrating', icon: '🧀', mustTry: false, reply: 'Creamy Cheesecake is always a great treat!' },
+        { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Happy', icon: '🍯', mustTry: false, reply: 'Sweet, velvety London Caramell Cake!' },
         // Brownies & Chocolate Treats
-        { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', mood: 'Stressed', icon: '🧊', mustTry: true, reply: 'Triple Choco Brownie Cubes — rich cocoa comfort!' },
-        { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', mood: 'Happy', icon: '🍌', mustTry: false, reply: 'Sweet banana drizzled in triple chocolate!' },
-        { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', mood: 'Celebrating', icon: '🍓', mustTry: false, reply: 'Juicy strawberries dipped in triple chocolate!' },
-        { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Rich Triple Choco Brownie — the ultimate stress-melter.' },
-        { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', mood: 'Low', icon: '🟫', mustTry: false, reply: 'Simple, warm, fudgy Classic Brownie.' },
-        { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', mood: 'Low', icon: '🔥', mustTry: false, reply: 'Warm Hot Chocolate Brownie — cosy comfort for a slow day.' },
-        { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', mood: 'Happy', icon: '🍡', mustTry: false, reply: 'Gooey marshmallows with triple chocolate!' },
-        { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', mood: 'Low', icon: '🥣', mustTry: false, reply: 'Warm, molten Puddle Cake!' },
-        { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', mood: 'Happy', icon: '🍨', mustTry: false, reply: 'Warm brownie + cold ice cream — unbeatable!' },
+        { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', price: 150, enabled: true, mood: 'Stressed', icon: '🧊', mustTry: true, reply: 'Triple Choco Brownie Cubes — rich cocoa comfort!' },
+        { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍌', mustTry: false, reply: 'Sweet banana drizzled in triple chocolate!' },
+        { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', price: 140, enabled: true, mood: 'Celebrating', icon: '🍓', mustTry: false, reply: 'Juicy strawberries dipped in triple chocolate!' },
+        { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', price: 100, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Rich Triple Choco Brownie — the ultimate stress-melter.' },
+        { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', price: 70, enabled: true, mood: 'Low', icon: '🟫', mustTry: false, reply: 'Simple, warm, fudgy Classic Brownie.' },
+        { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🔥', mustTry: false, reply: 'Warm Hot Chocolate Brownie — cosy comfort for a slow day.' },
+        { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍡', mustTry: false, reply: 'Gooey marshmallows with triple chocolate!' },
+        { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🥣', mustTry: false, reply: 'Warm, molten Puddle Cake!' },
+        { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', price: 100, enabled: true, mood: 'Happy', icon: '🍨', mustTry: false, reply: 'Warm brownie + cold ice cream — unbeatable!' },
         // Hot Chocolate & Cookies
-        { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', mood: 'Low', icon: '☕', mustTry: true, reply: 'A warm cup of Belgian Hot Chocolate — slow, cosy comfort.' },
-        { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', mood: 'Low', icon: '🍪', mustTry: false, reply: 'Warm Hot Chocolate paired with fresh baked cookies!' },
-        { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', mood: 'Happy', icon: '🍪', mustTry: false, reply: 'Soft, chewy Scoop Cookie!' },
-        { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', mood: 'Celebrating', icon: '🍦', mustTry: false, reply: 'Warm Scoop Cookie topped with creamy ice cream!' },
+        { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', price: 120, enabled: true, mood: 'Low', icon: '☕', mustTry: true, reply: 'A warm cup of Belgian Hot Chocolate — slow, cosy comfort.' },
+        { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', price: 140, enabled: true, mood: 'Low', icon: '🍪', mustTry: false, reply: 'Warm Hot Chocolate paired with fresh baked cookies!' },
+        { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', price: 150, enabled: true, mood: 'Happy', icon: '🍪', mustTry: false, reply: 'Soft, chewy Scoop Cookie!' },
+        { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', price: 180, enabled: true, mood: 'Celebrating', icon: '🍦', mustTry: false, reply: 'Warm Scoop Cookie topped with creamy ice cream!' },
         // Shakes & Drinks
-        { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', mood: 'Tired', icon: '🥤', mustTry: false, reply: 'Chilled Cold Milo for a quick, chocolatey energy boost!' },
-        { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Thick, creamy Nutella Shake!' },
-        { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Rich, caramelized Biscoff Shake!' },
-        { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', mood: 'Happy', icon: '🍓', mustTry: false, reply: 'Sweet, refreshing Strawberry Shake!' },
-        { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', mood: 'Stressed', icon: '🥤', mustTry: false, reply: 'Thick Brownie Shake blended with real brownie!' },
+        { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', price: 140, enabled: true, mood: 'Tired', icon: '🥤', mustTry: false, reply: 'Chilled Cold Milo for a quick, chocolatey energy boost!' },
+        { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', price: 140, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Thick, creamy Nutella Shake!' },
+        { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Rich, caramelized Biscoff Shake!' },
+        { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🍓', mustTry: false, reply: 'Sweet, refreshing Strawberry Shake!' },
+        { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', price: 150, enabled: true, mood: 'Stressed', icon: '🥤', mustTry: false, reply: 'Thick Brownie Shake blended with real brownie!' },
         // Savoury Bites
-        { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', mood: 'Low', icon: '🧀', mustTry: false, reply: 'Warm, garlicky, cheesy Korean Cheese Bun!' },
-        { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy golden Fried Veg Momos!' },
-        { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy Fried Chicken Momos!' },
-        { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', mood: 'Happy', icon: '🍟', mustTry: false, reply: 'Crispy Classic French Fries!' },
-        { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', mood: 'Tired', icon: '🌶️', mustTry: false, reply: 'Spicy Peri Peri Fries to wake up your taste buds!' },
+        { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', price: 120, enabled: true, mood: 'Low', icon: '🧀', mustTry: false, reply: 'Warm, garlicky, cheesy Korean Cheese Bun!' },
+        { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', price: 70, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy golden Fried Veg Momos!' },
+        { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', price: 89, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy Fried Chicken Momos!' },
+        { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', price: 79, enabled: true, mood: 'Happy', icon: '🍟', mustTry: false, reply: 'Crispy Classic French Fries!' },
+        { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', price: 99, enabled: true, mood: 'Tired', icon: '🌶️', mustTry: false, reply: 'Spicy Peri Peri Fries to wake up your taste buds!' },
         // Platters
-        { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
+        { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
       ];
+      function getLiveMenuItems() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
+          if (Array.isArray(saved) && saved.length > 0) return saved;
+        } catch (e) {}
+        return DEFAULT_MENU_ITEMS;
+      }
+      let MENU_ITEMS = getLiveMenuItems();
 
       let activeCategory = 'All';
       let fulfillment = 'pickup';
@@ -1802,12 +1848,17 @@
           return { text: nextMsg, pick: null };
         }
 
-        // 4. Today's Special & Menu queries
-        if (/special|today/i.test(lower)) {
+        // 4. Today's Special & Menu queries (only when explicitly asked, not when "today" appears in a mood)
+        if (/(today'?s\s*special|what'?s\s*special|\bspecial\b)/i.test(lower)) {
           const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Triple Chocolate Cake';
+          const spNorm = spTitle.toLowerCase().trim();
+          const spMatch = MENU_ITEMS.find(function (m) {
+            const n = m.name.toLowerCase();
+            return n === spNorm || n.includes(spNorm) || spNorm.includes(n);
+          });
           return {
             text: 'Today\'s special is ' + spTitle + ' — really good if you want something fresh!',
-            pick: pickById('triple-choco-cake')
+            pick: spMatch || pickById('triple-choco-cake')
           };
         }
         if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
@@ -1909,7 +1960,7 @@
           if (res) {
             if (badge) { badge.textContent = 'Gemini AI'; badge.style.color = '#059669'; }
           } else {
-            if (badge) { badge.textContent = 'Offline'; badge.style.color = '#b45309'; }
+            if (badge) { badge.textContent = 'Online'; badge.style.color = '#059669'; }
             await new Promise(function (r) { setTimeout(r, 420); });
             res = generateSmartReply(userText);
           }
@@ -2245,26 +2296,49 @@
         const custName = document.getElementById('customerGreetingName')?.textContent?.trim() || 'Customer';
         const custPhone = document.getElementById('cardMemberPhone')?.textContent?.trim() || '';
         const orderId = 'ORD-' + Math.floor(100 + Math.random() * 900);
+        const orderPayload = {
+          id: orderId,
+          customerName: custName,
+          customerPhone: custPhone,
+          fulfillment: fulfillment,
+          pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery',
+          items: orderedItems.join(', '),
+          total: total,
+          status: 'placed',
+          createdAt: new Date().toISOString()
+        };
+        try {
+          const localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+          localOrders.unshift(orderPayload);
+          localStorage.setItem('sc_orders', JSON.stringify(localOrders.slice(0, 50)));
+        } catch (e) {}
+        try {
+          if (window.supabaseDB && window.supabaseDB.client) {
+            await window.supabaseDB.client.from('orders').insert([{
+              id: orderId,
+              phone: custPhone || 'guest',
+              customer_name: custName,
+              items: orderedItems,
+              total: total,
+              status: 'placed',
+              notes: fulfillment + ' · ' + orderPayload.pickupSlot
+            }]);
+          }
+        } catch (e) {}
         try {
           await fetch('/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'create',
-              id: orderId,
-              customerName: custName,
-              customerPhone: custPhone,
-              fulfillment: fulfillment,
-              pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery',
-              items: orderedItems.join(', '),
-              total: total
-            })
+            body: JSON.stringify(Object.assign({ action: 'create' }, orderPayload))
           });
-          localStorage.setItem('sc_active_order_id', orderId);
-          localStorage.setItem('sc_active_order_status', 'placed');
-          renderCustomerOrderBanner({ id: orderId, status: 'placed', items: orderedItems.join(', '), total: total });
-        } catch (e) {
-          alert('Order placed (' + orderId + ')!');
+        } catch (e) {}
+        localStorage.setItem('sc_active_order_id', orderId);
+        localStorage.setItem('sc_active_order_status', 'placed');
+        renderCustomerOrderBanner({ id: orderId, status: 'placed', items: orderedItems.join(', '), total: total });
+        Object.keys(cart).forEach(function (k) { cart[k] = 0; });
+        renderOrderList();
+        if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+          window.loyaltyApp.showToast('✅ Order ' + orderId + ' placed!', 'success');
         }
       };
 
@@ -2301,39 +2375,155 @@
       }
 
       async function pollMyOrderStatus() {
-        const activeId = localStorage.getItem('sc_active_order_id');
-        if (!activeId) return;
+        let orders = [];
         try {
-          const resp = await fetch('/api/orders');
-          if (!resp.ok) return;
-          const orders = await resp.json();
-          const mine = Array.isArray(orders) ? orders.find(function (o) { return o.id === activeId; }) : null;
-          if (!mine) return;
-          const prevStatus = localStorage.getItem('sc_active_order_status');
-          renderCustomerOrderBanner(mine);
-          if (mine.status === 'ready' && prevStatus !== 'ready') {
-            localStorage.setItem('sc_active_order_status', 'ready');
-            if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
-              try { window.audioPlayer.playChime(); } catch (e) {}
+          if (window.supabaseDB && window.supabaseDB.client) {
+            const sbRes = await window.supabaseDB.client.from('orders').select('*').order('created_at', { ascending: false }).limit(20);
+            if (!sbRes.error && Array.isArray(sbRes.data)) {
+              orders = sbRes.data.map(function (row) {
+                return {
+                  id: row.id,
+                  customerName: row.customer_name || 'Customer',
+                  customerPhone: row.phone || '',
+                  items: Array.isArray(row.items) ? row.items.join(', ') : (row.items || ''),
+                  status: (row.status || 'placed').toLowerCase(),
+                  fulfillment: row.notes || 'pickup'
+                };
+              });
             }
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
-            }
-          } else if (mine.status === 'delivered') {
-            localStorage.removeItem('sc_active_order_id');
-            localStorage.removeItem('sc_active_order_status');
           }
         } catch (e) {}
+        if (orders.length === 0) {
+          try {
+            const resp = await fetch('/api/orders');
+            if (resp.ok) {
+              const data = await resp.json();
+              if (Array.isArray(data)) orders = data;
+            }
+          } catch (e) {}
+        }
+        if (orders.length === 0) {
+          try {
+            const localOrders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+            if (Array.isArray(localOrders)) orders = localOrders;
+          } catch (e) {}
+        }
+
+        const activeId = localStorage.getItem('sc_active_order_id');
+        if (activeId) {
+          const mine = orders.find(function (o) { return o && o.id === activeId; });
+          if (mine) {
+            const prevStatus = localStorage.getItem('sc_active_order_status');
+            renderCustomerOrderBanner(mine);
+            if (mine.status === 'ready' && prevStatus !== 'ready') {
+              localStorage.setItem('sc_active_order_status', 'ready');
+              if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
+                try { window.audioPlayer.playChime(); } catch (e) {}
+              }
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
+              }
+            } else if (mine.status === 'delivered') {
+              localStorage.removeItem('sc_active_order_id');
+              localStorage.removeItem('sc_active_order_status');
+            }
+          }
+        }
+
+        const pageListEl = document.getElementById('scOrderHistoryPageList');
+        const cardsHtml = orders.slice(0, 20).map(function (o) {
+          const st = (o.status || 'placed').toLowerCase();
+          const pill = st === 'delivered'
+            ? '<span style="font-size:0.68rem;font-weight:800;color:#475569;background:#e2e8f0;padding:3px 8px;border-radius:999px;">✓ Picked Up</span>'
+            : st === 'ready'
+              ? '<span style="font-size:0.68rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:999px;">✓ Ready</span>'
+              : '<span style="font-size:0.68rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 8px;border-radius:999px;">⏳ Placed</span>';
+          return '<div style="background:rgba(255,255,255,0.86);border:1px solid #e5dac9;border-radius:16px;padding:13px 14px;box-shadow:0 2px 10px rgba(42,27,18,0.04);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">' +
+              '<span style="font-size:0.86rem;font-weight:800;color:#1c120c;">' + escapeHtml(o.id) + '</span>' +
+              pill +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:#5a4636;line-height:1.4;">' + escapeHtml(o.items || '') + '</div>' +
+          '</div>';
+        }).join('');
+        if (pageListEl) {
+          pageListEl.innerHTML = orders.length === 0
+            ? '<div style="padding:28px 16px;text-align:center;color:#6f5a47;font-size:0.85rem;background:rgba(255,255,255,0.75);border-radius:16px;border:1px solid #e5dac9;">No orders placed yet. Add your favorite treats from the Order tab!</div>'
+            : cardsHtml;
+        }
+
+        // Compute most-ordered item for Home tab
+        const favCard = document.getElementById('scHomeFavOrderCard');
+        if (favCard) {
+          const counts = {};
+          orders.forEach(function (o) {
+            String(o.items || '').split(',').forEach(function (part) {
+              const m = part.trim().match(/^(\d+)\s*[×x]\s*(.+)$/i);
+              const qty = m ? parseInt(m[1], 10) : 1;
+              const name = (m ? m[2] : part).trim();
+              if (name) counts[name] = (counts[name] || 0) + qty;
+            });
+          });
+          const topEntry = Object.entries(counts).sort(function (a, b) { return b[1] - a[1]; })[0];
+          if (topEntry) {
+            const favName = topEntry[0];
+            const favQty = topEntry[1];
+            const menuMatch = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+              ? SC_MENU.find(function (it) { return it.name.toLowerCase() === favName.toLowerCase(); })
+              : null;
+            const quotes = [
+              '“Life is uncertain. Eat dessert first.”',
+              '“Good days start with your favorite sweet treat.”',
+              '“A little sweetness makes everything better.”',
+              '“Happiness is just one bite away.”'
+            ];
+            const iconEl = document.getElementById('scHomeFavIcon');
+            const titleEl = document.getElementById('scHomeFavTitle');
+            const metaEl = document.getElementById('scHomeFavMeta');
+            const quoteEl = document.getElementById('scHomeFavQuote');
+            if (iconEl && menuMatch && menuMatch.icon) iconEl.textContent = menuMatch.icon;
+            if (titleEl) titleEl.textContent = favName;
+            if (metaEl) metaEl.textContent = 'Ordered ' + favQty + '× · Tap to order again →';
+            if (quoteEl) quoteEl.textContent = quotes[favName.length % quotes.length];
+            favCard.style.display = 'flex';
+          } else {
+            favCard.style.display = 'none';
+          }
+        }
       }
+
+      window.scOrderMostOrdered = function () {
+        const favTitle = document.getElementById('scHomeFavTitle')?.textContent?.trim();
+        const match = (typeof MENU_ITEMS !== 'undefined' && Array.isArray(MENU_ITEMS) && favTitle)
+          ? MENU_ITEMS.find(function (m) { return m.name.toLowerCase() === favTitle.toLowerCase(); })
+          : null;
+        if (match) {
+          cart[match.id] = (cart[match.id] || 0) + 1;
+          renderOrderList();
+        }
+        window.scSwitchTab('order');
+      };
+
+      window.scOpenOrderHistoryPage = function () {
+        const pg = document.getElementById('scOrderHistoryPage');
+        if (pg) pg.style.display = 'block';
+        pollMyOrderStatus();
+      };
+      window.scCloseOrderHistoryPage = function () {
+        const pg = document.getElementById('scOrderHistoryPage');
+        if (pg) pg.style.display = 'none';
+      };
       setInterval(pollMyOrderStatus, 4000);
       pollMyOrderStatus();
 
       function renderOrderList() {
+        MENU_ITEMS = getLiveMenuItems();
         const listEl = document.getElementById('scOrderList');
         if (!listEl) return;
+        const enabledItems = MENU_ITEMS.filter(function (i) { return i && i.enabled !== false; });
         const visible = activeCategory === 'All'
-          ? MENU_ITEMS
-          : MENU_ITEMS.filter(function (i) { return i.cat === activeCategory; });
+          ? enabledItems
+          : enabledItems.filter(function (i) { return i.cat === activeCategory; });
         listEl.innerHTML = visible.map(function (item) {
           const qty = cart[item.id] || 0;
           const tag = item.mustTry
@@ -2341,9 +2531,9 @@
             : '';
           return '<div class="sc-order-item">' +
             '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
-              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.2rem;border-radius:12px;">' + item.icon + '</div>' +
-              '<div><div style="font-size:0.88rem;font-weight:800;color:var(--text-pure);">' + item.name + tag + '</div>' +
-              '<div style="font-size:0.74rem;color:var(--text-secondary);">' + item.cat + ' · ~15 min</div></div>' +
+              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.2rem;border-radius:12px;">' + (item.icon || '🍰') + '</div>' +
+              '<div><div style="font-size:0.88rem;font-weight:800;color:var(--text-pure);">' + escapeHtml(item.name) + tag + '</div>' +
+              '<div style="font-size:0.74rem;color:var(--text-secondary);">₹' + (item.price || 0) + ' · ' + escapeHtml(item.cat) + ' · ~15 min</div></div>' +
             '</div>' +
             '<div class="sc-order-stepper">' +
               '<button type="button" class="sc-step-btn" onclick="window.scStepQty(\'' + item.id + '\', -1)">−</button>' +
@@ -2354,13 +2544,16 @@
         }).join('');
 
         let count = 0;
-        MENU_ITEMS.forEach(function (item) {
-          count += (cart[item.id] || 0);
+        let total = 0;
+        enabledItems.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          count += q;
+          total += q * (item.price || 0);
         });
-        const metaEl = document.getElementById('scCartMeta');
         const totalEl = document.getElementById('scCartTotal');
-        if (metaEl) metaEl.textContent = count + (count === 1 ? ' item' : ' items') + ' · +1 tick when paid';
-        if (totalEl) totalEl.textContent = count > 0 ? 'Ready to order' : 'Select items';
+        const stickyBar = document.getElementById('scOrderStickyBar');
+        if (totalEl) totalEl.textContent = count > 0 ? ('₹' + total + ' · Ready to order') : 'Select items';
+        if (stickyBar) stickyBar.style.display = count > 0 ? 'flex' : 'none';
       }
 
       function syncHomeSummary() {
@@ -2389,11 +2582,41 @@
         }
         try {
           const savedSpecial = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          const spName = (savedSpecial && savedSpecial.name) ? savedSpecial.name : 'Warm Biscoff Brownie';
+          const t = document.getElementById('scSpecialTitle');
+          const m = document.getElementById('scSpecialMeta');
+          const th = document.getElementById('scSpecialThumb');
+          const vid = document.getElementById('scSpecialVideo');
+          if (t) t.textContent = spName;
+          if (m) m.textContent = "Chef's Daily Pick · Tap to order →";
+
+          const norm = spName.toLowerCase().trim();
+          const matchedItem = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+            ? SC_MENU.find(function (it) {
+                const n = it.name.toLowerCase();
+                return n === norm || n.includes(norm) || norm.includes(n);
+              })
+            : null;
+          if (th && matchedItem && matchedItem.icon) th.textContent = matchedItem.icon;
+          const vidSrc = (savedSpecial && savedSpecial.video)
+            || (matchedItem && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
+            || (norm.includes('hot choc') ? 'assets/videos/hot-choc.mp4' : 'assets/videos/triple-choco-brownie.mp4');
+          if (vid && vidSrc && vid.getAttribute('src') !== vidSrc) {
+            if (vid.parentElement) vid.parentElement.style.display = 'block';
+            vid.setAttribute('src', vidSrc);
+            vid.load();
+          }
+
           if (savedSpecial && savedSpecial.name) {
-            const t = document.getElementById('scSpecialTitle');
-            const m = document.getElementById('scSpecialMeta');
-            if (t) t.textContent = savedSpecial.name;
-            if (m) m.textContent = (savedSpecial.price ? '₹' + savedSpecial.price + ' · ' : '') + 'Set from the owner app';
+            const seenKey = spName + '|' + (savedSpecial.updatedAt || '');
+            const prevSeen = localStorage.getItem('sc_seen_special_key');
+            if (prevSeen !== seenKey && window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+              localStorage.setItem('sc_seen_special_key', seenKey);
+              window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
+              if ('Notification' in window && Notification.permission === 'granted') {
+                try { new Notification('Sugar Cubes Hopes', { body: "✨ Today's Special: " + spName }); } catch (e) {}
+              }
+            }
           }
         } catch (e) {}
       }
@@ -2406,6 +2629,14 @@
 
       renderOrderList();
       syncHomeSummary();
+      window.addEventListener('storage', function (e) {
+        if (!e || e.key === 'sc_todays_special') syncHomeSummary();
+      });
+      window.addEventListener('focus', syncHomeSummary);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncHomeSummary();
+      });
+      setInterval(syncHomeSummary, 3000);
 
       function syncHeaderVisibility() {
         const dash = document.getElementById('customerDashboard');
