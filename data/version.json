@@ -1,21 +1,20 @@
 ﻿{
-    "target":  "customer",
-    "version":  "1.6.24",
-    "customerVersion":  "1.6.24",
-    "broadcastVersion":  "1.6.24",
-    "broadcastByOwner":  true,
-    "broadcastAt":  1796387371363,
-    "customerVersionCode":  53,
-    "broadcastVersionCode":  53,
-    "ownerVersion":  "1.6.24",
-    "ownerVersionCode":  53,
-    "releaseDate":  "2026-12-04",
-    "title":  "Loyalty Pass Update",
-    "notes":  "Seamless 1-tap updates, faster cloud sync \u0026 iPhone pass support.",
-    "features":  [
-                     "Seamless 1-tap updates, faster cloud sync \u0026 iPhone pass support."
-                 ],
-    "customerApk":  "LoyaltyPass-Customer.apk",
-    "ownerApk":  "StoreTerminal-Owner.apk",
-    "downloadUrl":  "download.html"
+    "version": "1.6.25",
+    "versionCode": 54,
+    "target": "customer",
+    "customerVersion": "1.6.25",
+    "customerVersionCode": 54,
+    "ownerVersion": "1.6.25",
+    "ownerVersionCode": 54,
+    "releaseDate": "2026-12-05",
+    "title": "Sugar Cubes Hopes v1.6.25 Update",
+    "notes": "Official Update v1.6.25: Full sync across Web, Customer APK & Owner APK with PDF menu prices, Menu Manager, Order History, and 1-tap Reorder.",
+    "features": [
+        "Exact 34-item Sugar Cubes Hopes PDF menu with live prices",
+        "Owner Menu Manager (edit name/price, slide toggle, add & remove)",
+        "Dedicated Order History page & 1-tap Your Most Ordered card on Home"
+    ],
+    "customerApk": "LoyaltyPass-Customer.apk",
+    "ownerApk": "StoreTerminal-Owner.apk",
+    "downloadUrl": "download.html"
 }
