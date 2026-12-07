@@ -189,6 +189,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
             val slotSchedule = listOf(
+                Triple("early_morning", 6, 30) to 205,
                 Triple("morning", 10, 0) to 201,
                 Triple("afternoon", 15, 0) to 202,
                 Triple("evening", 18, 0) to 203,
@@ -232,7 +233,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
 
         fun cancelDailyCravingAlarms(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            for (reqCode in 201..204) {
+            for (reqCode in 201..205) {
                 val intent = Intent(context, UpdateCheckReceiver::class.java).apply {
                     action = ACTION_CRAVING_SLOT
                 }
@@ -540,6 +541,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences("loyalty_app_prefs", Context.MODE_PRIVATE)
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             val slot = when {
+                hour < 9 -> "early_morning"
                 hour < 12 -> "morning"
                 hour < 17 -> "afternoon"
                 hour < 20 -> "evening"
@@ -565,6 +567,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
             // Night:     20:30 (1230) - 22:00 (1320)
             val slot = when {
                 forcedSlot != null && isValidWindowForSlot(forcedSlot, totalMins) -> forcedSlot
+                totalMins in 300..539 -> "early_morning"
                 totalMins in 600..719 -> "morning"
                 totalMins in 885..990 -> "afternoon"
                 totalMins in 1065..1170 -> "evening"
@@ -577,6 +580,7 @@ class UpdateCheckReceiver : BroadcastReceiver() {
 
         private fun isValidWindowForSlot(slot: String, totalMins: Int): Boolean {
             return when (slot) {
+                "early_morning" -> totalMins in 285..555
                 "morning" -> totalMins in 585..735
                 "afternoon" -> totalMins in 870..1005
                 "evening" -> totalMins in 1050..1185
@@ -746,6 +750,16 @@ class UpdateCheckReceiver : BroadcastReceiver() {
 
         private fun getBuiltInFallbackPool(slot: String): Pair<List<String>, List<String>> {
             return when (slot) {
+                "early_morning" -> listOf(
+                    "🌅 Early Morning Magic, {name}!",
+                    "☕ Rise & Shine, {name}!",
+                    "🥐 Fresh Day, Fresh Cravings!",
+                    "✨ Good Morning Early Bird, {name}"
+                ) to listOf(
+                    "Starting early today, {name}? A warm Hot Chocolate or Tres Leches is waiting for you later at Sugar Cubes Hopes! ({progress})",
+                    "Good morning {name}! Hope your day starts super smooth — treat yourself to something sweet today! ({progress})",
+                    "Rise & shine {name}! You're doing great. Swing by Sugar Cubes Hopes whenever you need a sweet lift! ({progress})"
+                )
                 "morning" -> listOf(
                     "☀️ Good Morning, {name}!",
                     "💛 A Sweet Start for You, {name}",
