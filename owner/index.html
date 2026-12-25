@@ -266,10 +266,10 @@
           </div>
 
           <div class="input-group">
-            <label for="ownerUsername">Store Owner Username / ID</label>
+            <label for="ownerUsername">Owner email</label>
             <div class="input-field-wrapper">
               <span class="input-field-icon">🏪</span>
-              <input type="text" id="ownerUsername" class="custom-input" placeholder="Enter Store Owner ID"
+              <input type="text" id="ownerUsername" class="custom-input" placeholder="Enter owner email"
                 autocomplete="username" required>
             </div>
           </div>
@@ -835,7 +835,7 @@
           <div class="store-scan-badge">✦ STORE OWNER RECOVERY</div>
           <h3 style="font-size: 1.3rem; color: #fff; margin-top: 8px;">Reset Store Admin Password</h3>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-            Verify your master security key or cashier PIN to create a new admin password.
+            Owner passwords are reset from Supabase Authentication.
           </p>
         </div>
 
@@ -846,7 +846,7 @@
             <div class="input-field-wrapper">
               <span class="input-field-icon">🛡️</span>
               <input type="password" id="ownerRecoveryKey" class="custom-input has-toggle"
-                placeholder="Enter Master Key (e.g. 9999) or PIN (1234)" required>
+                placeholder="Not used: reset in Supabase" required>
               <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password"
                 tabindex="-1">
                 <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -864,8 +864,7 @@
               </button>
             </div>
             <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: block;">
-              💡 Default Master Key is <strong style="color: var(--gold-light);">9999</strong> or Cashier PIN <strong
-                style="color: var(--gold-light);">1234</strong>
+              💡 Reset the owner password from Supabase &gt; Authentication &gt; Users.
             </span>
           </div>
 
@@ -1267,12 +1266,12 @@
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
   <script>if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/supabase-client.js?v=20261130_v106"
-    onerror="this.onerror=null;this.src='supabase-client.js?v=20261130_v106'"></script>
+  <script src="js/supabase-client.js?v=20261225_sec1"
+    onerror="this.onerror=null;this.src='supabase-client.js?v=20261225_sec1'"></script>
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
-  <script src="js/owner.js?v=20261130_v106" onerror="this.onerror=null;this.src='owner.js?v=20261130_v106'"></script>
+  <script src="js/owner.js?v=20261225_sec1" onerror="this.onerror=null;this.src='owner.js?v=20261225_sec1'"></script>
   <script>
     window.scSwitchOwnerPanel = function (panel) {
       var map = {

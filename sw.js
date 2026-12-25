@@ -1,5 +1,5 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v17-v1617-ui-upgrade';
+const CACHE_NAME = 'loyalty-apps-cache-v18-secure';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

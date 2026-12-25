@@ -27,8 +27,7 @@ const DEFAULT_STORE = {
   name: "Loyalty Reward",
   branch: "Main Store",
   rewardTitle: "Free Signature Reward or Gourmet Item",
-  storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026",
-  cashierPinHash: "sha256:03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+  storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026"
 };
 
 // Known mock demo customer phone numbers & automation accounts to purge
@@ -72,10 +71,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.17";
+      : "1.6.25";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 46;
+      : 54;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -87,6 +86,12 @@ class LoyaltyApp {
   }
 
   init() {
+    window.addEventListener('loyalty-auth-expired', () => {
+      if (this.currentUser) {
+        this.showToast("Please sign in again to keep your loyalty pass safe.", "info");
+        this.customerLogout(true);
+      }
+    });
     if ('scrollRestoration' in history) {
       try { history.scrollRestoration = 'manual'; } catch (e) {}
     }
@@ -552,7 +557,7 @@ class LoyaltyApp {
           },
           () => {
             this.showToast("Your loyalty pass was removed by the store owner.", "info");
-            this.handleLogout();
+            this.customerLogout(true);
           }
         );
       }
@@ -1297,7 +1302,7 @@ class LoyaltyApp {
       // Always query Supabase Cloud to verify latest registration and password
       if (window.loyaltyDb) {
         try {
-          const cloudCust = await window.loyaltyDb.fetchCustomer(phone);
+          const cloudCust = await window.loyaltyDb.fetchCustomer(phone, password);
           if (cloudCust && cloudCust.phone && !String(cloudCust.phone).startsWith('__') && cloudCust.name !== '__DELETED__') {
             user = cloudCust;
             const idx = this.users.findIndex(u => matchPhone(u.phone, cloudCust.phone));
@@ -1360,7 +1365,10 @@ class LoyaltyApp {
         user.password = await window.LoyaltyCrypto.hashPassword(password);
       }
 
-      // 6. Login Successful! Record device and session
+      // 6. Login Successful! Make sure a secure server session exists, then record device and session
+      if (window.loyaltyDb && window.loyaltyDb.hasCustomerSession && !window.loyaltyDb.hasCustomerSession()) {
+        await window.loyaltyDb.ensureCustomerSession(phone, password);
+      }
       const devInfo = window.detectDeviceInfo ? await window.detectDeviceInfo() : { deviceName: "Mobile Device", deviceId: "" };
       user.deviceName = devInfo.deviceName;
       user.deviceId = devInfo.deviceId;
@@ -1902,11 +1910,12 @@ class LoyaltyApp {
     }
   }
 
-  customerLogout() {
-    if (!confirm("Are you sure you want to sign out of your Customer Pass?")) {
+  customerLogout(force = false) {
+    if (!force && !confirm("Are you sure you want to sign out of your Customer Pass?")) {
       return;
     }
     this.closeAllModals();
+    if (window.loyaltyDb && window.loyaltyDb.clearCustomerSession) window.loyaltyDb.clearCustomerSession();
     this.currentUser = null;
     localStorage.removeItem(APP_STORAGE_KEY_CURRENT);
     localStorage.removeItem(APP_STORAGE_KEY_PROFILE);
@@ -2489,6 +2498,7 @@ class LoyaltyApp {
     }
 
     const requestId = "req_" + Date.now() + "_" + Math.floor(1000 + Math.random() * 9000);
+    this.currentRepeatRequestId = requestId;
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -2594,45 +2604,22 @@ class LoyaltyApp {
     const pinInput = document.getElementById('manualCashierPinInput');
     const pin = pinInput ? pinInput.value.trim() : '';
     if (!pin || pin.length < 4) {
-      this.showToast("Please enter the 4-digit Cashier PIN.", "error");
+      this.showToast("Please enter the Cashier PIN.", "error");
       return;
     }
-
-      const verifyLocalPin = async () => {
-        if (window.LoyaltyCrypto) {
-          const r = await window.LoyaltyCrypto.verifyPassword(pin, this.storeConfig.cashierPinHash || this.storeConfig.cashierPin || '');
-          return r.ok;
-        }
-        return pin === this.storeConfig.cashierPin;
-      };
-
-      try {
-      const resp = await fetch(`${API_BASE_URL}/api/verify-cashier-pin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin })
-      });
-      const data = await resp.json();
-      if (data.valid || await verifyLocalPin()) {
-        if (this.repeatApprovalPollTimer) clearInterval(this.repeatApprovalPollTimer);
-        this.repeatApprovalPollTimer = null;
-        if (pinInput) pinInput.value = '';
-        this.closeAllModals();
-        this.grantStampDirect("Cashier PIN Verified");
-      } else {
-        if (window.soundEngine) window.soundEngine.playError();
-        this.showToast("Incorrect Cashier PIN. Please ask the store staff.", "error");
-      }
-    } catch (e) {
-      if (await verifyLocalPin()) {
-        if (this.repeatApprovalPollTimer) clearInterval(this.repeatApprovalPollTimer);
-        this.repeatApprovalPollTimer = null;
-        if (pinInput) pinInput.value = '';
-        this.closeAllModals();
-        this.grantStampDirect("Cashier PIN Verified (Offline)");
-      } else {
-        this.showToast("Incorrect PIN.", "error");
-      }
+    // The PIN is checked on the server only; it is never stored in the app.
+    const result = (window.loyaltyDb && window.loyaltyDb.approveWithCashierPin)
+      ? await window.loyaltyDb.approveWithCashierPin(this.currentRepeatRequestId, pin)
+      : { ok: false, error: 'No connection to the server.' };
+    if (result.ok) {
+      if (this.repeatApprovalPollTimer) clearInterval(this.repeatApprovalPollTimer);
+      this.repeatApprovalPollTimer = null;
+      if (pinInput) pinInput.value = '';
+      this.closeAllModals();
+      this.grantStampDirect("Cashier PIN Verified");
+    } else {
+      if (window.soundEngine) window.soundEngine.playError();
+      this.showToast(result.error || "Incorrect Cashier PIN. Please ask the store staff.", "error");
     }
   }
 
@@ -3794,41 +3781,28 @@ class LoyaltyApp {
       totalGiftsCount.innerText = this.currentUser.giftsEarned || 0;
     }
 
-    // History Log (Only show actual stamps, gifts, and initial welcome joining)
+    // History Log (Synced with Rewards only)
     const historyList = document.getElementById('customerHistoryList');
     if (historyList) {
-      const validHistoryTypes = new Set(['stamp', 'stamp_cancelled', 'reward', 'joined']);
+      const validHistoryTypes = new Set(['reward']);
       const displayHistory = (this.currentUser.history || []).filter(item => {
         if (!item || !item.type) return false;
         if (!validHistoryTypes.has(item.type)) return false;
-        if (typeof item.note === 'string' && (item.note.includes('System Update Alert') || item.note.includes('Seamless 1-tap updates') || item.note.includes('Update verified'))) return false;
         return true;
       });
 
       if (displayHistory.length === 0) {
-        historyList.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-dark); font-size:0.8rem;">No activity yet. Scan your first store QR after purchasing!</div>`;
+        historyList.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-dark); font-size:0.8rem;">No rewards redeemed yet. Collect ticks to unlock your first reward!</div>`;
       } else {
         historyList.innerHTML = displayHistory.map(item => {
-          let tagText = '✓ STAMP';
-          let tagColor = '#10b981';
-          let tagBg = 'rgba(16, 185, 129, 0.12)';
-          if (item.type === 'reward') {
-            tagText = '🎁 REDEEMED';
-            tagColor = '#d97706';
-            tagBg = 'rgba(217, 119, 6, 0.12)';
-          } else if (item.type === 'stamp_cancelled') {
-            tagText = '↩️ REMOVED';
-            tagColor = '#ef4444';
-            tagBg = 'rgba(239, 68, 68, 0.12)';
-          } else if (item.type === 'joined') {
-            tagText = '★ JOINED';
-            tagColor = '#78716c';
-            tagBg = 'rgba(120, 113, 108, 0.12)';
-          }
+          const cleanNote = String(item.note || '').replace(/^\?\?\s*/, '🎁 ');
+          const tagText = '🎁 REDEEMED';
+          const tagColor = '#d97706';
+          const tagBg = 'rgba(217, 119, 6, 0.12)';
           return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--border-subtle); font-size:0.82rem; gap:12px;">
               <div style="flex:1;">
-                <div style="font-weight:600; color:var(--text-primary); line-height:1.4;">${item.note}</div>
+                <div style="font-weight:600; color:var(--text-primary); line-height:1.4;">${cleanNote}</div>
                 <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${item.date}</div>
               </div>
               <span style="font-size:0.7rem; font-weight:700; color:${tagColor}; background:${tagBg}; padding:4px 8px; border-radius:6px; white-space:nowrap;">

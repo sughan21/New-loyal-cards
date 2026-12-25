@@ -821,6 +821,189 @@ class LoyaltySupabaseRepository {
   }
 }
 
+// ==========================================================================
+// SECURE ACCESS LAYER (Dec 2026)
+// Customers no longer read or write the tables directly. They use server
+// functions (RPC) with a session token from cust_login / cust_register.
+// The store owner signs in with Supabase Auth and keeps direct table access.
+// ==========================================================================
+(function (P) {
+  const TOKEN_KEY = 'loyalty_cust_token_v1';
+  const orig = {
+    fetchCustomer: P.fetchCustomer, upsertCustomer: P.upsertCustomer, upsertCustomers: P.upsertCustomers,
+    createStampRequest: P.createStampRequest, getStampRequestStatus: P.getStampRequestStatus,
+    subscribeToRequestStatus: P.subscribeToRequestStatus, subscribeToCustomerUpdates: P.subscribeToCustomerUpdates
+  };
+  const getTok = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } };
+  const setTok = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (_) {} };
+
+  P.isOwnerSession = function () { return this.ownerMode === true; };
+  P.clearCustomerSession = function () { setTok(''); };
+  P.hasCustomerSession = function () { return Boolean(getTok()); };
+
+  P._rpc = async function (fn, args) {
+    if (!this.isReady || !this.client) return { data: null, error: { message: 'offline' } };
+    const res = await this.client.rpc(fn, args);
+    if (res.error && /auth/i.test(res.error.message || '') && (res.error.code === '28000' || res.error.message === 'auth')) {
+      setTok('');
+      try { window.dispatchEvent(new CustomEvent('loyalty-auth-expired')); } catch (_) {}
+    }
+    return res;
+  };
+
+  // Login with password (customer) or plain lookup.
+  P.fetchCustomer = async function (phone, password) {
+    if (this.isOwnerSession()) return orig.fetchCustomer.call(this, phone);
+    if (!phone) return null;
+    if (password) {
+      const { data, error } = await this._rpc('cust_login', { p_phone: String(phone), p_password: String(password) });
+      if (error || !data) return null;
+      if (!data.ok) return { phone: String(phone), name: '', password: '__wrong_password__', stamps: 0, history: [] };
+      setTok(data.token);
+      return this.toLocalCustomer(data.row);
+    }
+    if (getTok()) {
+      const { data, error } = await this._rpc('cust_get', { p_token: getTok() });
+      if (!error && data) {
+        const mine = String(data.phone || '').slice(-10) === String(phone).replace(/\D/g, '').slice(-10);
+        if (mine) return this.toLocalCustomer(data);
+      }
+    }
+    const { data } = await this._rpc('cust_exists', { p_phone: String(phone) });
+    return data ? { phone: String(phone).replace(/\D/g, '').slice(-10), name: '', password: '__exists__', stamps: 0, history: [] } : null;
+  };
+
+  // Called after a successful local password check to make sure a server session exists.
+  P.ensureCustomerSession = async function (phone, password) {
+    if (this.isOwnerSession()) return true;
+    const { data } = await this._rpc('cust_login', { p_phone: String(phone), p_password: String(password) });
+    if (data && data.ok) { setTok(data.token); return true; }
+    return false;
+  };
+
+  P.upsertCustomer = async function (customer) {
+    if (this.isOwnerSession()) return orig.upsertCustomer.call(this, customer);
+    if (!this.isReady || !customer || !customer.phone) return false;
+    const row = this.toDbCustomer(customer);
+    delete row.app_version; delete row.version_code;
+    if (getTok()) {
+      const { error } = await this._rpc('cust_save', { p_token: getTok(), p_row: row });
+      return !error;
+    }
+    if (row.password && String(row.password).startsWith('sha256:')) {
+      const { data, error } = await this._rpc('cust_register', { p_row: row });
+      if (!error && data && data.token) { setTok(data.token); return true; }
+    }
+    return false;
+  };
+
+  P.upsertCustomers = async function (list) {
+    if (this.isOwnerSession()) return orig.upsertCustomers.call(this, list);
+    if (!Array.isArray(list)) return false;
+    let current = '';
+    try { current = localStorage.getItem('golden_loyalty_current_user_v3') || ''; } catch (_) {}
+    const mine = list.filter(c => c && c.phone && (!current || String(c.phone).slice(-10) === String(current).slice(-10)));
+    let ok = true;
+    for (const c of mine.slice(0, 1)) ok = (await this.upsertCustomer(c)) && ok;
+    return ok;
+  };
+
+  P.createStampRequest = async function (req) {
+    if (this.isOwnerSession()) return orig.createStampRequest.call(this, req);
+    if (!req || !getTok()) return false;
+    const { data, error } = await this._rpc('cust_request', { p_token: getTok(), p_req: req });
+    return !error && data === true;
+  };
+
+  P.getStampRequestStatus = async function (requestId) {
+    if (this.isOwnerSession()) return orig.getStampRequestStatus.call(this, requestId);
+    if (!requestId || !getTok()) return 'not_found';
+    const { data, error } = await this._rpc('cust_request_status', { p_token: getTok(), p_id: requestId });
+    if (error || !data) return 'not_found';
+    return data === 'pin_approved' ? 'approved' : data;
+  };
+
+  P.approveWithCashierPin = async function (requestId, pin) {
+    if (!getTok()) return { ok: false, error: 'Please sign in again.' };
+    const { data, error } = await this._rpc('cust_pin_approve', { p_token: getTok(), p_id: requestId || null, p_pin: String(pin || '') });
+    if (error) return { ok: false, error: /too many/i.test(error.message) ? 'Too many wrong PINs. Try again in 15 minutes.' : 'Could not check the PIN.' };
+    return { ok: data === true };
+  };
+
+  // Customers cannot use realtime on locked tables, so poll instead.
+  P._poll = function (name, ms, fn) {
+    this.unsubscribe(name);
+    const id = setInterval(fn, ms);
+    this.activeChannels.set(name, { __timer: id });
+    return { __timer: id };
+  };
+
+  P.subscribeToRequestStatus = function (requestId, onStatusChange) {
+    if (this.isOwnerSession()) return orig.subscribeToRequestStatus.call(this, requestId, onStatusChange);
+    if (!requestId) return null;
+    let last = 'pending';
+    const name = `req_status_${requestId}`;
+    return this._poll(name, 4000, async () => {
+      const raw = getTok() ? (await this._rpc('cust_request_status', { p_token: getTok(), p_id: requestId })).data : null;
+      if (!raw || raw === last || raw === 'pending') return;
+      last = raw;
+      // pin_approved means the stamp is claimed by the app itself; only report owner decisions.
+      if (raw === 'approved' || raw === 'declined') { this.unsubscribe(name); onStatusChange(raw, { id: requestId, status: raw }); }
+    });
+  };
+
+  P.subscribeToCustomerUpdates = function (phone, onUpdate, onDelete) {
+    if (this.isOwnerSession()) return orig.subscribeToCustomerUpdates.call(this, phone, onUpdate, onDelete);
+    if (!phone || !getTok()) return null;
+    let lastSeen = 0;
+    return this._poll(`cust_sync_${phone}`, 8000, async () => {
+      if (!getTok()) return;
+      const { data, error } = await this._rpc('cust_get', { p_token: getTok() });
+      if (error || !data) return;
+      if (data.name === '__DELETED__' || data.member_id === '__DELETED__') { if (typeof onDelete === 'function') onDelete(); return; }
+      const lu = Number(data.last_updated || 0);
+      if (lu && lu !== lastSeen) { const first = lastSeen === 0; lastSeen = lu; if (!first) onUpdate(this.toLocalCustomer(data)); }
+    });
+  };
+
+  const origUnsub = P.unsubscribe;
+  P.unsubscribe = function (name) {
+    const ch = this.activeChannels.get(name);
+    if (ch && ch.__timer) { clearInterval(ch.__timer); this.activeChannels.delete(name); return; }
+    return origUnsub.call(this, name);
+  };
+
+  // --- Store owner (Supabase Auth) ---
+  P.ownerSignIn = async function (email, password) {
+    if (!this.isReady) return { ok: false, error: 'No connection to the server.' };
+    const { error } = await this.client.auth.signInWithPassword({ email: String(email).trim(), password: String(password) });
+    if (error) return { ok: false, error: 'Wrong email or password.' };
+    return this.ownerCheckSession();
+  };
+  P.ownerCheckSession = async function () {
+    if (!this.isReady) return { ok: false };
+    const { data } = await this.client.auth.getSession();
+    if (!data || !data.session) { this.ownerMode = false; return { ok: false }; }
+    const r = await this.client.rpc('is_owner');
+    this.ownerMode = r.data === true;
+    if (!this.ownerMode) return { ok: false, error: 'This account is not set up as the store owner yet.' };
+    return { ok: true, email: data.session.user && data.session.user.email };
+  };
+  P.ownerSignOut = async function () {
+    this.ownerMode = false;
+    if (this.isReady) { try { await this.client.auth.signOut(); } catch (_) {} }
+  };
+  P.ownerSetCashierPin = async function (pin) {
+    const { error } = await this.client.rpc('owner_set_cashier_pin', { p_pin: String(pin || '') });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  };
+  P.ownerPinIsSet = async function () {
+    const r = await this.client.rpc('owner_pin_is_set');
+    return r.data === true;
+  };
+})(LoyaltySupabaseRepository.prototype);
+
+
 // Global Singleton Instance
 if (typeof window !== 'undefined' && !window.loyaltyDb) {
   window.loyaltyDb = new LoyaltySupabaseRepository();

@@ -24,10 +24,6 @@ const DEFAULT_STORE = {
   branch: "Main Store",
   rewardTitle: "Free Signature Reward or Gourmet Item",
   storeCode: "LOYALTY-REWARD-STORE-TOKEN-2026",
-  ownerUsername: "admin",
-  ownerPasswordHash: "sha256:240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
-  cashierPinHash: "sha256:03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
-  recoveryKeyHash: "sha256:888df25ae35472eba829ab46076a8594d45e9d57534232890f91cb2f8b47b836",
   googleReviewUrl: "https://share.google/q0NPPENHYIeZs7ReR"
 };
 
@@ -69,10 +65,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.17";
+      : "1.6.25";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 46;
+      : 54;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -191,18 +187,10 @@ class StoreOwnerApp {
       }
     }
 
-    // 3. Check owner session
-    const ownerSession = localStorage.getItem(APP_STORAGE_KEY_OWNER);
-    if (ownerSession) {
-      try {
-        const parsed = JSON.parse(ownerSession);
-        this.isLoggedIn = parsed === true || (parsed && parsed.isLoggedIn === true);
-      } catch (e) {
-        this.isLoggedIn = ownerSession === 'true';
-      }
-    } else {
-      this.isLoggedIn = false;
-    }
+    // 3. Owner session is checked on the server (Supabase Auth), never from a local flag
+    this.isLoggedIn = false;
+    localStorage.removeItem(APP_STORAGE_KEY_OWNER);
+    setTimeout(() => this.restoreOwnerSession(), 0);
   }
 
   saveUsers() {
@@ -977,36 +965,63 @@ class StoreOwnerApp {
   }
 
   // --- Auth Handlers ---
+  async restoreOwnerSession() {
+    if (!window.loyaltyDb || !window.loyaltyDb.ownerCheckSession) return;
+    const r = await window.loyaltyDb.ownerCheckSession();
+    if (r.ok && !this.isLoggedIn) {
+      this.isLoggedIn = true;
+      this.render();
+      this.injectCashierPinForm();
+    }
+  }
+
   async handleLogin(e) {
     e.preventDefault();
-    const username = document.getElementById('ownerUsername').value.trim();
+    const email = document.getElementById('ownerUsername').value.trim();
     const password = document.getElementById('ownerPassword').value;
-
-    const validUser = (username === this.storeConfig.ownerUsername || username === "admin" || username === "9999999999");
-    const targetPass = this.storeConfig.ownerPasswordHash || this.storeConfig.ownerPassword || DEFAULT_STORE.ownerPasswordHash;
-    let validPass = false;
-    if (window.LoyaltyCrypto) {
-      validPass = (await window.LoyaltyCrypto.verifyPassword(password, targetPass)).ok
-        || (await window.LoyaltyCrypto.verifyPassword(password, DEFAULT_STORE.cashierPinHash)).ok;
-    } else {
-      validPass = (password === this.storeConfig.ownerPassword);
-    }
-
-    if (validUser && validPass) {
+    const r = (window.loyaltyDb && window.loyaltyDb.ownerSignIn)
+      ? await window.loyaltyDb.ownerSignIn(email, password)
+      : { ok: false, error: 'No connection to the server.' };
+    if (r.ok) {
       this.isLoggedIn = true;
-      localStorage.setItem(APP_STORAGE_KEY_OWNER, 'true');
       if (window.soundEngine) window.soundEngine.playSuccessTone();
       this.showToast("✦ Welcome, Store Owner! Management Dashboard loaded.", "gold");
       this.render();
+      this.injectCashierPinForm();
     } else {
+      if (window.loyaltyDb && window.loyaltyDb.ownerSignOut) await window.loyaltyDb.ownerSignOut();
       if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("Invalid Store Owner credentials.", "error");
+      this.showToast(r.error || "Invalid Store Owner credentials.", "error");
     }
+  }
+
+  // Cashier PIN is set by the owner and stored (hashed) on the server only.
+  async injectCashierPinForm() {
+    if (document.getElementById('scCashierPinBox') || !window.loyaltyDb) return;
+    const heading = Array.from(document.querySelectorAll('h3')).find(h => /Cashier PIN/i.test(h.textContent));
+    if (!heading || !heading.parentElement) return;
+    const isSet = await window.loyaltyDb.ownerPinIsSet().catch(() => false);
+    const box = document.createElement('form');
+    box.id = 'scCashierPinBox';
+    box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;';
+    box.innerHTML = '<label for="scNewCashierPin" style="font-size:0.85rem;flex-basis:100%;">' +
+      (isSet ? 'Change cashier PIN' : 'Set a cashier PIN (none set yet, so PIN approval is off)') + '</label>' +
+      '<input id="scNewCashierPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="4 to 8 digits" class="custom-input" style="flex:1;min-width:120px;" autocomplete="new-password">' +
+      '<button type="submit" class="btn btn-primary" style="padding:10px 14px;">Save PIN</button>';
+    heading.parentElement.insertAdjacentElement('afterend', box);
+    box.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const input = document.getElementById('scNewCashierPin');
+      const res = await window.loyaltyDb.ownerSetCashierPin(input.value.trim());
+      input.value = '';
+      this.showToast(res.ok ? "Cashier PIN saved on the server." : ("Could not save PIN: " + res.error), res.ok ? "success" : "error");
+    });
   }
 
   handleLogout() {
     this.closeModals();
     this.isLoggedIn = false;
+    if (window.loyaltyDb && window.loyaltyDb.ownerSignOut) window.loyaltyDb.ownerSignOut();
     localStorage.removeItem(APP_STORAGE_KEY_OWNER);
     if (window.soundEngine) window.soundEngine.playClick();
     this.showToast("Signed out of Store Owner Portal.", "gold");
@@ -1828,57 +1843,10 @@ class StoreOwnerApp {
 
   async handlePasswordReset(e) {
     e.preventDefault();
-    const recoveryKey = document.getElementById('ownerRecoveryKey').value.trim();
-    const newPassword = document.getElementById('ownerNewPassword').value;
-    const confirmPassword = document.getElementById('ownerConfirmNewPassword').value;
-
-    const candidateHashes = [
-      this.storeConfig.recoveryKeyHash || this.storeConfig.recoveryKey,
-      this.storeConfig.cashierPinHash || this.storeConfig.cashierPin,
-      DEFAULT_STORE.recoveryKeyHash,
-      DEFAULT_STORE.cashierPinHash
-    ].filter(Boolean);
-
-    let keyValid = false;
-    if (window.LoyaltyCrypto) {
-      for (const target of candidateHashes) {
-        if ((await window.LoyaltyCrypto.verifyPassword(recoveryKey, target)).ok) {
-          keyValid = true;
-          break;
-        }
-      }
-    }
-
-    if (!keyValid) {
-      if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("❌ Invalid Master Recovery Key or Cashier PIN.", "error");
-      return;
-    }
-
-    if (!newPassword || newPassword.length < 4) {
-      this.showToast("Please enter a password with at least 4 characters.", "error");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      if (window.soundEngine) window.soundEngine.playError();
-      this.showToast("Passwords do not match. Please verify.", "error");
-      return;
-    }
-
-    this.storeConfig.ownerPasswordHash = window.LoyaltyCrypto
-      ? await window.LoyaltyCrypto.hashPassword(newPassword)
-      : newPassword;
-    delete this.storeConfig.ownerPassword;
-    localStorage.setItem(APP_STORAGE_KEY_STORE, JSON.stringify(this.storeConfig));
-
-    const ownerPassInput = document.getElementById('ownerPassword');
-    if (ownerPassInput) ownerPassInput.value = newPassword;
-
-    this.closeModals();
-    if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast("✦ Store Admin password reset successfully! You can now log in.", "gold");
+    // Owner passwords are managed by Supabase Auth now, not a master key in the app.
+    this.showToast("To reset the owner password, open Supabase > Authentication > Users, pick your account and choose Send password recovery.", "info");
   }
+
 
   // --- Customer Operations ---
   handleAddCustomer(e) {
