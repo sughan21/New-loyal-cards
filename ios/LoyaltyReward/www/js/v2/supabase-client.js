@@ -134,8 +134,12 @@ class LoyaltySupabaseRepository {
       name: db.name || '',
       password: db.password || '',
       linked: db.linked === true,
+      bdayDay: db.bday_day || 0,
+      bdayMonth: db.bday_month || 0,
+      bdayGiftYear: db.bday_gift_year || 0,
       stamps: parseInt(db.stamps, 10) || 0,
       giftsEarned: parseInt(db.gifts_earned, 10) || 0,
+      saved: Array.isArray(db.saved) ? db.saved : [],
       memberId: db.member_id || '',
       deviceName: dev,
       deviceId: devId,
@@ -274,61 +278,10 @@ class LoyaltySupabaseRepository {
 
   async deleteCustomer(phone) {
     if (!this.isReady || !phone) return false;
-    const cleanPhone = String(phone).trim();
-    const digits10 = cleanPhone.replace(/\D/g, '').slice(-10);
-    const variants = Array.from(new Set([
-      cleanPhone,
-      digits10,
-      digits10 ? `91${digits10}` : '',
-      digits10 ? `+91${digits10}` : ''
-    ])).filter(Boolean);
-
-    try {
-      const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-      const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-      for (const p of variants) {
-        // 1. Attempt direct SQL DELETE
-        try {
-          await this.client
-            .from('customers')
-            .delete()
-            .eq('phone', p);
-        } catch (_) {}
-
-        // 2. Mark as __DELETED__ tombstone so query filters and fetchAllCustomers exclude it
-        try {
-          await this.client
-            .from('customers')
-            .update({
-              name: '__DELETED__',
-              member_id: '__DELETED__',
-              stamps: 0,
-              password: '',
-              history: [{
-                type: 'account_deleted',
-                date: `${date}, ${time}`,
-                note: 'Customer account permanently deleted by Store Owner'
-              }],
-              last_updated: Date.now()
-            })
-            .eq('phone', p);
-        } catch (_) {}
-
-        // 3. Clean up any pending or past stamp requests for this customer
-        try {
-          await this.client
-            .from('stamp_requests')
-            .delete()
-            .eq('phone', p);
-        } catch (_) {}
-      }
-
-      return true;
-    } catch (e) {
-      console.error("Supabase deleteCustomer error:", e);
-      return false;
-    }
+    // false only when the server could not do it; a card it does not have is already gone.
+    const { error } = await this.client.rpc('owner_delete_customer', { p_phone: String(phone) });
+    if (error) console.error('Supabase deleteCustomer error:', error);
+    return !error;
   }
 
   async upsertCustomer(customer) {
@@ -495,7 +448,7 @@ class LoyaltySupabaseRepository {
           const now = new Date();
           const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-          const todayIso = now.toISOString().split('T')[0];
+          const todayIso = now.toLocaleDateString('en-CA');
 
           const newHistItem = {
             date: `${dateStr}, ${timeStr}`,
@@ -861,6 +814,7 @@ class LoyaltySupabaseRepository {
     if (password) {
       const { data, error } = await this._rpc('cust_login', { p_phone: String(phone), p_password: String(password) });
       if (error || !data) return null;
+      if (data.locked) return { phone: String(phone), name: '', password: '__locked__', stamps: 0, history: [] };
       if (!data.ok) return { phone: String(phone), name: '', password: '__wrong_password__', stamps: 0, history: [] };
       setTok(data.token);
       return this.toLocalCustomer(data.row);
@@ -885,7 +839,7 @@ class LoyaltySupabaseRepository {
   };
 
   P.upsertCustomer = async function (customer) {
-    if (this.isOwnerSession()) return orig.upsertCustomer.call(this, customer);
+    if (this.isOwnerSession()) return this.ownerWrite(customer);
     if (!this.isReady || !customer || !customer.phone) return false;
     const row = this.toDbCustomer(customer);
     delete row.app_version; delete row.version_code;
@@ -895,9 +849,21 @@ class LoyaltySupabaseRepository {
     return !error;
   };
 
+  // The server deletes the card belonging to this session; no phone number is sent.
+  P.deleteMyAccount = async function () {
+    if (!getTok()) return { ok: false, reason: 'signin' };
+    const { data, error } = await this._rpc('cust_delete_account', { p_token: getTok() });
+    if (error) return /auth/.test(error.message || '') ? { ok: false, reason: 'signin' } : { ok: false };
+    return data === true ? { ok: true } : { ok: false, reason: 'signin' };
+  };
+
   P.upsertCustomers = async function (list) {
-    if (this.isOwnerSession()) return orig.upsertCustomers.call(this, list);
     if (!Array.isArray(list)) return false;
+    if (this.isOwnerSession()) {
+      let all = true;
+      for (const c of list) all = Boolean(await this.ownerWrite(c)) && all;
+      return all;
+    }
     let current = '';
     try { current = localStorage.getItem('golden_loyalty_current_user_v3') || ''; } catch (_) {}
     const mine = list.filter(c => c && c.phone && (!current || String(c.phone).slice(-10) === String(current).slice(-10)));
@@ -919,13 +885,6 @@ class LoyaltySupabaseRepository {
     const { data, error } = await this._rpc('cust_request_status', { p_token: getTok(), p_id: requestId });
     if (error || !data) return 'not_found';
     return data === 'pin_approved' ? 'approved' : data;
-  };
-
-  P.approveWithCashierPin = async function (requestId, pin) {
-    if (!getTok()) return { ok: false, error: 'Please sign in again.' };
-    const { data, error } = await this._rpc('cust_pin_approve', { p_token: getTok(), p_id: requestId || null, p_pin: String(pin || '') });
-    if (error) return { ok: false, error: /too many/i.test(error.message) ? 'Too many wrong PINs. Try again in 15 minutes.' : 'Could not check the PIN.' };
-    return { ok: data === true };
   };
 
   // Customers cannot use realtime on locked tables, so poll instead.
@@ -952,6 +911,18 @@ class LoyaltySupabaseRepository {
 
   P.subscribeToCustomerUpdates = function (phone, onUpdate, onDelete) {
     if (this.isOwnerSession()) return orig.subscribeToCustomerUpdates.call(this, phone, onUpdate, onDelete);
+    // Shop announcements are their own public rows, not the signed-in customer's card.
+    if (String(phone).startsWith('__')) {
+      let seen = null;
+      return this._poll(`cust_sync_${phone}`, 30000, async () => {
+        const { data, error } = await this.client.from('customers').select('name,history,last_updated').eq('phone', phone).maybeSingle();
+        if (error || !data) return;
+        const lu = Number(data.last_updated || 0);
+        if (lu === seen) return;
+        seen = lu;
+        onUpdate({ phone, name: data.name, history: data.history, lastUpdated: lu });
+      });
+    }
     if (!phone || !getTok()) return null;
     let lastSeen = 0;
     return this._poll(`cust_sync_${phone}`, 8000, async () => {
@@ -976,13 +947,28 @@ class LoyaltySupabaseRepository {
     return self._rpc(fn, Object.assign({ p_token: getTok() }, args || {}));
   };
   const plain = (error) => !error ? '' : /signed out|^auth$/.test(error.message || '') ? 'signin'
-    : /too many tries/.test(error.message || '') ? 'pin_locked' : error.message || 'offline';
+    : error.message || 'offline';
+
+  // --- Stamps: the server checks the distance and whether today's stamp was already given ---
+  P.scanStamp = async function (store, pos) {
+    const p = pos || {};
+    const { data, error } = await myCall(this, 'cust_scan', {
+      p_store: String(store || ''), p_lat: p.lat ?? null, p_lng: p.lng ?? null, p_accuracy: p.accuracy ?? null
+    });
+    return (error || !data) ? { result: 'error', error: plain(error) || 'offline' } : data;
+  };
+
+  P.rewardsToday = async function () {
+    const { data, error } = await myCall(this, 'cust_rewards_today', {});
+    return error || !Array.isArray(data) ? [] : data;
+  };
 
   // --- Sign up, or claim / reset an existing card with a counter setup code ---
   P.register = async function (customer, setupCode) {
     const row = this.toDbCustomer(customer);
     delete row.app_version; delete row.version_code;
     if (setupCode) row.setup_code = String(setupCode).trim();
+    if (customer.bdayDay && customer.bdayMonth) { row.bday_day = customer.bdayDay; row.bday_month = customer.bdayMonth; }
     if (!this.auth()) return { ok: false, error: 'offline' };
     const { data, error } = await this.auth().rpc('cust_register', { p_row: row });
     if (error || !data) return { ok: false, error: plain(error) || 'offline' };
@@ -995,16 +981,17 @@ class LoyaltySupabaseRepository {
     return !error;
   };
 
+  // --- Birthday: saved once by the customer; after that only the shop changes it ---
+  P.setBirthday = async function (day, month) {
+    const { data, error } = await myCall(this, 'cust_set_birthday', { p_day: day, p_month: month });
+    if (error || !data) return { ok: false, error: plain(error) || 'offline' };
+    return data.ok ? { ok: true, customer: this.toLocalCustomer(data.row) } : data;
+  };
+
   // --- Rewards: the server issues and spends voucher codes ---
   P.voucher = async function (kind) {
     const { data, error } = await myCall(this, 'cust_voucher', { p_kind: kind });
     return error ? { ok: false, error: plain(error) } : Object.assign({ ok: true }, data);
-  };
-  P.pinRedeem = async function (code, pin) {
-    const { data, error } = await myCall(this, 'cust_pin_redeem', { p_code: code, p_pin: String(pin || '') });
-    if (error) return { ok: false, error: plain(error) };
-    if (data.row) data.customer = this.toLocalCustomer(data.row);
-    return data;
   };
   const ownerCall = async (self, fn, args) => {
     if (!self.isOwnerSession()) return { data: null, error: { message: 'Sign in as the store owner first.' } };
@@ -1026,7 +1013,51 @@ class LoyaltySupabaseRepository {
   P.resolveStampRequest = async function (requestId, action) {
     const { data, error } = await ownerCall(this, 'owner_resolve_request', { p_id: requestId, p_action: action });
     if (error) return { success: false, error: error.message };
-    return data === true ? { success: true, status: action } : { success: false, error: 'This request was already handled.' };
+    return data === true ? { success: true, status: action } : { success: false, error: "Nothing to add: already handled, or the customer already had that day's stamp or reward." };
+  };
+
+  P.ownerSetBirthday = async function (phone, day, month) {
+    const { data, error } = await ownerCall(this, 'owner_set_birthday', { p_phone: String(phone), p_day: day, p_month: month });
+    return !error && data === true;
+  };
+
+  // --- The shop's writes never recreate a card: only a counter sign-up inserts, everything else updates ---
+  P.ownerWrite = async function (customer) {
+    if (!this.isReady || !customer || !customer.phone) return false;
+    const row = this.toDbCustomer(customer);
+    delete row.password; delete row.app_version; delete row.version_code;
+    if (customer.isNew) {
+      const { error } = await this.client.from('customers').insert(row);
+      if (error && error.code !== '23505') return false;
+      delete customer.isNew;
+      return error ? 'exists' : true;
+    }
+    const { data, error } = await this.client.from('customers').update(row).eq('phone', row.phone).select('phone');
+    if (error) return false;
+    return data.length ? true : 'gone';
+  };
+  // The card as the server has it now; null if deleted, undefined if we cannot tell.
+  P.ownerFetchRow = async function (phone) {
+    if (!this.isOwnerSession()) return undefined;
+    const { data, error } = await this.client.from('customers').select('*').eq('phone', String(phone)).maybeSingle();
+    if (error) return undefined;
+    return data && data.name !== '__DELETED__' ? this.toLocalCustomer(data) : null;
+  };
+
+  // --- Menu and today's special: written by the shop, read by every customer ---
+  P.saveConfig = async function (key, value) {
+    if (!this.isOwnerSession()) return false;
+    const { error } = await this.client.from('customers').upsert({
+      phone: `__APP_CONFIG_${key}__`, name: key, password: '', stamps: 0, gifts_earned: 0, member_id: 'APP-CONFIG',
+      history: [{ value }], last_stamp_date: null, last_updated: Date.now()
+    }, { onConflict: 'phone' });
+    return !error;
+  };
+  P.fetchConfig = async function (key) {
+    if (!this.isReady) return undefined;
+    const { data, error } = await this.client.from('customers').select('history').eq('phone', `__APP_CONFIG_${key}__`).maybeSingle();
+    if (error || !data || !Array.isArray(data.history) || !data.history.length) return undefined;
+    return data.history[0].value;
   };
 
   // --- Orders and feedback ---
@@ -1140,13 +1171,18 @@ class LoyaltySupabaseRepository {
     this.ownerMode = false;
     if (this.isReady) { try { await this.client.auth.signOut(); } catch (_) {} }
   };
-  P.ownerSetCashierPin = async function (pin) {
-    const { error } = await this.client.rpc('owner_set_cashier_pin', { p_pin: String(pin || '') });
-    return error ? { ok: false, error: error.message } : { ok: true };
+  // --- Approvals dashboard and shop location ---
+  P.ownerStampLog = async function () {
+    const { data, error } = await ownerCall(this, 'owner_stamp_log');
+    return (error || !Array.isArray(data)) ? null : data;
   };
-  P.ownerPinIsSet = async function () {
-    const r = await this.client.rpc('owner_pin_is_set');
-    return r.data === true;
+  P.ownerShopLocation = async function () {
+    const { data, error } = await ownerCall(this, 'owner_shop_location');
+    return error ? { ok: false, error: error.message } : { ok: true, location: data };
+  };
+  P.ownerSetShopLocation = async function (lat, lng, radius) {
+    const { error } = await ownerCall(this, 'owner_set_shop_location', { p_lat: lat, p_lng: lng, p_radius: radius });
+    return error ? { ok: false, error: error.message } : { ok: true };
   };
 })(LoyaltySupabaseRepository.prototype);
 

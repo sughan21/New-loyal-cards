@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your account – Sugar Cubes Rewards</title>
+  <style>
+    body { margin: 0; background: #faf6ef; color: #2b1810; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 440px; margin: 0 auto; padding: 28px 20px 60px; }
+    h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 8px; }
+    a { color: #8a5320; }
+    label { display: block; margin: 14px 0 4px; font-weight: 600; }
+    input[type=tel], input[type=password] { box-sizing: border-box; width: 100%; font: inherit; padding: 10px; border: 1px solid #c9b8a6; border-radius: 8px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+    button { margin-top: 16px; width: 100%; font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 8px; background: #b91c1c; color: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #msg { margin-top: 14px; font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Delete your Sugar Cubes Rewards account</h1>
+  <p>This deletes your card, stamps, vouchers, scan history, orders, feedback and sign-in record right away. <strong>It cannot be undone.</strong></p>
+  <form id="form" method="post">
+    <label for="phone">Mobile number on your card</label>
+    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <label class="check"><input id="sure" type="checkbox" required> I understand this cannot be undone.</label>
+    <button id="go" type="submit">Delete my account</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <p>Forgot your password, or prefer us to do it? Email <a href="mailto:sugarcubes2326@gmail.com?subject=Delete%20my%20account">sugarcubes2326@gmail.com</a> with your mobile number, or ask at the shop. <a href="privacy.html">Privacy policy</a></p>
+</main>
+<script>
+(function () {
+  var API = 'https://rhqpiskqgfmotazjzbnm.supabase.co/rest/v1/rpc/';
+  var KEY = 'sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY';
+  var form = document.getElementById('form');
+  var msg = document.getElementById('msg');
+  var go = document.getElementById('go');
+
+  function rpc(name, args) {
+    return fetch(API + name, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.status === 404 ? 'unavailable' : 'failed');
+      return r.json();
+    });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var phone = document.getElementById('phone').value.replace(/\D/g, '').slice(-10);
+    var password = document.getElementById('password').value;
+    if (phone.length !== 10) { msg.textContent = 'Enter your 10-digit mobile number.'; return; }
+    if (!confirm('Delete your account now? This cannot be undone.')) return;
+    go.disabled = true;
+    msg.textContent = 'Checking…';
+    rpc('cust_login', { p_phone: phone, p_password: password }).then(function (login) {
+      if (login && login.locked) { msg.textContent = 'Too many wrong passwords. Wait 15 minutes and try again.'; return null; }
+      if (!login || !login.token) { msg.textContent = 'That number and password do not match an account.'; return null; }
+      return rpc('cust_delete_account', { p_token: login.token }).then(function (done) {
+        if (done !== true) throw new Error('failed');
+        form.hidden = true;
+        msg.textContent = 'Your account has been deleted.';
+      });
+    }).catch(function (err) {
+      msg.textContent = err.message === 'unavailable'
+        ? 'Deleting online is not switched on yet. Your account was not deleted. Please email us.'
+        : 'Your account was NOT deleted. Check your internet and try again, or email us.';
+    }).then(function () { go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

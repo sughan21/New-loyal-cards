@@ -41,6 +41,20 @@ class MainActivity : AppCompatActivity() {
         pendingPermissionRequest = null
     }
 
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private var pendingGeoOrigin: String? = null
+    private var geoRefusedAt = 0L
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        // "Approximate" alone is allowed too; the server then asks the owner to approve.
+        if (result.values.none { it }) geoRefusedAt = android.os.SystemClock.elapsedRealtime()
+        pendingGeoCallback?.invoke(pendingGeoOrigin, result.values.any { it }, false)
+        pendingGeoCallback = null
+        pendingGeoOrigin = null
+    }
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ ->
@@ -319,7 +333,7 @@ class MainActivity : AppCompatActivity() {
                 androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
                     .setTitle("Confirmation")
                     .setMessage(message ?: "Are you sure you want to proceed?")
-                    .setPositiveButton("Yes, Delete") { _, _ -> result?.confirm() }
+                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
                     .setNegativeButton("Cancel") { _, _ -> result?.cancel() }
                     .setOnCancelListener { result?.cancel() }
                     .setCancelable(true)
@@ -345,6 +359,27 @@ class MainActivity : AppCompatActivity() {
                     .setCancelable(true)
                     .show()
                 return true
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                if (callback == null) return
+                // Only the app's own pages may read the location.
+                if (origin == null || Uri.parse(origin).host != "appassets.androidplatform.net") {
+                    callback.invoke(origin, false, false)
+                    return
+                }
+                val wanted = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (wanted.any { ContextCompat.checkSelfPermission(this@MainActivity, it) == PackageManager.PERMISSION_GRANTED }) {
+                    callback.invoke(origin, true, false)
+                } else if (geoRefusedAt > 0 && android.os.SystemClock.elapsedRealtime() - geoRefusedAt < 3000) {
+                    // The WebView asks again at once after a refusal; a second dialog would turn
+                    // one "Don't allow" into "never ask again".
+                    callback.invoke(origin, false, false)
+                } else {
+                    pendingGeoCallback = callback
+                    pendingGeoOrigin = origin
+                    locationPermissionLauncher.launch(wanted)
+                }
             }
 
             override fun onPermissionRequest(request: PermissionRequest?) {
@@ -425,8 +460,8 @@ class MainActivity : AppCompatActivity() {
     fun clearAllCaches() {
         runOnUiThread {
             try {
+                // Cache only: deleting web storage would sign the user out and lose unsent changes.
                 webView.clearCache(true)
-                android.webkit.WebStorage.getInstance().deleteAllData()
             } catch (e: Exception) {
                 // Ignore
             }
@@ -481,6 +516,9 @@ class MainActivity : AppCompatActivity() {
                         }
                         break
                     }
+
+                    // An error page must not be handed to the installer as an app.
+                    if (conn.responseCode !in 200..299) throw java.io.IOException("Server answered ${conn.responseCode}")
 
                     val fileLength = conn.contentLength
                     val apkFile = File(context.cacheDir, "update.apk")
@@ -581,6 +619,16 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putString("unique_install_id", id).apply()
             }
             return id
+        }
+
+        // For a customer who has said "don't ask again" to Location.
+        @JavascriptInterface
+        fun openAppSettings() {
+            val act = context as? MainActivity ?: return
+            act.runOnUiThread {
+                act.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", act.packageName, null)))
+            }
         }
 
         @JavascriptInterface

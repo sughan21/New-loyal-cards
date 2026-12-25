@@ -77,10 +77,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.27";
+      : "1.6.28";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 54;
+      : 57;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -223,6 +223,20 @@ class StoreOwnerApp {
     alert(`Setup code for ${customer ? customer.name : phone}: ${res.code}\n\nIn their app: Create New Account → enter ${phone}, a new password and this code. It works once, for 24 hours.`);
   }
 
+  // Only the shop can change a saved birthday.
+  async ownerEditBirthday(phone) {
+    const customer = this.users.find(u => u.phone === phone);
+    const now = customer && customer.bdayDay ? `${customer.bdayDay}/${customer.bdayMonth}` : '';
+    const text = prompt(`Birthday of ${customer ? customer.name : phone} as day/month (for example 25/12). Leave empty to clear it.`, now);
+    if (text === null) return;
+    const m = text.trim().match(/^(\d{1,2})\s*[\/.-]\s*(\d{1,2})$/);
+    if (text.trim() && !m) { this.showToast('Type it as day/month, for example 25/12.', 'error'); return; }
+    const ok = window.loyaltyDb && await window.loyaltyDb.ownerSetBirthday(phone, m ? Number(m[1]) : null, m ? Number(m[2]) : null);
+    if (!ok) { this.showToast('Birthday not changed. Check the date, your sign-in and your connection.', 'error'); return; }
+    await this.fetchRemoteCustomers();
+    this.showToast(m ? '🎂 Birthday saved.' : 'Birthday cleared.', 'success');
+  }
+
   async redeemFor(phone, kind, doneMessage) {
     const res = window.loyaltyDb ? await window.loyaltyDb.ownerRedeemFor(phone, kind) : { ok: false };
     if (!res.ok) {
@@ -241,6 +255,17 @@ class StoreOwnerApp {
       let remoteUsers = null;
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteUsers = await window.loyaltyDb.fetchAllCustomers();
+        // Drop cards the server no longer has (deleted elsewhere), so they are not shown or written back.
+        if (remoteUsers && remoteUsers.length < 1000 && window.loyaltyDb.isOwnerSession && window.loyaltyDb.isOwnerSession()) {
+          const there = new Set(remoteUsers.map(r => String(r.phone).trim()));
+          const kept = this.users.filter(u => u.isNew || there.has(String(u.phone).trim()));
+          if (kept.length !== this.users.length) {
+            this.users = kept;
+            localStorage.setItem(APP_STORAGE_KEY_USERS, JSON.stringify(this.users));
+            this.renderCustomerList();
+            this.renderMetrics();
+          }
+        }
       }
       if (!remoteUsers && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
@@ -295,6 +320,7 @@ class StoreOwnerApp {
             if (rem.name && rem.name !== current.name) { current.name = rem.name; userChanged = true; }
             if (rem.memberId && rem.memberId !== current.memberId) { current.memberId = rem.memberId; userChanged = true; }
             if (rem.stamps !== current.stamps) { current.stamps = rem.stamps; userChanged = true; }
+            if (rem.bdayDay !== (current.bdayDay || 0) || rem.bdayMonth !== (current.bdayMonth || 0)) { current.bdayDay = rem.bdayDay; current.bdayMonth = rem.bdayMonth; userChanged = true; }
             if (rem.giftsEarned !== current.giftsEarned) { current.giftsEarned = rem.giftsEarned; userChanged = true; }
             if (rem.appVersion && rem.appVersion !== current.appVersion) { current.appVersion = rem.appVersion; userChanged = true; }
             if (rem.versionCode && rem.versionCode !== current.versionCode) { current.versionCode = rem.versionCode; userChanged = true; }
@@ -366,201 +392,135 @@ class StoreOwnerApp {
     }
 
     this.syncTimer = setInterval(() => {
-      this.fetchRemoteCustomers();
+      // The whole list is large and changes arrive live, so re-read it only now and then.
+      if (Date.now() - (this.lastFullSync || 0) > 20000) {
+        this.lastFullSync = Date.now();
+        this.fetchRemoteCustomers();
+      }
       if (this.isLoggedIn) {
         this.fetchPendingApprovalRequests();
       }
     }, 2500);
   }
 
+  // The Approvals tab: what is waiting, then what happened today.
   async fetchPendingApprovalRequests() {
+    if (!this.isLoggedIn || !window.loyaltyDb || !window.loyaltyDb.ownerStampLog) return;
+    const listEl = document.getElementById('scApprovalsList');
+    const log = await window.loyaltyDb.ownerStampLog().catch(() => null);
     if (!this.isLoggedIn) return;
-    try {
-      let list = null;
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        list = await window.loyaltyDb.fetchPendingStampRequests();
-      }
-      if (!list && !localApiUnavailable) {
-        const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
-        if (resp.ok) {
-          const raw = await resp.json();
-          list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
-        } else if (resp.status === 404 || resp.status === 501) {
-          localApiUnavailable = true;
-        }
-      }
-      if (!list) list = [];
-      const banner = document.getElementById('repeatApprovalAlertBanner');
-      const listEl = document.getElementById('pendingRequestsList');
-      const badge = document.getElementById('pendingRequestsBadge');
-
-      if (Array.isArray(list) && list.length > 0) {
-        if (banner) banner.style.display = 'block';
-        if (badge) badge.innerText = `${list.length} PENDING`;
-
-        // Check for new requests to chime
-        let hasNew = false;
-        list.forEach(r => {
-          if (!this.knownPendingRequestIds.has(r.id)) {
-            hasNew = true;
-            this.knownPendingRequestIds.add(r.id);
-          }
-        });
-
-        // Automatically pop up the approval modal dialog for the latest pending request!
-        const latestReq = list[0];
-        const modal = document.getElementById('ownerApprovalModal');
-        if (modal && (!modal.classList.contains('active') || hasNew)) {
-          this.openApprovalModal(latestReq);
-        }
-
-        if (hasNew && window.soundEngine) {
-          window.soundEngine.playSuccessTone();
-        }
-
-        if (listEl) {
-          listEl.innerHTML = list.map(rawReq => safeView(rawReq)).map(req => `
-            <div class="approval-request-card">
-              <div class="approval-req-info-wrap" style="cursor: pointer;" onclick="window.ownerApp.openApprovalModalById('${req.id}')" title="Click to review request details">
-                <div class="approval-req-avatar">
-                  ${((req.name || 'C').charAt(0)).toUpperCase()}
-                </div>
-                <div class="approval-req-meta">
-                  <div class="approval-req-name">
-                    ${req.name} <span class="approval-req-phone">(${req.phone})</span>
-                  </div>
-                  <div class="approval-req-sub">
-                    Requested at ${req.timeStr || 'today'} • Currently has <strong style="color: #ffffff;">${req.currentStamps}/11 ticks</strong>
-                  </div>
-                </div>
-              </div>
-              <div class="approval-req-actions">
-                <button type="button" class="approval-action-btn btn-approve" onclick="window.ownerApp.resolveRequest('${req.id}', 'approved')">
-                  ✓ Approve Stamp
-                </button>
-                <button type="button" class="approval-action-btn btn-decline" onclick="window.ownerApp.resolveRequest('${req.id}', 'declined')">
-                  ✕ Decline
-                </button>
-              </div>
-            </div>
-          `).join('');
-        }
-      } else {
-        if (banner) banner.style.display = 'none';
-        const modal = document.getElementById('ownerApprovalModal');
-        if (modal) modal.classList.remove('active');
-        this.activeModalRequestId = null;
-      }
-    } catch (e) {
-      // Background retry
-    }
-  }
-
-  openApprovalModal(req) {
-    if (!req) return;
-    this.activeModalRequestId = req.id;
-    const modal = document.getElementById('ownerApprovalModal');
-    if (!modal) return;
-
-    const nameEl = document.getElementById('ownerModalCustName');
-    const phoneEl = document.getElementById('ownerModalCustPhone');
-    const badgeEl = document.getElementById('ownerModalCustStampsBadge');
-    const timeEl = document.getElementById('ownerModalCustTime');
-    const avatarEl = document.getElementById('ownerModalCustAvatar');
-
-    const custName = req.name || 'Customer';
-    if (nameEl) nameEl.innerText = custName;
-    if (phoneEl) phoneEl.innerText = req.phone || '';
-    if (badgeEl) badgeEl.innerText = `${req.currentStamps || 0} of 11 Stamps`;
-    if (timeEl) timeEl.innerText = req.timeStr || 'Just now';
-    if (avatarEl) avatarEl.innerText = (custName.charAt(0)).toUpperCase();
-
-    const deviceEl = document.getElementById('ownerModalCustDevice');
-    if (deviceEl) {
-      if (req.device) {
-        deviceEl.innerText = `📱 Request from ${req.device}`;
-        deviceEl.style.display = 'block';
-      } else {
-        deviceEl.style.display = 'none';
-      }
+    if (!log) {
+      if (listEl && !this.lastStampLog) listEl.innerHTML = '<p style="font-size:0.82rem;color:var(--text-muted);">Could not load. Check your connection.</p>';
+      return;
     }
 
-    const approveBtn = document.getElementById('ownerModalApproveBtn');
-    if (approveBtn) {
-      approveBtn.onclick = () => {
-        this.closeModals();
-        this.resolveRequest(req.id, 'approved');
-      };
+    const waiting = log.filter(r => r.status === 'pending');
+    const fresh = waiting.filter(r => !this.knownPendingRequestIds.has(r.id));
+    fresh.forEach(r => this.knownPendingRequestIds.add(r.id));
+    if (fresh.length) {
+      if (window.soundEngine) window.soundEngine.playSuccessTone();
+      this.showToast(`🔔 ${fresh[0].name || 'A customer'} is waiting for approval.`, "gold");
     }
 
-    const declineBtn = document.getElementById('ownerModalDeclineBtn');
-    if (declineBtn) {
-      declineBtn.onclick = () => {
-        this.closeModals();
-        this.resolveRequest(req.id, 'declined');
-      };
+    const rewardNames = { off20: '20% OFF', off50: '50% OFF', gift: 'Free gift', birthday: 'Birthday dessert' };
+    const used = log.filter(r => r.status === 'reward' && !this.knownPendingRequestIds.has(r.id));
+    used.forEach(r => this.knownPendingRequestIds.add(r.id));
+    const justNow = used.find(r => Date.now() - Number(r.timestamp) < 120000);
+    if (justNow) {
+      if (window.soundEngine) window.soundEngine.playSuccessTone();
+      this.showToast(`🎁 ${justNow.name || 'A customer'} used ${rewardNames[justNow.reason] || 'a reward'}.`, "gold");
+      this.fetchRemoteCustomers();
     }
 
-    this.pushBackHistory('ownerApprovalModal');
-    modal.classList.add('active');
-  }
+    ['scApprovalsBadge', 'scApprovalsMobileBadge'].forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.style.display = waiting.length ? 'inline-block' : 'none';
+      b.textContent = String(waiting.length);
+    });
+    const banner = document.getElementById('repeatApprovalAlertBanner');
+    if (banner) banner.style.display = waiting.length ? 'block' : 'none';
+    const count = document.getElementById('pendingRequestsBadge');
+    if (count) count.textContent = `${waiting.length} waiting`;
 
-  async openApprovalModalById(id) {
-    if (!id) return;
-    try {
-      let list = null;
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        list = await window.loyaltyDb.fetchPendingStampRequests();
-      }
-      if ((!list || list.length === 0) && !localApiUnavailable) {
-        const resp = await fetch(`${API_BASE_URL}/api/stamp-requests`, { cache: 'no-cache' });
-        if (resp.ok) {
-          const raw = await resp.json();
-          list = Array.isArray(raw) ? raw : (raw && raw.id ? [raw] : []);
-        } else if (resp.status === 404 || resp.status === 501) {
-          localApiUnavailable = true;
-        }
-      }
-      const found = Array.isArray(list) ? list.find(x => x.id === id) : null;
-      if (found) this.openApprovalModal(found);
-    } catch (e) {
-      console.warn("Error opening modal by id:", e);
-    }
+    // Redraw only on a change, so a button is not replaced while it is being tapped.
+    const snapshot = JSON.stringify(log);
+    if (!listEl || snapshot === this.lastStampLog) return;
+    this.lastStampLog = snapshot;
+
+    const reasons = {
+      first_visit: 'First visit today',
+      no_location: 'Location not checked (off or not allowed)',
+      weak_location: 'Location not checked (signal unclear)',
+      shop_not_set: 'Location not checked (shop location not set)',
+      old_app: 'Older app version, location not checked'
+    };
+    const outcomes = { approved: '✓ Approved', declined: '✕ Denied', auto: '✓ Added automatically' };
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const card = (raw) => {
+      const r = safeView(raw);
+      const when = new Date(Number(raw.timestamp)).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === today ? r.time : `${r.date}, ${r.time}`;
+      const action = r.status === 'pending'
+        ? `<div style="display:flex;gap:8px;margin-top:8px;">
+             <button type="button" class="approval-action-btn btn-approve" style="flex:1;" onclick="window.ownerApp.resolveRequest('${r.id}', 'approved')">✓ Approve</button>
+             <button type="button" class="approval-action-btn btn-decline" style="flex:1;" onclick="window.ownerApp.resolveRequest('${r.id}', 'declined')">✕ Deny</button>
+           </div>`
+        : r.status === 'reward'
+        ? `<div style="font-size:1rem;font-weight:800;margin-top:4px;color:#b45309;">🎁 Voucher used: ${rewardNames[raw.reason] || ''}</div>`
+        : `<div style="font-size:0.8rem;font-weight:800;margin-top:4px;color:${r.status === 'declined' ? '#dc2626' : '#047857'};">${outcomes[r.status] || r.status}</div>`;
+      return `<div class="sc-approval-item" style="padding:12px;border-radius:14px;background:#faf6ef;border:1px solid ${r.status === 'pending' ? '#f59e0b' : '#e7dfd4'};">
+          <div style="font-weight:800;color:#2b1810;">${r.name || 'Customer'} <span style="font-weight:600;font-size:0.8rem;color:#7a6a5f;">${r.phone}</span></div>
+          <div style="font-size:0.78rem;color:#7a6a5f;">${r.status === 'reward' ? when : `${when} · ${reasons[r.reason] || ''} · ${r.status === 'auto' ? 'now' : 'had'} ${Number(r.stamps) || 0}/11 stamps`}</div>
+          ${action}
+        </div>`;
+    };
+    const history = log.filter(r => r.status !== 'pending' && r.status !== 'replaced');
+    const head = (text) => `<div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-top:4px;">${text}</div>`;
+    listEl.innerHTML = head(`Waiting for you (${waiting.length})`)
+      + (waiting.map(card).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);margin:0;">Nothing waiting.</p>')
+      + head("Today's history")
+      + (history.map(card).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);margin:0;">No scans yet today.</p>');
   }
 
   async resolveRequest(requestId, action) {
-    try {
-      let resolvedCloud = false;
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        const res = await window.loyaltyDb.resolveStampRequest(requestId, action);
-        if (res.success) resolvedCloud = true;
-      }
-
-      // Also notify local API if active
-      try {
-        await fetch(`${API_BASE_URL}/api/stamp-request/resolve`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ requestId, action })
-        });
-      } catch (err) {}
-
-      if (action === 'approved') {
-        if (window.soundEngine) window.soundEngine.playStampSound();
-        this.showToast("✅ 2nd visit stamp approved & added to customer's card!", "success");
-      } else {
-        if (window.soundEngine) window.soundEngine.playClick();
-        this.showToast("Stamp request declined.", "gold");
-      }
-      this.knownPendingRequestIds.delete(requestId);
-      this.closeModals();
-      this.activeModalRequestId = null;
-      await this.fetchRemoteCustomers();
-      await this.fetchPendingApprovalRequests();
-    } catch (e) {
-      this.showToast("Network error resolving request.", "error");
+    const res = window.loyaltyDb ? await window.loyaltyDb.resolveStampRequest(requestId, action).catch(() => null) : null;
+    if (!res || !res.success) {
+      this.showToast((res && res.error) || "Network error resolving request.", "error");
+    } else if (action === 'approved') {
+      if (window.soundEngine) window.soundEngine.playStampSound();
+      this.showToast("✅ Approved. The customer's card is updated.", "success");
+    } else {
+      if (window.soundEngine) window.soundEngine.playClick();
+      this.showToast("Stamp request denied.", "gold");
     }
+    await this.fetchRemoteCustomers();
+    await this.fetchPendingApprovalRequests();
   }
+
+  // --- Shop location ---
+  async loadShopLocation() {
+    const el = document.getElementById('scShopLocationStatus');
+    if (!el || !window.loyaltyDb || !window.loyaltyDb.ownerShopLocation) return;
+    const res = await window.loyaltyDb.ownerShopLocation();
+    el.textContent = !res.ok ? 'Could not check the shop location.'
+      : res.location ? `Set ✓ Stamps are automatic within ${res.location.radius} m of the shop.`
+      : 'Not set yet. Until you set it, every stamp needs your approval.';
+  }
+
+  setShopLocation() {
+    if (!navigator.geolocation) return this.showToast("This phone cannot give its location.", "error");
+    this.showToast("Finding where you are...", "info");
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      if (p.coords.accuracy > 100) {
+        return this.showToast(`Signal too weak (±${Math.round(p.coords.accuracy)} m). Move near the door or a window and try again.`, "error");
+      }
+      const res = await window.loyaltyDb.ownerSetShopLocation(p.coords.latitude, p.coords.longitude, 100);
+      this.showToast(res.ok ? "📍 Shop location saved." : "Could not save: " + res.error, res.ok ? "success" : "error");
+      this.loadShopLocation();
+    }, () => this.showToast("Allow Location for this app and turn Location on, then try again.", "error"),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+
 
   async pushCustomerToServer(customerData) {
     if (!customerData) return;
@@ -576,6 +536,7 @@ class StoreOwnerApp {
     }
     this.unsynced = this.unsynced || new Set();
     [].concat(customerData).forEach(c => synced ? this.unsynced.delete(c.phone) : this.unsynced.add(c.phone));
+    const outcome = synced;
 
     if (!localApiUnavailable) {
       try {
@@ -787,9 +748,11 @@ class StoreOwnerApp {
       });
     }
 
-    // Cashier Gift Voucher Redeemer
-    const cashierBtn = document.getElementById('cashierRedeemBtn');
-    if (cashierBtn) cashierBtn.addEventListener('click', () => this.handleManualVoucherRedeem());
+    // Approvals tab: vouchers and shop location
+    const voucherBox = document.getElementById('scVoucherBox');
+    if (voucherBox) voucherBox.addEventListener('submit', (ev) => { ev.preventDefault(); this.handleManualVoucherRedeem(); });
+    const setShopBtn = document.getElementById('scSetShopLocationBtn');
+    if (setShopBtn) setShopBtn.addEventListener('click', () => this.setShopLocation());
 
     // Forgot Password Trigger & Form
     const forgotBtn = document.getElementById('ownerForgotBtn');
@@ -1008,7 +971,7 @@ class StoreOwnerApp {
     if (r.ok && !this.isLoggedIn) {
       this.isLoggedIn = true;
       this.render();
-      this.injectCashierPinForm();
+      this.loadShopLocation();
     }
   }
 
@@ -1024,7 +987,7 @@ class StoreOwnerApp {
       if (window.soundEngine) window.soundEngine.playSuccessTone();
       this.showToast("✦ Welcome, Store Owner! Management Dashboard loaded.", "gold");
       this.render();
-      this.injectCashierPinForm();
+      this.loadShopLocation();
     } else {
       if (window.loyaltyDb && window.loyaltyDb.ownerSignOut) await window.loyaltyDb.ownerSignOut();
       if (window.soundEngine) window.soundEngine.playError();
@@ -1032,40 +995,12 @@ class StoreOwnerApp {
     }
   }
 
-  // Cashier PIN is set by the owner and stored (hashed) on the server only.
-  async injectCashierPinForm() {
-    if (document.getElementById('scCashierPinBox') || !window.loyaltyDb) return;
-    const heading = Array.from(document.querySelectorAll('h3')).find(h => /Cashier PIN/i.test(h.textContent));
-    if (!heading || !heading.parentElement) return;
-    const isSet = await window.loyaltyDb.ownerPinIsSet().catch(() => false);
-    const box = document.createElement('form');
-    box.id = 'scCashierPinBox';
-    box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;';
-    box.innerHTML = '<label for="scNewCashierPin" style="font-size:0.85rem;flex-basis:100%;">' +
-      (isSet ? 'Change cashier PIN' : 'Set a cashier PIN (none set yet, so PIN approval is off)') + '</label>' +
-      '<input id="scNewCashierPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="4 to 8 digits" class="custom-input" style="flex:1;min-width:120px;" autocomplete="new-password">' +
-      '<button type="submit" class="btn btn-primary" style="padding:10px 14px;">Save PIN</button>';
-    heading.parentElement.insertAdjacentElement('afterend', box);
-
-    const voucher = document.createElement('form');
-    voucher.id = 'scVoucherBox';
-    voucher.style.cssText = box.style.cssText;
-    voucher.innerHTML = '<label for="cashierVoucherCode" style="font-size:0.85rem;flex-basis:100%;">Redeem a customer\'s voucher code</label>' +
-      '<input id="cashierVoucherCode" type="text" placeholder="e.g. GIFT-1A2B3C4D" class="custom-input" style="flex:1;min-width:120px;text-transform:uppercase;" autocomplete="off">' +
-      '<button type="submit" class="btn btn-primary" style="padding:10px 14px;">Redeem</button>';
-    box.insertAdjacentElement('afterend', voucher);
-    voucher.addEventListener('submit', (ev) => { ev.preventDefault(); this.handleManualVoucherRedeem(); });
-    box.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const input = document.getElementById('scNewCashierPin');
-      const res = await window.loyaltyDb.ownerSetCashierPin(input.value.trim());
-      input.value = '';
-      this.showToast(res.ok ? "Cashier PIN saved on the server." : ("Could not save PIN: " + res.error), res.ok ? "success" : "error");
-    });
-  }
-
   handleLogout() {
     this.closeModals();
+    this.lastStampLog = null;
+    this.knownPendingRequestIds.clear();
+    const approvals = document.getElementById('scApprovalsList');
+    if (approvals) approvals.innerHTML = '';
     this.isLoggedIn = false;
     if (window.loyaltyDb && window.loyaltyDb.ownerSignOut) window.loyaltyDb.ownerSignOut();
     localStorage.removeItem(APP_STORAGE_KEY_OWNER);
@@ -1837,6 +1772,12 @@ class StoreOwnerApp {
       localStorage.setItem('loyalty_cached_version', JSON.stringify(payload));
     } catch (e) {}
 
+    if (!cloudSaved && !localSaved) {
+      this.showToast("Not sent. Check you are signed in and online, then try again.", "error");
+      return;
+    }
+    await this.fetchRemoteCustomers();
+
     // 4. Realtime Push Update Alert to all registered customer cards in cloud
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -1942,22 +1883,58 @@ class StoreOwnerApp {
         { date: `${dateStr}, ${timeStr}`, type: 'stamp', note: 'Welcome Reward Claimed: 1st Loyalty Tick Unlocked! (Tick #1 of 11)' },
         { date: fullDateStr, type: 'joined', note: 'Registered at Counter by Store Owner' }
       ],
-      lastStampDate: new Date().toISOString().slice(0, 10),
-      createdAt: fullDateStr
+      lastStampDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+      createdAt: fullDateStr,
+      isNew: true
     };
 
     this.users.unshift(newCust);
-    this.saveUsers(newCust).then(() => this.ownerShowSetupCode(phone));
+    this.saveUsers(newCust).then(async () => {
+      if (this.unsynced && this.unsynced.has(phone)) {
+        this.showToast(`${name} is saved on this device only. It will be sent when you are online and signed in.`, "error");
+        return;
+      }
+      await this.fetchRemoteCustomers();
+      this.showToast(`✅ Registered ${name} (${phone}).`, "success");
+      this.ownerShowSetupCode(phone);
+    });
     document.getElementById('ownerNewCustName').value = '';
     document.getElementById('ownerNewCustPhone').value = '';
 
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, "success");
     this.render();
   }
 
-  ownerAddTickToCustomer(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+  // Stamp changes start from the server's latest copy, never the cached one.
+  async freshCustomer(phone) {
+    const row = window.loyaltyDb && window.loyaltyDb.ownerFetchRow ? await window.loyaltyDb.ownerFetchRow(phone) : undefined;
+    if (row === undefined) {
+      this.showToast("Not saved. Check you are signed in and online.", "error");
+      return null;
+    }
+    const i = this.users.findIndex(u => u.phone === phone);
+    if (row === null) {
+      if (i !== -1) this.users.splice(i, 1);
+      this.saveUsers();
+      this.render();
+      this.showToast("This card was deleted.", "info");
+      return null;
+    }
+    if (i === -1) this.users.unshift(row); else this.users[i] = row;
+    return row;
+  }
+
+  async saveStampChange(customer) {
+    await this.saveUsers(customer);
+    if (!this.unsynced || !this.unsynced.has(customer.phone)) return true;
+    this.unsynced.delete(customer.phone);
+    await this.fetchRemoteCustomers();
+    this.showToast("Not saved. Check your connection and try again.", "error");
+    return false;
+  }
+
+  async ownerAddTickToCustomer(phone) {
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
 
     if (customer.stamps >= MAX_STAMPS) {
@@ -1980,7 +1957,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers(customer);
+    if (!(await this.saveStampChange(customer))) return;
 
     if (customer.stamps >= MAX_STAMPS) {
       if (window.soundEngine) window.soundEngine.playGiftFanfare();
@@ -2003,8 +1980,8 @@ class StoreOwnerApp {
     this.render();
   }
 
-  ownerRemoveTickFromCustomer(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+  async ownerRemoveTickFromCustomer(phone) {
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
 
     const currentStamps = parseInt(customer.stamps, 10) || 0;
@@ -2031,7 +2008,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers(customer);
+    if (!(await this.saveStampChange(customer))) return;
 
     if (window.soundEngine && typeof window.soundEngine.playTrashSound === 'function') {
       window.soundEngine.playTrashSound();
@@ -2073,7 +2050,7 @@ class StoreOwnerApp {
 
     const modal = document.getElementById('ownerDeleteCustomerModal');
     if (!modal) {
-      if (confirm(`Are you sure you want to permanently delete customer "${customer ? customer.name : phone}"? This will delete their card and stamps from the database.`)) {
+      if (confirm(`Are you sure you want to permanently delete customer "${customer ? customer.name : phone}"? This deletes their card, stamps, history, orders, feedback and sign-in. It cannot be undone.`)) {
         this.performFullCustomerDelete(cleanPhone);
       }
       return;
@@ -2121,6 +2098,18 @@ class StoreOwnerApp {
     });
     const name = customer ? customer.name : phone;
 
+    // The server goes first, so "deleted" is only said when it is true.
+    let gone = false;
+    try {
+      gone = Boolean(window.loyaltyDb) && await window.loyaltyDb.deleteCustomer(cleanPhone);
+    } catch (e) {
+      console.warn("Cloud delete failed:", e);
+    }
+    if (!gone) {
+      this.showToast(`"${name}" was not deleted. Check you are signed in and online, then try again.`, "error");
+      return;
+    }
+
     // 1. Remove from local memory & persistent storage immediately (all phone variants)
     this.users = this.users.filter(u => {
       const uPhone = String(u.phone).trim();
@@ -2150,16 +2139,7 @@ class StoreOwnerApp {
     this.showToast(`🗑️ Permanently deleted customer "${name}".`, "info");
     this.render();
 
-    // 4. Delete / tombstone from Supabase cloud database
-    try {
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        await window.loyaltyDb.deleteCustomer(cleanPhone);
-      }
-    } catch (e) {
-      console.warn("Cloud delete failed:", e);
-    }
-
-    // 5. Try local backend delete endpoint as well
+    // 4. Try local backend delete endpoint as well
     try {
       await fetch(`${API_BASE_URL}/api/customer/delete`, {
         method: 'POST',
@@ -2461,9 +2441,7 @@ class StoreOwnerApp {
     } else {
       message = `Hello ${name}! 👋\n\n` +
         `A new update (*v${targetVer}*) is ready for your *Sugar Cubes Loyalty Pass* app! 🎁✨\n\n` +
-        `⚠️ *IMPORTANT UPDATE STEPS:*\n` +
-        `1️⃣ Please *uninstall the older version* of the Loyalty Pass app from your phone first.\n` +
-        `2️⃣ Download and install the new version from this official link:\n` +
+        `*How to update:* download the new version from this official link and install it over your current app (no need to uninstall):\n` +
         `👉 ${downloadUrl}\n\n` +
         `💡 *Don't worry:* All your loyalty stamps (${stamps}/11 ticks), rewards, and free gift progress are safely saved in the cloud and will restore automatically when you sign in with your mobile number (*${phone}*)!\n\n` +
         `Thank you! 🌟\n- Sugar Cubes Store`;
@@ -2482,7 +2460,7 @@ class StoreOwnerApp {
 
   async pushIndividualCustomerUpdate(phone, encodedName) {
     const name = decodeURIComponent(encodedName || phone);
-    const customer = this.users.find(u => u.phone === phone);
+    let customer = this.users.find(u => u.phone === phone);
     if (!customer) return;
 
     if (this.isCustomerIosOrWeb(customer)) {
@@ -2506,6 +2484,8 @@ class StoreOwnerApp {
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+    customer = await this.freshCustomer(phone);
+    if (!customer) return;
     customer.updateAlert = {
       targetVersion: targetVer,
       sentAt: new Date().toISOString(),
@@ -2522,8 +2502,9 @@ class StoreOwnerApp {
   }
 
   async markCustomerAsUpdated(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
+    customer.history = (customer.history || []).filter(h => !h || h.type !== 'update_alert');
 
     const targetVer = this.getTargetCustomerVersion();
     customer.appVersion = targetVer;
@@ -2811,6 +2792,9 @@ class StoreOwnerApp {
           <div class="customer-row-actions">
             <button type="button" class="btn-tick-add" onclick="window.ownerApp.ownerShowSetupCode('${customer.phone}')" title="One-time code so this customer can set a password">
               🔑 Setup code
+            </button>
+            <button type="button" class="btn-tick-add" onclick="window.ownerApp.ownerEditBirthday('${customer.phone}')" title="Only the shop can change a birthday">
+              🎂 ${customer.bdayDay ? `${Number(customer.bdayDay)}/${Number(customer.bdayMonth)}` : 'Birthday'}
             </button>
             ${stamps >= MAX_STAMPS ? `
               <button type="button" class="btn-gift-redeem" onclick="window.ownerApp.ownerRedeemCustomerGift('${customer.phone}')">

@@ -65,10 +65,10 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.27";
+      : "1.6.28";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 54;
+      : 57;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -113,7 +113,9 @@ class StoreOwnerApp {
     localStorage.removeItem('owner_offline_pending_sync'); // Clear immediately to prevent repeat triggers
     try {
       if (this.users.length > 0) {
-        await this.pushCustomerToServer(this.users);
+        // Only counter sign-ups still waiting: sending the whole list would undo newer stamps.
+        const waiting = this.users.filter(u => u.isNew);
+        if (waiting.length) await this.pushCustomerToServer(waiting);
       }
       this.showToast("🔄 Reconnected! Offline store updates synced to server.", "success");
     } catch (e) {}
@@ -193,9 +195,10 @@ class StoreOwnerApp {
     setTimeout(() => this.restoreOwnerSession(), 0);
   }
 
-  saveUsers() {
+  // Writing the whole cached list would undo stamps and redemptions made since it was loaded.
+  saveUsers(changed) {
     localStorage.setItem(APP_STORAGE_KEY_USERS, JSON.stringify(this.users));
-    this.pushCustomerToServer(this.users);
+    return changed ? this.pushCustomerToServer(changed) : Promise.resolve();
   }
 
   async fetchRemoteCustomers() {
@@ -203,6 +206,17 @@ class StoreOwnerApp {
       let remoteUsers = null;
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
         remoteUsers = await window.loyaltyDb.fetchAllCustomers();
+        // Drop cards the server no longer has (deleted elsewhere), so they are not shown or written back.
+        if (remoteUsers && remoteUsers.length < 1000 && window.loyaltyDb.isOwnerSession && window.loyaltyDb.isOwnerSession()) {
+          const there = new Set(remoteUsers.map(r => String(r.phone).trim()));
+          const kept = this.users.filter(u => u.isNew || there.has(String(u.phone).trim()));
+          if (kept.length !== this.users.length) {
+            this.users = kept;
+            localStorage.setItem(APP_STORAGE_KEY_USERS, JSON.stringify(this.users));
+            this.renderCustomerList();
+            this.renderMetrics();
+          }
+        }
       }
       if (!remoteUsers && !localApiUnavailable) {
         const resp = await fetch(`${API_BASE_URL}/api/customers`, { cache: 'no-cache' });
@@ -328,7 +342,11 @@ class StoreOwnerApp {
     }
 
     this.syncTimer = setInterval(() => {
-      this.fetchRemoteCustomers();
+      // The whole list is large and changes arrive live, so re-read it only now and then.
+      if (Date.now() - (this.lastFullSync || 0) > 20000) {
+        this.lastFullSync = Date.now();
+        this.fetchRemoteCustomers();
+      }
       if (this.isLoggedIn) {
         this.fetchPendingApprovalRequests();
       }
@@ -529,16 +547,15 @@ class StoreOwnerApp {
     let synced = false;
     try {
       if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        if (Array.isArray(customerData)) {
-          await window.loyaltyDb.upsertCustomers(customerData);
-        } else {
-          await window.loyaltyDb.upsertCustomer(customerData);
-        }
-        synced = true;
+        synced = Array.isArray(customerData)
+          ? await window.loyaltyDb.upsertCustomers(customerData)
+          : await window.loyaltyDb.upsertCustomer(customerData);
       }
     } catch (dbErr) {
       console.warn("Cloud DB sync attempt:", dbErr);
     }
+    this.unsynced = this.unsynced || new Set();
+    [].concat(customerData).forEach(c => synced ? this.unsynced.delete(c.phone) : this.unsynced.add(c.phone));
 
     if (!localApiUnavailable) {
       try {
@@ -1791,6 +1808,12 @@ class StoreOwnerApp {
       localStorage.setItem('loyalty_cached_version', JSON.stringify(payload));
     } catch (e) {}
 
+    if (!cloudSaved && !localSaved) {
+      this.showToast("Not sent. Check you are signed in and online, then try again.", "error");
+      return;
+    }
+    await this.fetchRemoteCustomers();
+
     // 4. Realtime Push Update Alert to all registered customer cards in cloud
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -1897,22 +1920,53 @@ class StoreOwnerApp {
         { date: `${dateStr}, ${timeStr}`, type: 'stamp', note: 'Welcome Reward Claimed: 1st Loyalty Tick Unlocked! (Tick #1 of 11)' },
         { date: fullDateStr, type: 'joined', note: 'Registered at Counter by Store Owner' }
       ],
-      lastStampDate: new Date().toISOString().slice(0, 10),
-      createdAt: fullDateStr
+      lastStampDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+      createdAt: fullDateStr,
+      isNew: true
     };
 
     this.users.unshift(newCust);
-    this.saveUsers();
+    this.saveUsers(newCust).then(() => {
+      const waiting = this.unsynced && this.unsynced.has(phone);
+      this.showToast(waiting ? `${name} is saved on this device only. It will be sent when online.` : `✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, waiting ? "error" : "success");
+    });
     document.getElementById('ownerNewCustName').value = '';
     document.getElementById('ownerNewCustPhone').value = '';
 
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`✅ Registered ${name} (${phone}) with 1st Welcome Stamp! (1/11)`, "success");
     this.render();
   }
 
-  ownerAddTickToCustomer(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+  // Stamp changes start from the server's latest copy, never the cached one.
+  async freshCustomer(phone) {
+    const row = window.loyaltyDb && window.loyaltyDb.ownerFetchRow ? await window.loyaltyDb.ownerFetchRow(phone) : undefined;
+    if (row === undefined) {
+      this.showToast("Not saved. Check you are signed in and online.", "error");
+      return null;
+    }
+    const i = this.users.findIndex(u => u.phone === phone);
+    if (row === null) {
+      if (i !== -1) this.users.splice(i, 1);
+      this.saveUsers();
+      this.render();
+      this.showToast("This card was deleted.", "info");
+      return null;
+    }
+    if (i === -1) this.users.unshift(row); else this.users[i] = row;
+    return row;
+  }
+
+  async saveStampChange(customer) {
+    await this.saveUsers(customer);
+    if (!this.unsynced || !this.unsynced.has(customer.phone)) return true;
+    this.unsynced.delete(customer.phone);
+    await this.fetchRemoteCustomers();
+    this.showToast("Not saved. Check your connection and try again.", "error");
+    return false;
+  }
+
+  async ownerAddTickToCustomer(phone) {
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
 
     if (customer.stamps >= MAX_STAMPS) {
@@ -1935,7 +1989,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers();
+    if (!(await this.saveStampChange(customer))) return;
 
     if (customer.stamps >= MAX_STAMPS) {
       if (window.soundEngine) window.soundEngine.playGiftFanfare();
@@ -1958,8 +2012,8 @@ class StoreOwnerApp {
     this.render();
   }
 
-  ownerRemoveTickFromCustomer(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+  async ownerRemoveTickFromCustomer(phone) {
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
 
     const currentStamps = parseInt(customer.stamps, 10) || 0;
@@ -1986,7 +2040,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers();
+    if (!(await this.saveStampChange(customer))) return;
 
     if (window.soundEngine && typeof window.soundEngine.playTrashSound === 'function') {
       window.soundEngine.playTrashSound();
@@ -2011,7 +2065,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers();
+    this.saveUsers(customer);
     if (window.soundEngine) window.soundEngine.playSuccessTone();
     this.showToast(`🏷️ ${percent}% OFF discount applied for ${customer.name}! Stamps continue towards 11 for Free Gift.`, "gold");
     this.render();
@@ -2033,7 +2087,7 @@ class StoreOwnerApp {
     });
 
     customer.lastUpdated = Date.now();
-    this.saveUsers();
+    this.saveUsers(customer);
     if (window.soundEngine) window.soundEngine.playSuccessTone();
     this.showToast(`🎁 Free Gift handed over to ${customer.name}! Card reset to 0/11 for next reward cycle.`, "gold");
     this.render();
@@ -2176,7 +2230,7 @@ class StoreOwnerApp {
         type: "reward",
         note: `🏷️ 20% OFF DISCOUNT REDEEMED AT COUNTER`
       });
-      this.saveUsers();
+      this.saveUsers(customer);
       if (window.soundEngine) window.soundEngine.playSuccessTone();
       this.showToast(`🏷️ 20% OFF verified & applied for ${customer.name}! Card continues towards 11 stamps!`, "gold");
       if (codeInput) codeInput.value = '';
@@ -2195,7 +2249,7 @@ class StoreOwnerApp {
         type: "reward",
         note: `⚡ 50% OFF DISCOUNT REDEEMED AT COUNTER`
       });
-      this.saveUsers();
+      this.saveUsers(customer);
       if (window.soundEngine) window.soundEngine.playSuccessTone();
       this.showToast(`⚡ 50% OFF verified & applied for ${customer.name}! Only 3 more stamps for Free Gift!`, "gold");
       if (codeInput) codeInput.value = '';
@@ -2218,7 +2272,7 @@ class StoreOwnerApp {
       note: `🎁 GIFT REDEEMED AT COUNTER: ${this.storeConfig.rewardTitle}`
     });
 
-    this.saveUsers();
+    this.saveUsers(customer);
     if (window.soundEngine) window.soundEngine.playSuccessTone();
     this.showToast(`🎁 Gift verified & redeemed for ${customer.name}! Card reset to 0/11 for next cycle.`, "gold");
     if (codeInput) codeInput.value = '';
@@ -2490,9 +2544,7 @@ class StoreOwnerApp {
     } else {
       message = `Hello ${name}! 👋\n\n` +
         `A new update (*v${targetVer}*) is ready for your *Sugar Cubes Loyalty Pass* app! 🎁✨\n\n` +
-        `⚠️ *IMPORTANT UPDATE STEPS:*\n` +
-        `1️⃣ Please *uninstall the older version* of the Loyalty Pass app from your phone first.\n` +
-        `2️⃣ Download and install the new version from this official link:\n` +
+        `*How to update:* download the new version from this official link and install it over your current app (no need to uninstall):\n` +
         `👉 ${downloadUrl}\n\n` +
         `💡 *Don't worry:* All your loyalty stamps (${stamps}/11 ticks), rewards, and free gift progress are safely saved in the cloud and will restore automatically when you sign in with your mobile number (*${phone}*)!\n\n` +
         `Thank you! 🌟\n- Sugar Cubes Store`;
@@ -2511,7 +2563,7 @@ class StoreOwnerApp {
 
   async pushIndividualCustomerUpdate(phone, encodedName) {
     const name = decodeURIComponent(encodedName || phone);
-    const customer = this.users.find(u => u.phone === phone);
+    let customer = this.users.find(u => u.phone === phone);
     if (!customer) return;
 
     if (this.isCustomerIosOrWeb(customer)) {
@@ -2535,6 +2587,8 @@ class StoreOwnerApp {
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+    customer = await this.freshCustomer(phone);
+    if (!customer) return;
     customer.updateAlert = {
       targetVersion: targetVer,
       sentAt: new Date().toISOString(),
@@ -2551,8 +2605,9 @@ class StoreOwnerApp {
   }
 
   async markCustomerAsUpdated(phone) {
-    const customer = this.users.find(u => u.phone === phone);
+    const customer = await this.freshCustomer(phone);
     if (!customer) return;
+    customer.history = (customer.history || []).filter(h => !h || h.type !== 'update_alert');
 
     const targetVer = this.getTargetCustomerVersion();
     customer.appVersion = targetVer;
@@ -2948,7 +3003,8 @@ class StoreOwnerApp {
       iconSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
     }
 
-    toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+    toast.innerHTML = `${iconSvg}<span></span>`;
+    toast.querySelector('span').textContent = message;
     container.appendChild(toast);
 
     // Auto-hide toast after 3.2 seconds

@@ -22,6 +22,8 @@
 	<string>43</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is checked when you scan the shop QR code, to confirm you are at the shop. It is not saved.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera permission is required to scan the in-store standee QR code to collect loyalty stamps.</string>
 	<key>NSAppTransportSecurity</key>

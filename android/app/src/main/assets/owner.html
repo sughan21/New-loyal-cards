@@ -349,6 +349,7 @@
             </svg>
           </button>
         </form>
+        <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       </div>
 
       <!-- =====================================================================
@@ -1169,7 +1170,7 @@
         <div class="setting-item-row">
           <div class="setting-info">
             <div class="setting-label">Audio Chimes & Alerts</div>
-            <div class="setting-hint">Sound notification on 2nd visit customer approval requests</div>
+            <div class="setting-hint">Sound notification on customer approval requests</div>
           </div>
           <label class="toggle-switch">
             <input type="checkbox" id="ownerSoundToggle" checked>
@@ -1379,18 +1380,34 @@
       if (sheet) sheet.classList.toggle('open');
     };
 
-    window.scSaveTodaysSpecial = function () {
+    // Tell the owner plainly when a change stayed on this device only.
+    window.scPublishShop = async function (key, value) {
+      var ok = window.loyaltyDb && window.loyaltyDb.saveConfig && await window.loyaltyDb.saveConfig(key, value);
+      if (!ok) alert('Saved on this device only. Customers will not see it until you are signed in and online, then save again.');
+      return ok;
+    };
+
+    // Another device may have changed the menu or special.
+    window.scLoadShopConfig = async function () {
+      if (!window.loyaltyDb || !window.loyaltyDb.isOwnerSession || !window.loyaltyDb.isOwnerSession()) return;
+      var menu = await window.loyaltyDb.fetchConfig('MENU');
+      if (menu === undefined) return;
+      var next = menu ? JSON.stringify(menu) : null;
+      if (localStorage.getItem('sc_menu_items') === next || document.querySelector('[id^="scEditMenuName_"]')) return;
+      if (next) localStorage.setItem('sc_menu_items', next); else localStorage.removeItem('sc_menu_items');
+      window.scRenderOwnerMenuManager();
+    };
+    setInterval(function () { window.scLoadShopConfig(); }, 30000);
+    setTimeout(function () { window.scLoadShopConfig(); }, 3000);
+
+    window.scSaveTodaysSpecial = async function () {
       var nameEl = document.getElementById('scOwnerSpecialName');
       var priceEl = document.getElementById('scOwnerSpecialPrice');
       var msgEl = document.getElementById('scOwnerSpecialSavedMsg');
       if (!nameEl || !nameEl.value.trim()) return;
-      try {
-        localStorage.setItem('sc_todays_special', JSON.stringify({
-          name: nameEl.value.trim(),
-          price: priceEl ? priceEl.value.trim() : '',
-          updatedAt: Date.now()
-        }));
-      } catch (e) {}
+      var special = { name: nameEl.value.trim(), price: priceEl ? priceEl.value.trim() : '', updatedAt: Date.now() };
+      try { localStorage.setItem('sc_todays_special', JSON.stringify(special)); } catch (e) {}
+      if (!(await window.scPublishShop('SPECIAL', special))) return;
       if (msgEl) {
         msgEl.style.display = 'block';
         setTimeout(function () { msgEl.style.display = 'none'; }, 2500);
@@ -1567,6 +1584,7 @@
     function scSaveOwnerMenu(list) {
       localStorage.setItem('sc_menu_items', JSON.stringify(list));
       window.scRenderOwnerMenuManager();
+      window.scPublishShop('MENU', list);
     }
 
     var scEditingMenuIdx = -1;
@@ -1673,6 +1691,7 @@
     window.scResetMenuDefault = function () {
       localStorage.removeItem('sc_menu_items');
       window.scRenderOwnerMenuManager();
+      window.scPublishShop('MENU', null);
     };
 
     window.scRenderOwnerMenuManager();

@@ -71,10 +71,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.27";
+      : "1.6.28";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 54;
+      : 57;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -182,12 +182,13 @@ class LoyaltyApp {
     if (localStorage.getItem('offline_pending_sync') !== 'true') return;
     localStorage.removeItem('offline_pending_sync'); // Clear immediately to prevent repeat triggers
     try {
+      let ok = false;
       if (this.currentUser) {
-        await this.pushUserToServer(this.currentUser);
+        ok = await this.pushUserToServer(this.currentUser);
       } else if (this.users.length > 0) {
-        await this.pushUserToServer(this.users);
+        ok = await this.pushUserToServer(this.users);
       }
-      this.showToast("🔄 Reconnected! Offline loyalty stamps synced to backend server.", "success");
+      if (ok) this.showToast("Back online. Your changes are saved.", "success");
     } catch (e) {
       // Offline still pending
     }
@@ -288,7 +289,7 @@ class LoyaltyApp {
           giftsEarned: 0,
           memberId: 'GP-' + Math.floor(10000 + Math.random() * 90000),
           history: [],
-          lastStampDate: new Date().toISOString().slice(0, 10),
+          lastStampDate: new Date().toLocaleDateString('en-CA'),
           createdAt: new Date().toLocaleDateString('en-GB')
         };
         this.users.push(this.currentUser);
@@ -547,6 +548,8 @@ class LoyaltyApp {
 
   setupRealtimeCustomerSync() {
     if (window.loyaltyDb && window.loyaltyDb.isReady) {
+      this.syncShopConfig();
+      if (!this.shopConfigTimer) this.shopConfigTimer = setInterval(() => this.syncShopConfig(), 60000);
       if (this.currentUser) {
         window.loyaltyDb.subscribeToCustomerUpdates(
           this.currentUser.phone,
@@ -633,6 +636,20 @@ class LoyaltyApp {
     }
   }
 
+  // The shop's menu and today's special, kept on the phone for the home and order tabs.
+  syncShopConfig() {
+    if (!window.loyaltyDb || !window.loyaltyDb.fetchConfig) return;
+    [['MENU', 'sc_menu_items'], ['SPECIAL', 'sc_todays_special']].forEach(([key, store]) => {
+      window.loyaltyDb.fetchConfig(key).then(value => {
+        if (value === undefined) return;
+        const next = value ? JSON.stringify(value) : null;
+        if (localStorage.getItem(store) === next) return;
+        if (next) localStorage.setItem(store, next); else localStorage.removeItem(store);
+        window.dispatchEvent(new Event('sc-shop-config'));
+      }).catch(() => {});
+    });
+  }
+
   syncOwnerDailyCravingApproval(approved) {
     try {
       const isApproved = !!approved;
@@ -668,8 +685,10 @@ class LoyaltyApp {
       const title = String(craving.title).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
       const body = String(craving.message).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
 
-      if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
-        window.AndroidBridge.postNativeNotification(title, body);
+      // The Android app already shows this one from its own background check.
+      const bridge = window.AndroidBridge;
+      if (bridge && typeof bridge.postNativeNotification === 'function' && typeof bridge.checkUpdatesNow !== 'function') {
+        bridge.postNativeNotification(title, body);
       }
       this.showToast(`${title} — ${body}`, 'gold');
     } catch (_) {}
@@ -1319,6 +1338,10 @@ class LoyaltyApp {
       }
 
       // 4. STRICT RULE 1: Customer MUST already be signed up!
+      if (!user && !navigator.onLine) {
+        this.showToast("No internet connection. Please connect and try again.", "error");
+        return;
+      }
       if (!user) {
         if (window.soundEngine) window.soundEngine.playError();
         this.showToast("❌ No customer account found for this mobile number. Please tap 'Create New Account' to sign up.", "error");
@@ -1550,7 +1573,7 @@ class LoyaltyApp {
         appVersion: this.appVersion,
         versionCode: this.versionCode,
         history: initialHistory,
-        lastStampDate: new Date().toISOString().slice(0, 10),
+        lastStampDate: new Date().toLocaleDateString('en-CA'),
         createdAt: fullDateStr
       };
 
@@ -1755,7 +1778,7 @@ class LoyaltyApp {
               deviceId: devInfo.deviceId
             }
           ],
-          lastStampDate: new Date().toISOString().slice(0, 10),
+          lastStampDate: new Date().toLocaleDateString('en-CA'),
           createdAt: fullDateStr
         };
 
@@ -1883,7 +1906,7 @@ class LoyaltyApp {
           appVersion: this.appVersion,
           versionCode: this.versionCode,
           history: initialHistory,
-          lastStampDate: new Date().toISOString().slice(0, 10),
+          lastStampDate: new Date().toLocaleDateString('en-CA'),
           createdAt: fullDateStr
         };
 
@@ -1931,15 +1954,6 @@ class LoyaltyApp {
     }
     if (window.soundEngine) window.soundEngine.playClick();
     this.showToast("Logged out from Customer Pass.", "gold");
-    this.render();
-  }
-
-  resetCurrentCard() {
-    if (!this.currentUser) return;
-    this.currentUser.stamps = 0;
-    this.saveCurrentUser();
-    if (window.soundEngine) window.soundEngine.playClick();
-    this.showToast("Card reset to 0/11 ticks for testing.", "gold");
     this.render();
   }
 
@@ -2381,7 +2395,7 @@ class LoyaltyApp {
     // Two-Tier Protection for Wall Sticker:
     // 1st scan of the day: Instant frictionless automatic stamp.
     // 2nd (or more) scan on same day: Sends live approval request to Owner App & Cashier PIN bypass.
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = new Date().toLocaleDateString('en-CA');
     const todayShort = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const hasStampTodayInHistory = this.currentUser.history && this.currentUser.history.some(h => 
       h.type === 'stamp' && (
@@ -2392,7 +2406,7 @@ class LoyaltyApp {
     const alreadyStampedToday = (this.currentUser.lastStampDate === todayIso) || Boolean(hasStampTodayInHistory);
 
     if (alreadyStampedToday) {
-      this.initiateRepeatVisitApproval();
+      this.showScannedToday();
       return;
     }
 
@@ -2412,7 +2426,7 @@ class LoyaltyApp {
   grantStampDirect(noteSuffix = null) {
     const now = Date.now();
     this.lastScanTimestamp = now;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = new Date().toLocaleDateString('en-CA');
     this.currentUser.lastStampDate = todayIso;
     this.currentUser.stamps += 1;
     const stampNum = this.currentUser.stamps;
@@ -2646,6 +2660,23 @@ class LoyaltyApp {
   }
 
   // --- Reward Unlocking & Redemption (20% OFF, 50% OFF, FREE GIFT) ---
+  // One scan a day. A box the customer has to close, so it is not missed.
+  showScannedToday() {
+    this.closeAllModals();
+    if (window.soundEngine) window.soundEngine.playError();
+    if (document.getElementById('scannedTodayBox')) return;
+    const box = document.createElement('div');
+    box.id = 'scannedTodayBox';
+    box.setAttribute('role', 'alertdialog');
+    box.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,0.6);';
+    box.innerHTML = '<div style="background:#fff;color:#2b1810;border-radius:18px;padding:26px 22px;max-width:320px;text-align:center;">'
+      + '<div style="font-size:2.2rem;">⏳</div>'
+      + '<p style="font-size:1.1rem;font-weight:800;line-height:1.4;margin:10px 0 18px;">You\'ve already scanned today. Please come back tomorrow.</p>'
+      + '<button type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#2b1810;color:#fff;font-weight:800;font-size:1rem;">OK</button></div>';
+    box.querySelector('button').addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }
+
   openRewardModal(rewardType = 'gift') {
     if (!this.currentUser) return;
     const modal = document.getElementById('rewardModal');
@@ -2854,11 +2885,9 @@ class LoyaltyApp {
       saveBtn.innerHTML = '<span>Saving...</span>';
     }
 
+    let saved = false;
     try {
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        await window.loyaltyDb.upsertCustomer(this.currentUser);
-      }
-      await this.pushUserToServer(this.currentUser);
+      saved = await this.pushUserToServer(this.currentUser);
     } catch (e) {
       console.warn("Failed to sync customer name to cloud:", e);
     } finally {
@@ -2877,7 +2906,7 @@ class LoyaltyApp {
 
     this.render();
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`Customer name updated to "${newName}"! ✓`, "success");
+    this.showToast(saved ? `Customer name updated to "${newName}"! ✓` : "Name saved on this phone only. It will be sent when you are online.", saved ? "success" : "error");
   }
 
   isUpdateAvailable(targetVer, currentVer, remoteCode, currentCode) {
@@ -3544,7 +3573,8 @@ class LoyaltyApp {
       iconSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
     }
 
-    toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+    toast.innerHTML = `${iconSvg}<span></span>`;
+    toast.querySelector('span').textContent = message;
     container.appendChild(toast);
 
     // Auto-hide toast after 3.2 seconds

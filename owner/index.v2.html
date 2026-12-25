@@ -308,6 +308,7 @@
             </svg>
           </button>
         </form>
+        <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       </div>
 
       <!-- =====================================================================
@@ -331,6 +332,10 @@
             <nav class="sc-owner-nav" aria-label="Owner Terminal Navigation">
               <button type="button" class="sc-owner-nav-btn active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
                 <span>📊 Dashboard &amp; customers</span>
+              </button>
+              <button type="button" class="sc-owner-nav-btn" data-sc-opanel="approvals" onclick="window.scSwitchOwnerPanel('approvals')">
+                <span>✅ Approvals &amp; vouchers</span>
+                <span id="scApprovalsBadge" style="display:none;font-size:0.68rem;background:#dc2626;color:#fff;padding:2px 7px;border-radius:999px;font-weight:800;">0</span>
               </button>
               <button type="button" class="sc-owner-nav-btn" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')">
                 <span>🛍️ Orders</span>
@@ -399,22 +404,10 @@
         <!-- PANEL 1: DASHBOARD & CUSTOMERS -->
         <div id="ownerPanelDashboard" class="sc-owner-panel active">
 
-        <!-- Live Same-Day Approval Alerts Banner -->
-        <div id="repeatApprovalAlertBanner" class="repeat-approval-banner" style="display: none;">
-          <div class="approval-banner-header">
-            <div class="approval-banner-title-wrap">
-              <div class="approval-banner-icon">🔔</div>
-              <div class="approval-banner-text">
-                <h4>Customer Awaiting 2nd Stamp Confirmation</h4>
-                <p>A customer already collected today's free daily stamp and is requesting a 2nd purchase tick.</p>
-              </div>
-            </div>
-            <span id="pendingRequestsBadge" class="approval-pending-badge">0 PENDING</span>
-          </div>
-          <div id="pendingRequestsList" class="approval-requests-list">
-            <!-- Rendered dynamically -->
-          </div>
-        </div>
+        <button type="button" id="repeatApprovalAlertBanner" class="repeat-approval-banner" onclick="window.scSwitchOwnerPanel('approvals')"
+          style="display: none; width: 100%; text-align: left; cursor: pointer; color: #ffffff; font-family: inherit; font-weight: 800;">
+          🔔 <span id="pendingRequestsBadge">0 waiting</span> · Open Approvals →
+        </button>
 
         <!-- Store Owner Metrics Grid -->
         <div class="owner-metrics-grid">
@@ -551,6 +544,25 @@
         </div>
 
         </div><!-- /#ownerPanelDashboard -->
+
+        <!-- APPROVALS: stamp requests, today's scans, shop location, vouchers -->
+        <div id="ownerPanelApprovals" class="sc-owner-panel">
+          <div class="glass-panel" style="padding:16px;margin-bottom:12px;">
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0 0 4px;">✅ Approvals</h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 12px;">Requests stay here until you approve or deny them. Ask the customer's name before approving.</p>
+            <div id="scApprovalsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <form id="scVoucherBox" class="glass-panel" style="padding:16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;">
+            <label for="cashierVoucherCode" style="font-size:0.95rem;font-weight:800;color:var(--text-pure);flex-basis:100%;">🎁 Voucher code (only if the customer's scan fails)</label>
+            <input id="cashierVoucherCode" type="text" placeholder="or type the code" class="custom-input" style="flex:1;min-width:120px;text-transform:uppercase;" autocomplete="off">
+            <button type="submit" class="primary-btn" style="margin:0;width:auto;">Redeem</button>
+          </form>
+          <div class="glass-panel" style="padding:16px;">
+            <h3 style="font-size:0.95rem;font-weight:800;color:var(--text-pure);margin:0 0 4px;">📍 Shop location</h3>
+            <p id="scShopLocationStatus" style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 10px;">Checking...</p>
+            <button type="button" id="scSetShopLocationBtn" class="primary-btn" style="margin:0;width:100%;">Set shop location (stand inside the shop)</button>
+          </div>
+        </div><!-- /#ownerPanelApprovals -->
 
         <!-- PANEL 2: ORDERS -->
         <div id="ownerPanelOrders" class="sc-owner-panel">
@@ -774,8 +786,8 @@
         <!-- PANEL 6: SETTINGS & VERSIONS -->
         <div id="ownerPanelSettings" class="sc-owner-panel">
           <div class="glass-panel" style="padding: 20px; display:flex; flex-direction:column; gap:12px;">
-            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">⚙️ Settings, Cashier PIN &amp; App Versions</h3>
-            <p style="font-size:0.8rem;color:var(--text-secondary);margin:0;">Manage Cashier PIN, broadcast Customer/Owner APK updates, or sign out of the terminal.</p>
+            <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-pure);margin:0;">⚙️ Settings &amp; App Versions</h3>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin:0;">Broadcast Customer/Owner APK updates, or sign out of the terminal.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <button type="button" class="primary-btn" onclick="document.getElementById('ownerDashboardSettingsBtn')?.click()">Open Settings &amp; Version Broadcast</button>
             </div>
@@ -787,6 +799,9 @@
 
         <!-- Mobile Option 1: More Pop-up Sheet -->
         <div id="scOwnerMoreSheet" class="sc-owner-more-sheet" aria-label="More Owner Tools">
+          <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('alerts')">
+            <span>💛</span><span>Sweet alerts</span>
+          </button>
           <button type="button" class="sc-owner-more-item" onclick="window.scSwitchOwnerPanel('menu')">
             <span>🍰</span><span>Menu &amp; moods</span>
           </button>
@@ -807,12 +822,13 @@
           <button type="button" class="sc-bottom-tab active" data-sc-opanel="dashboard" onclick="window.scSwitchOwnerPanel('dashboard')">
             <span>📊</span><span>Home</span>
           </button>
+          <button type="button" class="sc-bottom-tab" data-sc-opanel="approvals" onclick="window.scSwitchOwnerPanel('approvals')" style="position:relative;">
+            <span id="scApprovalsMobileBadge" style="display:none;position:absolute;top:2px;right:18%;background:#dc2626;color:#fff;font-size:0.6rem;font-weight:800;padding:1px 5px;border-radius:999px;">0</span>
+            <span>✅</span><span>Approvals</span>
+          </button>
           <button type="button" class="sc-bottom-tab" data-sc-opanel="orders" onclick="window.scSwitchOwnerPanel('orders')" style="position:relative;">
             <span id="scOwnerOrdersMobileBadge" style="display:none;position:absolute;top:2px;right:18%;background:#dc2626;color:#fff;font-size:0.6rem;font-weight:800;padding:1px 5px;border-radius:999px;">0</span>
             <span>🛍️</span><span>Orders</span>
-          </button>
-          <button type="button" class="sc-bottom-tab" data-sc-opanel="alerts" onclick="window.scSwitchOwnerPanel('alerts')">
-            <span>💛</span><span>Alerts</span>
           </button>
           <button type="button" class="sc-bottom-tab" id="scOwnerMoreBtn" onclick="window.scToggleOwnerMore()">
             <span>☰</span><span>More</span>
@@ -842,7 +858,7 @@
         <form id="ownerForgotForm" class="auth-form"
           style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
           <div class="input-group">
-            <label for="ownerRecoveryKey">Admin Master Key or Cashier PIN</label>
+            <label for="ownerRecoveryKey">Admin Master Key</label>
             <div class="input-field-wrapper">
               <span class="input-field-icon">🛡️</span>
               <input type="password" id="ownerRecoveryKey" class="custom-input has-toggle"
@@ -926,56 +942,6 @@
       </div>
     </div>
   </div>
-  <!-- =========================================================================
-       MODAL 2: STORE OWNER LIVE STAMP APPROVAL POPUP MODAL
-       ========================================================================= -->
-  <div id="ownerApprovalModal" class="modal-backdrop">
-    <div class="modal-dialog owner-approval-dialog">
-      <button class="modal-close-btn modal-close-trigger" type="button" aria-label="Close dialog">&times;</button>
-
-      <div class="owner-modal-header">
-        <div class="owner-modal-bell-icon">🔔</div>
-        <div class="owner-modal-badge">✦ 2ND VISIT STAMP REQUEST ✦</div>
-      </div>
-
-      <div class="owner-modal-cust-card">
-        <div class="owner-modal-avatar" id="ownerModalCustAvatar">C</div>
-        <h3 id="ownerModalCustName" class="owner-modal-name">Customer Name</h3>
-        <p id="ownerModalCustPhone" class="owner-modal-phone">+91 0000000000</p>
-        <div id="ownerModalCustDevice"
-          style="font-size: 0.72rem; color: #38bdf8; font-weight: 600; margin-top: 4px; display: none;"></div>
-      </div>
-
-      <div class="owner-modal-info-panel">
-        <div class="owner-modal-stats-row">
-          <div class="owner-stat-box">
-            <span class="stat-lbl">Card Progress</span>
-            <span id="ownerModalCustStampsBadge" class="stat-val emerald">1 of 11 Stamps</span>
-          </div>
-          <div class="owner-stat-box">
-            <span class="stat-lbl">Requested Time</span>
-            <span id="ownerModalCustTime" class="stat-val white">Just now</span>
-          </div>
-        </div>
-        <div class="owner-modal-hint">
-          <span class="hint-icon">🧾</span>
-          <span>Customer scanned store wall QR a 2nd time today. Please verify purchase bill receipt before
-            approving.</span>
-        </div>
-      </div>
-
-      <!-- Action Buttons: Symmetrically Balanced 50% / 50% -->
-      <div class="owner-modal-actions">
-        <button id="ownerModalApproveBtn" type="button" class="owner-modal-btn btn-approve">
-          ✓ Approve Stamp
-        </button>
-        <button id="ownerModalDeclineBtn" type="button" class="owner-modal-btn btn-decline">
-          ✕ Decline
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- =========================================================================
        MODAL: STORE OWNER SETTINGS & APP VERSION MANAGER
        ========================================================================= -->
@@ -1266,15 +1232,16 @@
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
   <script>if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/v2/supabase-client.js?v=1627"></script>
+  <script src="js/v2/supabase-client.js?v=1628"></script>
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
-  <script src="js/v2/owner.js?v=1627"></script>
+  <script src="js/v2/owner.js?v=1628"></script>
   <script>
     window.scSwitchOwnerPanel = function (panel) {
       var map = {
         dashboard: 'ownerPanelDashboard',
+        approvals: 'ownerPanelApprovals',
         orders: 'ownerPanelOrders',
         alerts: 'ownerPanelAlerts',
         menu: 'ownerPanelMenu',
@@ -1289,10 +1256,10 @@
         btn.classList.toggle('active', btn.dataset.scOpanel === panel);
       });
       var moreBtn = document.getElementById('scOwnerMoreBtn');
-      if (moreBtn && ['menu', 'qr', 'settings'].indexOf(panel) !== -1) {
+      if (moreBtn && ['alerts', 'menu', 'qr', 'settings'].indexOf(panel) !== -1) {
         moreBtn.classList.add('active');
       }
-      var oIdx = { dashboard: 0, orders: 1, alerts: 2 };
+      var oIdx = { dashboard: 0, approvals: 1, orders: 2 };
       var oSlider = document.getElementById('scOwnerNavSlider');
       if (oSlider) {
         var idx = oIdx[panel] !== undefined ? oIdx[panel] : 3;
@@ -1308,7 +1275,28 @@
       if (sheet) sheet.classList.toggle('open');
     };
 
-    window.scSaveTodaysSpecial = function () {
+    // Tell the owner plainly when a change stayed on this device only.
+    window.scPublishShop = async function (key, value) {
+      var ok = window.loyaltyDb && window.loyaltyDb.saveConfig && await window.loyaltyDb.saveConfig(key, value);
+      if (!ok) alert('Saved on this device only. Customers will not see it until you are signed in and online, then save again.');
+      return ok;
+    };
+
+    // Another device may have changed the menu or special.
+    window.scLoadShopConfig = async function () {
+      if (!window.loyaltyDb || !window.loyaltyDb.isOwnerSession || !window.loyaltyDb.isOwnerSession()) return;
+      if (!window.scRenderOwnerMenuManager) return;
+      var menu = await window.loyaltyDb.fetchConfig('MENU');
+      if (menu === undefined) return;
+      var next = menu ? JSON.stringify(menu) : null;
+      if (localStorage.getItem('sc_menu_items') === next || document.querySelector('[id^="scEditMenuName_"]')) return;
+      if (next) localStorage.setItem('sc_menu_items', next); else localStorage.removeItem('sc_menu_items');
+      window.scRenderOwnerMenuManager();
+    };
+    setInterval(function () { window.scLoadShopConfig(); }, 30000);
+    setTimeout(function () { window.scLoadShopConfig(); }, 3000);
+
+    window.scSaveTodaysSpecial = async function () {
       var nameEl = document.getElementById('scOwnerSpecialName');
       var priceEl = document.getElementById('scOwnerSpecialPrice');
       var msgEl = document.getElementById('scOwnerSpecialSavedMsg');
@@ -1316,9 +1304,11 @@
       try {
         localStorage.setItem('sc_todays_special', JSON.stringify({
           name: nameEl.value.trim(),
-          price: priceEl ? priceEl.value.trim() : ''
+          price: priceEl ? priceEl.value.trim() : '',
+          updatedAt: Date.now()
         }));
       } catch (e) {}
+      if (!(await window.scPublishShop('SPECIAL', { name: nameEl.value.trim(), price: priceEl ? priceEl.value.trim() : '', updatedAt: Date.now() }))) return;
       if (msgEl) {
         msgEl.style.display = 'block';
         setTimeout(function () { msgEl.style.display = 'none'; }, 2500);

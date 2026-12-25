@@ -245,8 +245,15 @@ while ($listener.IsListening) {
 
         # The customer list is for this PC only, never for visitors coming through the public tunnel
         $viaTunnel = [bool]($req.Headers["Cf-Connecting-Ip"] -or $req.Headers["X-Forwarded-For"])
-        if ($viaTunnel -and ($path -eq "/api/customers" -or $path -eq "/api/customer/delete")) {
+        if ($viaTunnel -and ($path -eq "/api/customers" -or $path -eq "/api/customer/delete" -or ($path -eq "/api/version" -and $req.HttpMethod -eq "POST"))) {
             Send-JsonResponse $res 403 @{ error = "Not available over the public link" }
+            continue
+        }
+        # Another website open in this PC's browser must not read or change the data.
+        $origin = [string]$req.Headers["Origin"]
+        if ($origin -and ($path -match '^/api/(customers|customer/delete|version)$') -and
+            $origin -notmatch '^https?://(localhost|127\.0\.0\.1|appassets\.androidplatform\.net)(:\d+)?$') {
+            Send-JsonResponse $res 403 @{ error = "Not allowed from this website" }
             continue
         }
 
@@ -462,7 +469,7 @@ while ($listener.IsListening) {
                         $currentUsers = Load-JsonFile $dataFile
                         foreach ($u in $currentUsers) {
                             if ($u.phone -eq $foundReq.phone) {
-                                if ([int]$u.stamps -lt 6) {
+                                if ([int]$u.stamps -lt 11) {
                                     $u.stamps = [int]$u.stamps + 1
                                     $stampNum = $u.stamps
                                     $stampTime = (Get-Date).ToString("HH:mm")
@@ -472,7 +479,7 @@ while ($listener.IsListening) {
                                     $newHist = [PSCustomObject]@{
                                         date = "$stampDate, $stampTime"
                                         type = "stamp"
-                                        note = "Store Purchase (2nd Visit Cashier Approved) - Tick #$stampNum of 6 Collected"
+                                        note = "Store Purchase (2nd Visit Cashier Approved) - Tick #$stampNum of 11 Collected"
                                     }
                                     $histList = @($newHist)
                                     if ($u.history) { $histList += $u.history }
@@ -728,6 +735,7 @@ while ($listener.IsListening) {
                     $body = Read-RequestBody $req
                     $parsed = $body | ConvertFrom-Json
                     $msgText = [string]$parsed.message
+                    if ($msgText.Length -gt 500) { $msgText = $msgText.Substring(0, 500) }
                     $custName = if ($parsed.customerName) { [string]$parsed.customerName } else { "friend" }
                     $botName = if ($parsed.botName) { [string]$parsed.botName } else { "Sugar" }
                     $ticks = if ($null -ne $parsed.ticks) { [int]$parsed.ticks } else { 0 }

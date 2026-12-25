@@ -71,10 +71,10 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.27";
+      : "1.6.28";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
-      : 54;
+      : 57;
     this.latestUpdateInfo = null;
 
     if (typeof window !== 'undefined') {
@@ -182,12 +182,13 @@ class LoyaltyApp {
     if (localStorage.getItem('offline_pending_sync') !== 'true') return;
     localStorage.removeItem('offline_pending_sync'); // Clear immediately to prevent repeat triggers
     try {
+      let ok = false;
       if (this.currentUser) {
-        await this.pushUserToServer(this.currentUser);
+        ok = await this.pushUserToServer(this.currentUser);
       } else if (this.users.length > 0) {
-        await this.pushUserToServer(this.users);
+        ok = await this.pushUserToServer(this.users);
       }
-      this.showToast("🔄 Reconnected! Offline loyalty stamps synced to backend server.", "success");
+      if (ok) this.showToast("Back online. Your changes are saved.", "success");
     } catch (e) {
       // Offline still pending
     }
@@ -288,7 +289,7 @@ class LoyaltyApp {
           giftsEarned: 0,
           memberId: 'GP-' + Math.floor(10000 + Math.random() * 90000),
           history: [],
-          lastStampDate: new Date().toISOString().slice(0, 10),
+          lastStampDate: new Date().toLocaleDateString('en-CA'),
           createdAt: new Date().toLocaleDateString('en-GB')
         };
         this.users.push(this.currentUser);
@@ -456,6 +457,14 @@ class LoyaltyApp {
     let changed = false;
     let needPush = false;
 
+    // Only the server decides the birthday and whether this year's gift was given.
+    for (const key of ['bdayDay', 'bdayMonth', 'bdayGiftYear']) {
+      if (remoteMe[key] !== undefined && remoteMe[key] !== (this.currentUser[key] || 0)) {
+        this.currentUser[key] = remoteMe[key];
+        changed = true;
+      }
+    }
+
     if (remoteMe.name && (this.currentUser.name === 'Valued Customer' || this.currentUser.name !== remoteMe.name)) {
       this.currentUser.name = remoteMe.name;
       changed = true;
@@ -491,6 +500,11 @@ class LoyaltyApp {
           changed = true;
         }
       }
+    }
+
+    if (remoteMe.saved && JSON.stringify(remoteMe.saved) !== JSON.stringify(this.currentUser.saved || [])) {
+      this.currentUser.saved = remoteMe.saved;
+      changed = true;
     }
 
     // Evaluate store owner update alert
@@ -559,6 +573,8 @@ class LoyaltyApp {
 
   setupRealtimeCustomerSync() {
     if (window.loyaltyDb && window.loyaltyDb.isReady) {
+      this.syncShopConfig();
+      if (!this.shopConfigTimer) this.shopConfigTimer = setInterval(() => this.syncShopConfig(), 60000);
       if (this.currentUser) {
         window.loyaltyDb.subscribeToCustomerUpdates(
           this.currentUser.phone,
@@ -645,6 +661,20 @@ class LoyaltyApp {
     }
   }
 
+  // The shop's menu and today's special, kept on the phone for the home and order tabs.
+  syncShopConfig() {
+    if (!window.loyaltyDb || !window.loyaltyDb.fetchConfig) return;
+    [['MENU', 'sc_menu_items'], ['SPECIAL', 'sc_todays_special']].forEach(([key, store]) => {
+      window.loyaltyDb.fetchConfig(key).then(value => {
+        if (value === undefined) return;
+        const next = value ? JSON.stringify(value) : null;
+        if (localStorage.getItem(store) === next) return;
+        if (next) localStorage.setItem(store, next); else localStorage.removeItem(store);
+        window.dispatchEvent(new Event('sc-shop-config'));
+      }).catch(() => {});
+    });
+  }
+
   syncOwnerDailyCravingApproval(approved) {
     try {
       const isApproved = !!approved;
@@ -680,8 +710,10 @@ class LoyaltyApp {
       const title = String(craving.title).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
       const body = String(craving.message).replace(/\{name\}/g, rawName).replace(/\{progress\}/g, progress).trim();
 
-      if (window.AndroidBridge && typeof window.AndroidBridge.postNativeNotification === 'function') {
-        window.AndroidBridge.postNativeNotification(title, body);
+      // The Android app already shows this one from its own background check.
+      const bridge = window.AndroidBridge;
+      if (bridge && typeof bridge.postNativeNotification === 'function' && typeof bridge.checkUpdatesNow !== 'function') {
+        bridge.postNativeNotification(title, body);
       }
       this.showToast(`${title} — ${body}`, 'gold');
     } catch (_) {}
@@ -937,8 +969,11 @@ class LoyaltyApp {
     if (claimRewardBannerBtn) {
       claimRewardBannerBtn.addEventListener('click', () => {
         const stamps = this.currentUser ? this.currentUser.stamps : 0;
+        const saved = (this.currentUser && this.currentUser.saved) || [];
         if (stamps >= MAX_STAMPS) {
           this.openRewardModal('gift');
+        } else if (saved.includes('off50') || (saved.length && stamps < MILESTONE_50_OFF)) {
+          this.openRewardModal(saved.includes('off50') ? 'offer50' : 'offer20');
         } else if (stamps >= MILESTONE_50_OFF) {
           this.openRewardModal('offer50');
         } else if (stamps >= MILESTONE_20_OFF) {
@@ -1026,13 +1061,6 @@ class LoyaltyApp {
       });
     }
 
-    const redeemRewardActionBtn = document.getElementById('redeemRewardActionBtn');
-    if (redeemRewardActionBtn) {
-      redeemRewardActionBtn.addEventListener('click', () => {
-        this.redeemActiveVoucher();
-      });
-    }
-
     // Modal 3 (One-QR Universal Flow) Button Listeners
     const scanAddStampBtn = document.getElementById('scanAddStampBtn');
     if (scanAddStampBtn) {
@@ -1082,7 +1110,7 @@ class LoyaltyApp {
       guestRedeemGiftBtn.addEventListener('click', () => {
         this.closeAllModals();
         this.switchAuthTab('login');
-        this.showPendingScanBanner("Sign in to verify and show your 11/11 completed Gift Voucher to the cashier.");
+        this.showPendingScanBanner("Sign in to verify and show your 11/11 completed Gift Voucher to the owner.");
       });
     }
 
@@ -1109,9 +1137,9 @@ class LoyaltyApp {
       customerForgotBtn.addEventListener('click', () => this.openForgotPasswordModal());
     }
 
-    const verifyPinBtn = document.getElementById('verifyPinBtn');
-    if (verifyPinBtn) {
-      verifyPinBtn.addEventListener('click', () => this.verifyCashierPinDirect());
+    const openLocationSettingsBtn = document.getElementById('openLocationSettingsBtn');
+    if (openLocationSettingsBtn) {
+      openLocationSettingsBtn.addEventListener('click', () => window.AndroidBridge.openAppSettings());
     }
   }
 
@@ -1271,6 +1299,11 @@ class LoyaltyApp {
       if (window.loyaltyDb) {
         try {
           const cloudCust = await window.loyaltyDb.fetchCustomer(phone, password);
+          if (cloudCust && cloudCust.password === '__locked__') {
+            if (window.soundEngine) window.soundEngine.playError();
+            this.showToast("Too many wrong passwords. Wait 15 minutes, or continue with Google.", "error");
+            return;
+          }
           if (cloudCust && cloudCust.password === '__wrong_password__') {
             if (window.soundEngine) window.soundEngine.playError();
             if (window.ScAccount && await window.loyaltyDb.needsPassword(phone)) {
@@ -1297,6 +1330,10 @@ class LoyaltyApp {
       }
 
       // 4. STRICT RULE 1: Customer MUST already be signed up!
+      if (!user && !navigator.onLine) {
+        this.showToast("No internet connection. Please connect and try again.", "error");
+        return;
+      }
       if (!user) {
         if (window.soundEngine) window.soundEngine.playError();
         this.showToast("❌ No customer account found for this mobile number. Please tap 'Create New Account' to sign up.", "error");
@@ -1534,8 +1571,10 @@ class LoyaltyApp {
         appVersion: this.appVersion,
         versionCode: this.versionCode,
         history: initialHistory,
-        lastStampDate: new Date().toISOString().slice(0, 10),
-        createdAt: fullDateStr
+        lastStampDate: new Date().toLocaleDateString('en-CA'),
+        createdAt: fullDateStr,
+        bdayDay: Number(document.getElementById('regBdayDay')?.value) || 0,
+        bdayMonth: Number(document.getElementById('regBdayMonth')?.value) || 0
       };
 
       const res = window.loyaltyDb ? await window.loyaltyDb.register(newUser, setupCode) : { ok: false };
@@ -1609,13 +1648,24 @@ class LoyaltyApp {
     this.render();
   }
 
-  resetCurrentCard() {
+  async deleteMyAccount() {
     if (!this.currentUser) return;
-    this.currentUser.stamps = 0;
-    this.saveCurrentUser();
-    if (window.soundEngine) window.soundEngine.playClick();
-    this.showToast("Card reset to 0/11 ticks for testing.", "gold");
-    this.render();
+    if (!confirm("Delete your account?\n\nYour card, stamps, vouchers, visit history, orders, feedback and sign-in are deleted right away. This cannot be undone.")) return;
+    const res = window.loyaltyDb && window.loyaltyDb.deleteMyAccount ? await window.loyaltyDb.deleteMyAccount() : { ok: false };
+    if (!res.ok) {
+      this.showToast(res.reason === 'signin' ? "Please sign out, sign in again, then delete your account." : "Your account was NOT deleted. Check your internet and try again.", "error");
+      return;
+    }
+    this.customerLogout(true);
+    if (window.loyaltyDb.authSignOut) await window.loyaltyDb.authSignOut();
+    alert("Your account has been deleted.");
+    // Clear what this phone kept about the customer, then start afresh.
+    [APP_STORAGE_KEY_USERS, APP_STORAGE_KEY_CURRENT, APP_STORAGE_KEY_PROFILE, 'golden_loyalty_is_logged_in', 'golden_device_uuid',
+      'loyalty_cust_token_v1', 'loyalty_seen_rewards', 'offline_pending_sync', 'sc_auth_intent', 'sc_signup_draft', 'sc_customer_auth',
+      'sc_customer_bday', 'sc_my_code', 'sc_chat_history', 'sc_chat_user_name', 'sc_bot_name', 'sc_orders', 'sc_active_order_id',
+      'sc_active_order_status'].forEach(k => localStorage.removeItem(k));
+    sessionStorage.clear();
+    location.reload();
   }
 
   openForgotPasswordModal() {
@@ -1899,17 +1949,7 @@ class LoyaltyApp {
       return;
     }
 
-    // Check if card is already complete at 11/11
-    if (this.currentUser.stamps >= MAX_STAMPS) {
-      if (window.soundEngine) window.soundEngine.playSuccessTone();
-      this.closeAllModals();
-      this.showToast("🎁 You already have 11/11 stamps! Showing your FREE GIFT voucher!", "gold");
-      this.openRewardModal('gift');
-      return;
-    }
-
-    // Scanning only asks for a stamp. The cashier's PIN or the owner's approval gives it.
-    this.initiateRepeatVisitApproval();
+    this.claimStamp(token);
   }
 
   // One place for "approved", so the message and confetti appear once.
@@ -1921,65 +1961,140 @@ class LoyaltyApp {
     this.closeAllModals();
     await this.syncWithServer();
     const stamps = this.currentUser ? this.currentUser.stamps : 0;
+    this.render();
+    // A visit gives a reward or a stamp, never both.
+    if (await this.showNewRewards()) return;
     if (window.soundEngine) window.soundEngine.playStampSound();
     this.triggerConfetti(stamps >= MAX_STAMPS);
     this.showToast(`🎉 Stamp added! (${stamps}/${MAX_STAMPS})`, "success");
-    this.render();
-    const reward = stamps >= MAX_STAMPS ? 'gift' : stamps === MILESTONE_50_OFF ? 'offer50' : stamps === MILESTONE_20_OFF ? 'offer20' : null;
-    if (reward) setTimeout(() => this.openRewardModal(reward), 800);
   }
 
-  async initiateRepeatVisitApproval() {
+  // A reward the server just used: the big screen the customer shows at the counter.
+  async showNewRewards() {
+    if (!this.currentUser || !window.loyaltyDb || !window.loyaltyDb.hasCustomerSession()) return false;
+    const list = await window.loyaltyDb.rewardsToday();
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem('loyalty_seen_rewards')) || []; } catch (e) {}
+    const fresh = list.filter(r => !seen.includes(r.id));
+    if (!fresh.length) return false;
+    localStorage.setItem('loyalty_seen_rewards', JSON.stringify(seen.concat(fresh.map(r => r.id)).slice(-30)));
+    const r = fresh[fresh.length - 1];
+    await this.syncWithServer();
+    this.closeAllModals();
+    const label = { off20: '20% OFF', off50: '50% OFF', birthday: 'BIRTHDAY DESSERT' }[r.kind] || 'FREE GIFT';
+    this.fillRewardModal({
+      icon: '✅', title: 'Reward approved', subtitle: r.name || this.currentUser.name,
+      voucher: label, desc: `${r.date}, ${r.time}`, code: '',
+      note: 'Show this screen at the counter.',
+      footer: r.kind === 'gift' ? 'Your card starts again from 0. Unused rewards stay saved.' : 'Your stamps stay on your card.'
+    });
+    if (window.soundEngine) window.soundEngine.playSuccessTone();
+    this.triggerConfetti(r.kind === 'gift');
+    return true;
+  }
+
+  fillRewardModal(v) {
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; return el; };
+    set('rewardModalIcon', v.icon);
+    set('rewardModalTitle', v.title);
+    set('rewardModalSubtitle', v.subtitle);
+    set('rewardVoucherTitle', v.voucher);
+    set('rewardVoucherDesc', v.desc);
+    set('rewardUseNote', v.note);
+    set('rewardModalFooterNotice', v.footer);
+    const code = set('rewardVoucherCode', v.code);
+    if (code) code.style.display = v.code ? '' : 'none';
+    const hint = document.getElementById('rewardCodeHint');
+    if (hint) hint.style.display = v.code ? '' : 'none';
+    const modal = document.getElementById('rewardModal');
+    if (modal) {
+      this.pushBackHistory('rewardModal');
+      modal.classList.add('active');
+    }
+  }
+
+  // Where the phone is right now. Sent with the scan for this one check; the server does not keep it.
+  getShopPosition() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve({ problem: 'unsupported' });
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+        (e) => resolve({ problem: e.code === 1 ? 'denied' : 'off' }),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+  }
+
+  // The server decides: stamp now, ask the owner, or refuse because the phone is not at the shop.
+  async claimStamp(token) {
+    if (this.claimingStamp) return;
     this.closeAllModals();
     if (!window.loyaltyDb || !window.loyaltyDb.hasCustomerSession()) {
       this.showToast("Please sign out and sign in again, then retry.", "error");
       return;
     }
-    this.showToast("Show your bill to the cashier to get your stamp.", "gold");
+    this.claimingStamp = true;
+    try {
+      this.showToast("Checking that you're at the shop...", "info");
+      const pos = await this.getShopPosition();
+      const res = await window.loyaltyDb.scanStamp(token, pos);
+      if (res.result === 'stamped') {
+        await this.onStampApproved('auto_' + Date.now());
+      } else if (res.result === 'request') {
+        this.showApprovalWait(res.id, res.reason, pos.problem);
+      } else if (res.result === 'reward') {
+        await this.showNewRewards();
+      } else if (res.result === 'once_a_day') {
+        await this.syncWithServer();
+        this.showScannedToday();
+      } else if (res.result === 'full') {
+        await this.syncWithServer();
+        this.showToast("Your card is full. Please speak to the owner.", "gold");
+      } else {
+        if (window.soundEngine) window.soundEngine.playError();
+        const why = {
+          away: 'You need to be at the shop to get a stamp.',
+          limit: 'Too many requests today. Please speak to the owner.',
+          bad_code: 'Unrecognized QR code. Please scan the official Store Counter QR code.'
+        };
+        this.showToast(why[res.result] || (res.error === 'signin' ? 'Please sign out and sign in again, then retry.'
+          : 'Could not reach the store. Check your connection and scan again.'), "error");
+      }
+    } finally {
+      this.claimingStamp = false;
+    }
+  }
+
+  showApprovalWait(requestId, reason, problem) {
+    this.currentRepeatRequestId = requestId;
+    const why = {
+      no_location: 'Your location could not be checked, so the owner will approve this visit.',
+      weak_location: 'Your location was not clear enough, so the owner will approve this visit.',
+      shop_not_set: 'The owner will approve this visit.'
+    };
+    const reasonEl = document.getElementById('approvalReasonText');
+    if (reasonEl) reasonEl.innerText = why[reason] || why.shop_not_set;
+
+    const android = window.AndroidBridge && typeof window.AndroidBridge.openAppSettings === 'function';
+    let help = '';
+    if (reason === 'no_location' && problem === 'denied') {
+      help = android
+        ? 'To get stamps automatically, allow Location for this app: Open app settings, then Permissions, then Location. Then scan again.'
+        : 'To get stamps automatically, allow Location for this app in your phone settings, then scan again.';
+    } else if (reason === 'no_location') {
+      help = "To get stamps automatically, turn on your phone's Location and scan again.";
+    } else if (reason === 'weak_location') {
+      help = 'Turning on precise location (and Wi-Fi) helps. You can scan again.';
+    }
+    const helpBox = document.getElementById('approvalLocationHelp');
+    const helpText = document.getElementById('approvalLocationHelpText');
+    const settingsBtn = document.getElementById('openLocationSettingsBtn');
+    if (helpBox) helpBox.style.display = help ? 'block' : 'none';
+    if (helpText) helpText.innerText = help;
+    if (settingsBtn) settingsBtn.style.display = (android && reason === 'no_location' && problem === 'denied') ? 'block' : 'none';
+
     const modal = document.getElementById('repeatApprovalModal');
     if (modal) modal.classList.add('active');
-
-    const waitingBox = document.getElementById('approvalWaitingBox');
-    if (waitingBox) {
-      waitingBox.innerHTML = `
-        <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px;">
-          <div style="width: 20px; height: 20px; border: 2.5px solid rgba(245, 158, 11, 0.2); border-top-color: #f59e0b; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
-          <span style="font-size: 0.88rem; font-weight: 700; color: #fbbf24;">Waiting for Cashier Confirmation...</span>
-        </div>
-        <p style="font-size: 0.74rem; color: #94a3b8; margin: 0;">
-          Please show your purchase bill to the cashier to approve.
-        </p>
-      `;
-    }
-
-    const requestId = "req_" + Date.now() + "_" + Math.floor(1000 + Math.random() * 9000);
-    this.currentRepeatRequestId = requestId;
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-
-    const reqData = {
-      id: requestId,
-      phone: this.currentUser.phone,
-      name: this.currentUser.name,
-      memberId: this.currentUser.memberId || '',
-      currentStamps: this.currentUser.stamps,
-      device: this.currentUser.deviceName || 'Mobile Device',
-      timeStr,
-      dateStr,
-      timestamp: Date.now(),
-      status: 'pending'
-    };
-
-    const sent = await window.loyaltyDb.createStampRequest(reqData);
-    if (!sent) {
-      this.closeAllModals();
-      this.showToast("Could not send the request to the store. Check your connection, or ask the cashier.", "error");
-      return;
-    }
-    window.loyaltyDb.subscribeToRequestStatus(requestId, (status) => {
-      if (status === 'approved') this.onStampApproved(requestId);
-    });
     this.pollRepeatApprovalStatus(requestId);
   }
 
@@ -1998,32 +2113,15 @@ class LoyaltyApp {
           this.repeatApprovalPollTimer = null;
           this.closeAllModals();
           if (window.soundEngine) window.soundEngine.playError();
-          this.showToast("❌ The stamp request was declined by the store.", "error");
+          this.showToast("❌ The request was declined by the store.", "error");
+        } else if (status === 'replaced') {
+          clearInterval(this.repeatApprovalPollTimer);
+          this.repeatApprovalPollTimer = null;
         }
       } catch (e) {
         // Continue polling
       }
-    }, 1500);
-  }
-
-  async verifyCashierPinDirect() {
-    const pinInput = document.getElementById('manualCashierPinInput');
-    const pin = pinInput ? pinInput.value.trim() : '';
-    if (!pin || pin.length < 4) {
-      this.showToast("Please enter the Cashier PIN.", "error");
-      return;
-    }
-    // The PIN is checked on the server only; it is never stored in the app.
-    const result = (window.loyaltyDb && window.loyaltyDb.approveWithCashierPin)
-      ? await window.loyaltyDb.approveWithCashierPin(this.currentRepeatRequestId, pin)
-      : { ok: false, error: 'No connection to the server.' };
-    if (result.ok) {
-      if (pinInput) pinInput.value = '';
-      await this.onStampApproved(this.currentRepeatRequestId);
-    } else {
-      if (window.soundEngine) window.soundEngine.playError();
-      this.showToast(result.error || "Incorrect Cashier PIN. Please ask the store staff.", "error");
-    }
+    }, 5000);
   }
 
   // --- Confetti Celebrations ---
@@ -2049,6 +2147,23 @@ class LoyaltyApp {
   }
 
   // --- Reward Unlocking & Redemption (20% OFF, 50% OFF, FREE GIFT) ---
+  // One scan a day. A box the customer has to close, so it is not missed.
+  showScannedToday() {
+    this.closeAllModals();
+    if (window.soundEngine) window.soundEngine.playError();
+    if (document.getElementById('scannedTodayBox')) return;
+    const box = document.createElement('div');
+    box.id = 'scannedTodayBox';
+    box.setAttribute('role', 'alertdialog');
+    box.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,0.6);';
+    box.innerHTML = '<div style="background:#fff;color:#2b1810;border-radius:18px;padding:26px 22px;max-width:320px;text-align:center;">'
+      + '<div style="font-size:2.2rem;">⏳</div>'
+      + '<p style="font-size:1.1rem;font-weight:800;line-height:1.4;margin:10px 0 18px;">You\'ve already scanned today. Please come back tomorrow.</p>'
+      + '<button type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#2b1810;color:#fff;font-weight:800;font-size:1rem;">OK</button></div>';
+    box.querySelector('button').addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }
+
   async openRewardModal(rewardType = 'gift') {
     if (!this.currentUser) return;
     const modal = document.getElementById('rewardModal');
@@ -2069,118 +2184,13 @@ class LoyaltyApp {
     }
     this.activeVoucherCode = voucher.code;
 
-    const iconEl = document.getElementById('rewardModalIcon');
-    const titleEl = document.getElementById('rewardModalTitle');
-    const subEl = document.getElementById('rewardModalSubtitle');
-    const vTitle = document.getElementById('rewardVoucherTitle');
-    const vDesc = document.getElementById('rewardVoucherDesc');
-    const codeEl = document.getElementById('rewardVoucherCode');
-    const btnTextEl = document.getElementById('redeemRewardBtnText');
-    const footerNotice = document.getElementById('rewardModalFooterNotice');
-
-    let claimCode = '';
-    let qrPayload = {};
-
-    if (rewardType === 'offer20') {
-      claimCode = voucher.code;
-      if (iconEl) iconEl.innerText = '🏷️';
-      if (titleEl) {
-        titleEl.innerText = '20% OFF Unlocked!';
-        titleEl.style.color = '#fbbf24';
-      }
-      if (subEl) subEl.innerText = "You've earned 5 stamps! Enjoy 20% OFF on your bill.";
-      if (vTitle) vTitle.innerText = '20% Discount Voucher';
-      if (vDesc) vDesc.innerText = 'Show this voucher to cashier for 20% discount on today’s bill!';
-      if (btnTextEl) btnTextEl.innerText = '✓ Confirm 20% OFF with Cashier';
-      if (footerNotice) footerNotice.innerText = 'Redeeming 20% OFF does not reset your card. Keep collecting for 50% OFF & Free Gift!';
-      qrPayload = {
-        type: 'REWARD_OFFER_20_PERCENT',
-        member: this.currentUser.name,
-        phone: this.currentUser.phone,
-        voucher: claimCode,
-        discount: '20%'
-      };
-    } else if (rewardType === 'offer50') {
-      claimCode = voucher.code;
-      if (iconEl) iconEl.innerText = '⚡';
-      if (titleEl) {
-        titleEl.innerText = '50% OFF Mega Offer Unlocked!';
-        titleEl.style.color = '#c084fc';
-      }
-      if (subEl) subEl.innerText = "You've earned 8 stamps! Enjoy 50% OFF on your bill.";
-      if (vTitle) vTitle.innerText = '50% Mega Discount Voucher';
-      if (vDesc) vDesc.innerText = 'Show this voucher to cashier for 50% discount on today’s bill!';
-      if (btnTextEl) btnTextEl.innerText = '✓ Confirm 50% OFF with Cashier';
-      if (footerNotice) footerNotice.innerText = 'Only 3 more stamps until your Grand Free Gift! Stamps continue towards Stamp 11.';
-      qrPayload = {
-        type: 'REWARD_OFFER_50_PERCENT',
-        member: this.currentUser.name,
-        phone: this.currentUser.phone,
-        voucher: claimCode,
-        discount: '50%'
-      };
-    } else {
-      // Grand Free Gift (Stamp 11)
-      rewardType = 'gift';
-      this.activeRewardModalType = 'gift';
-      claimCode = voucher.code;
-      if (iconEl) iconEl.innerText = '🎁';
-      if (titleEl) {
-        titleEl.innerText = 'Grand Free Gift Unlocked!';
-        titleEl.style.color = 'var(--gold-light)';
-      }
-      if (subEl) subEl.innerText = `You have collected all ${MAX_STAMPS} loyalty stamps!`;
-      if (vTitle) vTitle.innerText = 'Free Gift Reward';
-      if (vDesc) vDesc.innerText = this.storeConfig.rewardTitle || 'Free Signature Beverage or Gourmet Pastry of your choice!';
-      if (btnTextEl) btnTextEl.innerText = 'Approve & Redeem Free Gift with Cashier';
-      if (footerNotice) footerNotice.innerText = `Once approved, your card will reset back to 0 so you can collect ${MAX_STAMPS} more stamps for your next reward!`;
-      qrPayload = {
-        type: 'REWARD_REDEMPTION_11_TICKS',
-        member: this.currentUser.name,
-        phone: this.currentUser.phone,
-        voucher: claimCode,
-        store: this.storeConfig.name
-      };
-    }
-
-    if (codeEl) codeEl.innerText = claimCode;
-
-    const voucherQrBox = document.getElementById('rewardVoucherQr');
-    if (voucherQrBox && typeof QRCode !== 'undefined') {
-      voucherQrBox.innerHTML = '';
-      new QRCode(voucherQrBox, {
-        text: JSON.stringify(qrPayload),
-        width: 140,
-        height: 140,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-
-    this.pushBackHistory('rewardModal');
-    modal.classList.add('active');
-  }
-
-  async redeemActiveVoucher() {
-    const pinInput = document.getElementById('rewardPinInput');
-    const pin = pinInput ? pinInput.value.trim() : '';
-    if (pin.length < 4) {
-      this.showToast("Ask the cashier to enter their PIN, or to type your code on the store screen.", "gold");
-      return;
-    }
-    const res = await window.loyaltyDb.pinRedeem(this.activeVoucherCode, pin);
-    if (!res.ok) {
-      if (window.soundEngine) window.soundEngine.playError();
-      const why = { pin: 'Incorrect cashier PIN.', pin_locked: 'Too many wrong PINs. Try again in 15 minutes.', used: 'This voucher was already used.' };
-      this.showToast(why[res.error] || 'Could not redeem the voucher. Please try again.', "error");
-      return;
-    }
-    if (pinInput) pinInput.value = '';
-    this.adoptCustomer(Object.assign({}, this.currentUser, res.customer, { password: this.currentUser.password }));
-    if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.triggerConfetti(res.kind === 'gift');
-    this.showToast(res.kind === 'gift' ? '🎁 Free Gift redeemed! A fresh card is ready.' : '✅ Discount redeemed!', "gold");
+    const gift = this.storeConfig.rewardTitle || 'Free Signature Beverage or Gourmet Pastry of your choice!';
+    const info = {
+      offer20: { icon: '🏷️', title: '20% OFF Unlocked!', subtitle: "You've earned 5 stamps!", voucher: '20% Discount', desc: '20% discount on your bill.', footer: 'Your stamps stay on your card.' },
+      offer50: { icon: '⚡', title: '50% OFF Unlocked!', subtitle: "You've earned 8 stamps!", voucher: '50% Discount', desc: '50% discount on your bill.', footer: 'Stamps continue towards your free gift.' },
+      gift: { icon: '🎁', title: 'Free Gift Unlocked!', subtitle: `You have collected all ${MAX_STAMPS} stamps!`, voucher: 'Free Gift', desc: gift, footer: 'Your card starts again from 0 once the gift is used.' }
+    }[kind === 'off20' ? 'offer20' : kind === 'off50' ? 'offer50' : 'gift'];
+    this.fillRewardModal(Object.assign(info, { code: voucher.code, note: 'It is used the next time you scan the shop QR.' }));
   }
 
   // --- In-App Version & Update System ---
@@ -2246,11 +2256,9 @@ class LoyaltyApp {
       saveBtn.innerHTML = '<span>Saving...</span>';
     }
 
+    let saved = false;
     try {
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        await window.loyaltyDb.upsertCustomer(this.currentUser);
-      }
-      await this.pushUserToServer(this.currentUser);
+      saved = await this.pushUserToServer(this.currentUser);
     } catch (e) {
       console.warn("Failed to sync customer name to cloud:", e);
     } finally {
@@ -2269,7 +2277,7 @@ class LoyaltyApp {
 
     this.render();
     if (window.soundEngine) window.soundEngine.playSuccessTone();
-    this.showToast(`Customer name updated to "${newName}"! ✓`, "success");
+    this.showToast(saved ? `Customer name updated to "${newName}"! ✓` : "Name saved on this phone only. It will be sent when you are online.", saved ? "success" : "error");
   }
 
   isUpdateAvailable(targetVer, currentVer, remoteCode, currentCode) {
@@ -2848,7 +2856,8 @@ class LoyaltyApp {
       iconSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
     }
 
-    toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+    toast.innerHTML = `${iconSvg}<span></span>`;
+    toast.querySelector('span').textContent = message;
     container.appendChild(toast);
 
     // Auto-hide toast after 3.2 seconds
@@ -3032,19 +3041,26 @@ class LoyaltyApp {
         rewardUnlockedBanner.style.display = 'flex';
         if (rewardBannerBadge) rewardBannerBadge.innerText = '🎉 Congratulations!';
         if (rewardBannerTitle) rewardBannerTitle.innerText = 'Grand Free Gift Unlocked!';
-        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've successfully completed all 11 purchases. Claim your free gift at the store counter!";
+        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've successfully completed all 11 purchases. Scan the shop QR on your next visit to get it.";
         if (claimRewardBannerBtnText) claimRewardBannerBtnText.innerText = '🎁 View Gift Voucher & Claim';
+      } else if ((this.currentUser.saved || []).includes('off50') || ((this.currentUser.saved || []).length && stamps < MILESTONE_50_OFF)) {
+        const label = this.currentUser.saved.includes('off50') ? '50% OFF' : '20% OFF';
+        rewardUnlockedBanner.style.display = 'flex';
+        if (rewardBannerBadge) rewardBannerBadge.innerText = '🎟️ Saved Reward';
+        if (rewardBannerTitle) rewardBannerTitle.innerText = `Your ${label} is waiting`;
+        if (rewardBannerDesc) rewardBannerDesc.innerText = 'Earned on your last card. It does not expire: scan the shop QR on any visit to use it.';
+        if (claimRewardBannerBtnText) claimRewardBannerBtnText.innerText = `🎟️ View ${label} Voucher`;
       } else if (stamps >= MILESTONE_50_OFF) {
         rewardUnlockedBanner.style.display = 'flex';
         if (rewardBannerBadge) rewardBannerBadge.innerText = '⚡ Milestone Achieved!';
         if (rewardBannerTitle) rewardBannerTitle.innerText = '50% OFF Mega Offer Unlocked!';
-        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've reached 8 stamps! Claim 50% OFF now or continue to Stamp 11 for Free Gift!";
+        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've reached 8 stamps! Your next scan uses the 50% OFF instead of adding a stamp.";
         if (claimRewardBannerBtnText) claimRewardBannerBtnText.innerText = '⚡ View 50% OFF Voucher';
       } else if (stamps >= MILESTONE_20_OFF) {
         rewardUnlockedBanner.style.display = 'flex';
         if (rewardBannerBadge) rewardBannerBadge.innerText = '🏷️ Milestone Achieved!';
         if (rewardBannerTitle) rewardBannerTitle.innerText = '20% OFF Offer Unlocked!';
-        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've reached 5 stamps! Claim 20% OFF now or keep collecting for 50% OFF & Free Gift!";
+        if (rewardBannerDesc) rewardBannerDesc.innerText = "You've reached 5 stamps! Your next scan uses the 20% OFF instead of adding a stamp.";
         if (claimRewardBannerBtnText) claimRewardBannerBtnText.innerText = '🏷️ View 20% OFF Voucher';
       } else {
         rewardUnlockedBanner.style.display = 'none';

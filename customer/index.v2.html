@@ -471,6 +471,7 @@
             Already have a pass? <button type="button" id="switchToLoginBtn" style="background: none; border: none; color: var(--gold-primary); font-weight: 700; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: inherit; padding: 0;">Sign in here</button>
           </div>
         </form>
+        <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       </div>
 
       <!-- =====================================================================
@@ -1005,7 +1006,7 @@
           <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
             <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-pure);">🎂 Your Birthday Treat</div>
             <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
-              Save your birthday below! When it's your birthday, scratch the card to collect <strong>1 FREE Dessert of Your Choice</strong> at Sugar Cubes Hopes.
+              Save your birthday below (day and month, once). On your birthday, scan the shop QR at the counter to get <strong>1 FREE Dessert of Your Choice</strong>. One gift a year.
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
               <select id="scBdayDay" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;"></select>
@@ -1018,6 +1019,7 @@
               <button type="button" class="sc-btn-dark" onclick="window.scSaveBirthday()" style="padding: 9px 14px;">Save</button>
             </div>
             <div id="scBdaySavedMsg" style="display: none; font-size: 0.75rem; font-weight: 700; color: #059669;">✓ Birthday saved!</div>
+            <div style="font-size: 0.72rem; color: var(--text-secondary);">Once saved, only the shop can change it.</div>
           </div>
 
           <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
@@ -1029,14 +1031,13 @@
               <div style="font-size: 1.6rem;">🎁</div>
               <div style="font-size: 0.98rem; font-weight: 800; color: #e7b57c; margin-top: 4px;">HAPPY BIRTHDAY!</div>
               <div style="font-size: 0.8rem; margin-top: 2px;">Get 1 FREE Dessert of Your Choice</div>
-              <div id="scBdayVoucherCode" style="font-size: 0.74rem; font-family: monospace; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 8px; margin-top: 8px;">BDAY-GIFT</div>
               <canvas id="scBdayScratchCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none;"></canvas>
               <div id="scBdayLockedOverlay" style="position: absolute; inset: 0; background: rgba(23,13,8,0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 6px;">
                 <span style="font-size: 1.4rem;">🔒</span>
                 <span id="scBdayLockedText" style="font-size: 0.8rem; font-weight: 700; color: #e7b57c;">Unlocks on your birthday!</span>
               </div>
             </div>
-            <p style="font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin: 0;">Show the revealed gift at the counter to collect your free dessert.</p>
+            <p style="font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin: 0;">Scan the shop QR at the counter on your birthday to collect your free dessert.</p>
           </div>
         </div><!-- /#tabViewBirthday -->
 
@@ -1152,26 +1153,15 @@
         <div id="rewardVoucherTitle" class="voucher-title">Free Gift Reward</div>
         <div id="rewardVoucherDesc" class="voucher-desc">Free Signature Beverage or Gourmet Pastry of your choice!</div>
 
-        <div style="font-size: 0.7rem; color: var(--text-dark); text-transform: uppercase; letter-spacing: 0.1em;">Show
-          this code to the store cashier:</div>
-        <div id="rewardVoucherCode" class="voucher-code-badge">GIFT-9821-44</div>
+        <p id="rewardUseNote" style="font-size: 0.9rem; font-weight: 800; color: var(--text-secondary); margin: 8px 0 10px; text-align: center;">Scan the shop QR at the counter to use it.</p>
+        <div id="rewardCodeHint" style="font-size: 0.7rem; color: var(--text-dark); text-align: center;">If scanning does not work, tell the owner this code:</div>
+        <div id="rewardVoucherCode" class="voucher-code-badge"></div>
 
-        <div id="rewardVoucherQr" class="voucher-qr-wrap">
-          <!-- Dynamically generated claim QR -->
-        </div>
-
-        <input type="password" id="rewardPinInput" class="custom-input" inputmode="numeric" maxlength="8" autocomplete="off"
-          placeholder="Cashier enters PIN here" aria-label="Cashier PIN" style="width: 100%; margin-bottom: 8px; text-align: center;">
-        <button id="redeemRewardActionBtn" class="primary-btn" style="width: 100%;">
-          <span id="redeemRewardBtnText">Approve & Redeem with Cashier</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-        </button>
+        <button type="button" class="modal-close-trigger primary-btn" style="width: 100%;"><span>Done</span></button>
       </div>
 
       <p id="rewardModalFooterNotice" style="font-size: 0.72rem; color: var(--text-dark); text-align: center;">
-        Show this voucher code or QR to the cashier to claim your reward!
+        Scan the shop QR at the counter to use your reward.
       </p>
     </div>
   </div>
@@ -1279,7 +1269,7 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 5: 2ND VISIT TODAY — CASHIER APPROVAL MODAL
+       MODAL 5: STAMP WAITING FOR THE OWNER
        ========================================================================= -->
   <div id="repeatApprovalModal" class="modal-backdrop">
     <div class="modal-dialog owner-approval-dialog" style="max-width: 400px;">
@@ -1291,11 +1281,8 @@
       </div>
 
       <div class="owner-modal-cust-card">
-        <h3 style="font-size: 1.3rem; color: var(--text-pure); margin: 4px 0 2px; font-weight: 800;">Approval Sent to
-          Cashier</h3>
-        <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 10px;">
-          Show your bill to the cashier. They approve your stamp on the store screen or with their PIN.
-        </p>
+        <h3 style="font-size: 1.3rem; color: var(--text-pure); margin: 4px 0 2px; font-weight: 800;">Sent to the Owner</h3>
+        <p id="approvalReasonText" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 10px;"></p>
       </div>
 
       <!-- Waiting Status Box -->
@@ -1305,26 +1292,23 @@
           <div
             style="width: 20px; height: 20px; border: 2.5px solid rgba(184, 119, 55, 0.25); border-top-color: #b87737; border-radius: 50%; animation: spin 0.8s linear infinite;">
           </div>
-          <span style="font-size: 0.88rem; font-weight: 700; color: var(--gold-light);">Waiting for Cashier
-            Confirmation...</span>
+          <span style="font-size: 0.88rem; font-weight: 700; color: var(--gold-light);">Waiting for the owner...</span>
         </div>
         <p style="font-size: 0.74rem; color: var(--text-secondary); margin: 0;">
-          Please show your purchase order/bill to the cashier to approve.
+          Tell the owner your name. You can close this; the stamp appears on your card once approved.
         </p>
       </div>
 
-      <!-- Cashier can approve right here on the customer's phone -->
-      <div style="display: flex; gap: 8px; margin-top: 12px;">
-        <input type="password" id="manualCashierPinInput" class="custom-input" inputmode="numeric" maxlength="8" autocomplete="off"
-          placeholder="Cashier PIN" aria-label="Cashier PIN" style="flex: 1; min-width: 0; text-align: center;">
-        <button type="button" id="verifyPinBtn" class="primary-btn" style="margin: 0; width: auto;"><span>Approve</span></button>
+      <div id="approvalLocationHelp" style="display: none; margin-top: 12px; font-size: 0.78rem; line-height: 1.5; color: var(--text-secondary); text-align: center;">
+        <p id="approvalLocationHelpText" style="margin: 0 0 8px;"></p>
+        <button type="button" id="openLocationSettingsBtn" class="primary-btn" style="display: none; margin: 0; width: 100%;"><span>Open app settings</span></button>
       </div>
 
       <!-- Bottom Close Button -->
       <div style="margin-top: 14px;">
         <button type="button" class="modal-close-trigger primary-btn"
           style="width: 100%; margin: 0; padding: 12px; font-weight: 800; font-size: 0.92rem; border-radius: 14px; background: linear-gradient(135deg, #2b1810 0%, #170d08 100%); color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(35, 20, 10, 0.15);">
-          ✓ Close &amp; Wait for Cashier
+          ✓ Close
         </button>
       </div>
     </div>
@@ -1479,8 +1463,19 @@
             Sign Out
           </button>
         </div>
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Delete my account</div>
+            <div class="setting-hint">Removes your card and all its data. Cannot be undone.</div>
+          </div>
+          <button id="deleteAccountBtn" type="button" class="setting-action-btn" onclick="(window.loyaltyApp || window.customerApp).deleteMyAccount()"
+            style="background: #ffffff !important; border: 1.5px solid #b91c1c !important; color: #b91c1c !important; font-weight: 800 !important; padding: 8px 14px; border-radius: 10px; cursor: pointer;">
+            Delete
+          </button>
+        </div>
       </div>
 
+      <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       <!-- Bottom Done Action Button -->
       <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #ede5da;">
         <button type="button" id="doneSettingsModalBtn" class="modal-close-trigger primary-btn"
@@ -1539,12 +1534,12 @@
   <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
   <script>if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
 
-  <script src="js/v2/supabase-client.js?v=1627"></script>
+  <script src="js/v2/supabase-client.js?v=1628"></script>
 
   <!-- Application Scripts -->
-  <script src="js/v2/account.js?v=1627"></script>
+  <script src="js/v2/account.js?v=1628"></script>
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
-  <script src="js/v2/app.js?v=1627"></script>
+  <script src="js/v2/app.js?v=1628"></script>
   <script>
     (function () {
       const DEFAULT_MENU_ITEMS = [
@@ -1603,7 +1598,7 @@
       let fulfillment = 'pickup';
       let pickupSlot = 'Now (~15 min)';
       let currentPick = MENU_ITEMS[0];
-      const cart = { 'hot-choc': 1 };
+      const cart = {};
 
       function getBotName() {
         return localStorage.getItem('sc_bot_name') || 'Sugar AI';
@@ -1703,7 +1698,8 @@
       }
 
       function pickById(id) {
-        return MENU_ITEMS.find(function (m) { return m.id === id; }) || MENU_ITEMS[0];
+        const on = MENU_ITEMS.filter(function (m) { return m.enabled !== false; });
+        return on.find(function (m) { return m.id === id; }) || on[0] || null;
       }
 
       function generateSmartReply(userText) {
@@ -1791,7 +1787,7 @@
           else if (ticks >= 5) nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks, so 20% off is ready. Only ' + (8 - ticks) + ' more for 50% off!';
           else nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks right now. ' + (5 - ticks) + ' more and you hit 20% off!';
           if (/2nd|second|twice|again/.test(lower)) {
-            nextMsg += ' Every stamp just needs a quick tap from the cashier.';
+            nextMsg += ' You can scan at the shop once a day, for one stamp or one reward.';
           }
           return { text: nextMsg, pick: null };
         }
@@ -1811,7 +1807,7 @@
         }
         if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
           const listStr = MENU_ITEMS.slice(0, 8).map(function (m) { return m.name; }).join(', ');
-          return { text: 'We have 34 treats including: ' + listStr + ' — check the Order tab for the full menu!', pick: null };
+          return { text: 'We have ' + MENU_ITEMS.filter(function (m) { return m.enabled !== false; }).length + ' treats including: ' + listStr + ' — check the Order tab for the full menu!', pick: null };
         }
         if (/warm|hot|cozy|cosy|winter|rain/i.test(lower)) {
           return { text: 'Oh, definitely go for something warm — Belgian Hot Chocolate hits the spot.', pick: pickById('hot-choc') };
@@ -2112,8 +2108,25 @@
         if (sent) sent.style.display = 'block';
       };
 
+      // The saved birthday lives with the account; a copy an older version kept on this phone only prefills.
+      function myCustomer() { return window.customerApp && window.customerApp.currentUser; }
+      function localBday() { try { return JSON.parse(localStorage.getItem('sc_customer_bday') || 'null'); } catch (e) { return null; } }
+      function showBirthday() {
+        const u = myCustomer();
+        const saved = u && u.bdayDay ? { day: u.bdayDay, month: u.bdayMonth } : null;
+        const fill = saved || localBday();
+        ['scBdayDay', 'scSettingsBdayDay', 'scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (fill) el.value = String(/Day$/.test(id) ? fill.day : fill.month);
+          el.disabled = !!saved;
+        });
+        document.querySelectorAll('[onclick^="window.scSaveBirthday"]').forEach(function (btn) { btn.style.display = saved ? 'none' : ''; });
+      }
+
       window.scOpenBirthdayPage = function () {
         window.scSwitchTab('birthday');
+        showBirthday();
         initBirthdayScratchCard();
       };
 
@@ -2123,17 +2136,17 @@
         const lockBadge = document.getElementById('scBdayLockBadge');
         const voucherEl = document.getElementById('scBdayVoucherCode');
         const canvas = document.getElementById('scBdayScratchCanvas');
-        let saved = null;
-        try { saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null'); } catch (e) {}
+        const u = myCustomer();
+        const saved = u && u.bdayDay ? { day: u.bdayDay, month: u.bdayMonth } : null;
 
         const now = new Date();
-        const isTodayBday = saved && Number(saved.day) === now.getDate() && Number(saved.month) === (now.getMonth() + 1);
-        if (voucherEl && saved) {
-          voucherEl.textContent = 'BDAY-' + String(saved.day).padStart(2, '0') + String(saved.month).padStart(2, '0');
-        }
+        // A 29 February birthday counts on 28 February in other years, as on the server.
+        const leapStandIn = saved && saved.month === 2 && saved.day === 29 && now.getDate() === 28 && new Date(now.getFullYear(), 1, 29).getDate() !== 29;
+        const isTodayBday = saved && saved.month === (now.getMonth() + 1) && (saved.day === now.getDate() || leapStandIn);
+        const taken = u && u.bdayGiftYear === now.getFullYear();
         if (isTodayBday) {
           if (lockOverlay) lockOverlay.style.display = 'none';
-          if (lockBadge) { lockBadge.textContent = '🎉 Unlocked Today!'; lockBadge.style.color = '#059669'; }
+          if (lockBadge) { lockBadge.textContent = taken ? '✓ Collected this year' : '🎉 Unlocked Today!'; lockBadge.style.color = '#059669'; }
         } else {
           if (lockOverlay) lockOverlay.style.display = 'flex';
           if (lockText) lockText.textContent = saved ? ('Unlocks on your birthday (Day ' + saved.day + ')!') : 'Save your birthday above to unlock!';
@@ -2176,22 +2189,29 @@
         canvas.addEventListener('touchmove', function (e) { e.preventDefault(); scratch(e); }, { passive: false });
       }
 
-      window.scSaveBirthday = function (source) {
-        const dEl = document.getElementById(source === 'settings' ? 'scSettingsBdayDay' : 'scBdayDay');
-        const mEl = document.getElementById(source === 'settings' ? 'scSettingsBdayMonth' : 'scBdayMonth');
-        const d = dEl?.value;
-        const m = mEl?.value;
-        if (!d || !m) return;
-        try { localStorage.setItem('sc_customer_bday', JSON.stringify({ day: parseInt(d, 10), month: parseInt(m, 10) })); } catch (e) {}
-        ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(d); });
-        ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(m); });
+      window.scSaveBirthday = async function (source) {
+        const d = Number(document.getElementById(source === 'settings' ? 'scSettingsBdayDay' : 'scBdayDay')?.value);
+        const m = Number(document.getElementById(source === 'settings' ? 'scSettingsBdayMonth' : 'scBdayMonth')?.value);
+        const u = myCustomer();
+        if (!d || !m || !u) return;
+        if (!confirm('Save ' + d + '/' + m + ' (day/month) as your birthday? Only the shop can change it later.')) return;
+        const res = await window.loyaltyDb.setBirthday(d, m);
+        if (!res.ok) {
+          alert(res.error === 'already_set' ? 'Your birthday is already saved. Ask the shop to change it.'
+            : res.error === 'bad_date' ? 'That date does not exist.'
+            : res.error === 'signin' ? 'Please sign out and sign in again, then retry.' : 'Not saved. Check your connection and try again.');
+          return;
+        }
+        u.bdayDay = d;
+        u.bdayMonth = m;
+        localStorage.removeItem('sc_customer_bday');
         const msg = document.getElementById('scBdaySavedMsg');
         if (msg) {
           msg.style.display = 'block';
           setTimeout(function () { msg.style.display = 'none'; }, 2500);
         }
+        showBirthday();
         initBirthdayScratchCard();
-        if (source === 'settings') alert('🎂 Birthday saved!');
       };
 
       (function initBdaySelect() {
@@ -2206,13 +2226,7 @@
             }
           }
         });
-        try {
-          const saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null');
-          if (saved) {
-            ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.day); });
-            ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.month); });
-          }
-        } catch (e) {}
+        showBirthday();
       })();
 
       window.scFilterMenu = function (cat, btn) {
@@ -2233,7 +2247,7 @@
         let total = 0;
         const orderedItems = [];
         MENU_ITEMS.forEach(function (item) {
-          const q = cart[item.id] || 0;
+          const q = item.enabled === false ? 0 : cart[item.id] || 0;
           if (q > 0) {
             count += q;
             total += q * item.price;
@@ -2373,9 +2387,7 @@
           if (topEntry) {
             const favName = topEntry[0];
             const favQty = topEntry[1];
-            const menuMatch = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
-              ? SC_MENU.find(function (it) { return it.name.toLowerCase() === favName.toLowerCase(); })
-              : null;
+            const menuMatch = MENU_ITEMS.find(function (it) { return it.name.toLowerCase() === favName.toLowerCase(); });
             const quotes = [
               '“Life is uncertain. Eat dessert first.”',
               '“Good days start with your favorite sweet treat.”',
@@ -2496,12 +2508,10 @@
           if (m) m.textContent = "Chef's Daily Pick · Tap to order →";
 
           const norm = spName.toLowerCase().trim();
-          const matchedItem = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
-            ? SC_MENU.find(function (it) {
-                const n = it.name.toLowerCase();
-                return n === norm || n.includes(norm) || norm.includes(n);
-              })
-            : null;
+          const matchedItem = MENU_ITEMS.find(function (it) {
+            const n = it.name.toLowerCase();
+            return n === norm || n.includes(norm) || norm.includes(n);
+          });
           if (th && matchedItem && matchedItem.icon) th.textContent = matchedItem.icon;
           const vidSrc = (savedSpecial && savedSpecial.video)
             || (matchedItem && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
@@ -2534,6 +2544,7 @@
 
       renderOrderList();
       syncHomeSummary();
+      window.addEventListener('sc-shop-config', function () { renderOrderList(); syncHomeSummary(); });
       window.addEventListener('storage', function (e) {
         if (!e || e.key === 'sc_todays_special') syncHomeSummary();
       });

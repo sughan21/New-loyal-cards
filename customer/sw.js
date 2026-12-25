@@ -1,5 +1,5 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v20';
+const CACHE_NAME = 'loyalty-apps-cache-v22';
 const ASSETS_TO_CACHE = [
   './js/switch.js',
   './js/update-gate.js',
@@ -105,14 +105,15 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => {
-          return caches.match(event.request).then(cached => {
-            if (cached) return cached;
-            if (event.request.mode === 'navigate') {
-              return caches.match('./index.html') || caches.match('./download.html');
-            }
-            return null;
-          });
+        .catch(async () => {
+          // Offline: the saved copy, ignoring the ?v= part; a page falls back to the start page.
+          const cached = await caches.match(event.request, { ignoreSearch: true });
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            const home = await caches.match('./index.html');
+            if (home) return home;
+          }
+          return Response.error();
         })
     );
   }

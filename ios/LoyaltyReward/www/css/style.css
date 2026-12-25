@@ -7250,3 +7250,8 @@ body.modal-open {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Deny is a real choice, not a disabled button; the next reward is marked without looking won. */
+.approval-action-btn.btn-decline { background: #ffffff; border: 2px solid #dc2626; color: #b91c1c; }
+.approval-action-btn.btn-decline:hover { background: #fee2e2; color: #991b1b; }
+.milestone-strip-item.active { border: 1px dashed #b87737; background: #ffffff; box-shadow: none; }

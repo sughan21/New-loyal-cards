@@ -492,7 +492,7 @@ class LoyaltySupabaseRepository {
           const now = new Date();
           const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-          const todayIso = now.toISOString().split('T')[0];
+          const todayIso = now.toLocaleDateString('en-CA');
 
           const newHistItem = {
             date: `${dateStr}, ${timeStr}`,
@@ -882,7 +882,7 @@ class LoyaltySupabaseRepository {
   };
 
   P.upsertCustomer = async function (customer) {
-    if (this.isOwnerSession()) return orig.upsertCustomer.call(this, customer);
+    if (this.isOwnerSession()) return this.ownerWrite(customer);
     if (!this.isReady || !customer || !customer.phone) return false;
     const row = this.toDbCustomer(customer);
     delete row.app_version; delete row.version_code;
@@ -898,8 +898,12 @@ class LoyaltySupabaseRepository {
   };
 
   P.upsertCustomers = async function (list) {
-    if (this.isOwnerSession()) return orig.upsertCustomers.call(this, list);
     if (!Array.isArray(list)) return false;
+    if (this.isOwnerSession()) {
+      let all = true;
+      for (const c of list) all = Boolean(await this.ownerWrite(c)) && all;
+      return all;
+    }
     let current = '';
     try { current = localStorage.getItem('golden_loyalty_current_user_v3') || ''; } catch (_) {}
     const mine = list.filter(c => c && c.phone && (!current || String(c.phone).slice(-10) === String(current).slice(-10)));
@@ -954,6 +958,18 @@ class LoyaltySupabaseRepository {
 
   P.subscribeToCustomerUpdates = function (phone, onUpdate, onDelete) {
     if (this.isOwnerSession()) return orig.subscribeToCustomerUpdates.call(this, phone, onUpdate, onDelete);
+    // Shop announcements are their own public rows, not the signed-in customer's card.
+    if (String(phone).startsWith('__')) {
+      let seen = null;
+      return this._poll(`cust_sync_${phone}`, 30000, async () => {
+        const { data, error } = await this.client.from('customers').select('name,history,last_updated').eq('phone', phone).maybeSingle();
+        if (error || !data) return;
+        const lu = Number(data.last_updated || 0);
+        if (lu === seen) return;
+        seen = lu;
+        onUpdate({ phone, name: data.name, history: data.history, lastUpdated: lu });
+      });
+    }
     if (!phone || !getTok()) return null;
     let lastSeen = 0;
     return this._poll(`cust_sync_${phone}`, 8000, async () => {
@@ -971,6 +987,45 @@ class LoyaltySupabaseRepository {
     const ch = this.activeChannels.get(name);
     if (ch && ch.__timer) { clearInterval(ch.__timer); this.activeChannels.delete(name); return; }
     return origUnsub.call(this, name);
+  };
+
+  // --- The shop's writes never recreate a card: only a counter sign-up inserts, everything else updates ---
+  P.ownerWrite = async function (customer) {
+    if (!this.isReady || !customer || !customer.phone) return false;
+    const row = this.toDbCustomer(customer);
+    delete row.password; delete row.app_version; delete row.version_code;
+    if (customer.isNew) {
+      const { error } = await this.client.from('customers').insert(row);
+      if (error && error.code !== '23505') return false;
+      delete customer.isNew;
+      return error ? 'exists' : true;
+    }
+    const { data, error } = await this.client.from('customers').update(row).eq('phone', row.phone).select('phone');
+    if (error) return false;
+    return data.length ? true : 'gone';
+  };
+  // The card as the server has it now; null if deleted, undefined if we cannot tell.
+  P.ownerFetchRow = async function (phone) {
+    if (!this.isOwnerSession()) return undefined;
+    const { data, error } = await this.client.from('customers').select('*').eq('phone', String(phone)).maybeSingle();
+    if (error) return undefined;
+    return data && data.name !== '__DELETED__' ? this.toLocalCustomer(data) : null;
+  };
+
+  // --- Menu and today's special: written by the shop, read by every customer ---
+  P.saveConfig = async function (key, value) {
+    if (!this.isOwnerSession()) return false;
+    const { error } = await this.client.from('customers').upsert({
+      phone: `__APP_CONFIG_${key}__`, name: key, password: '', stamps: 0, gifts_earned: 0, member_id: 'APP-CONFIG',
+      history: [{ value }], last_stamp_date: null, last_updated: Date.now()
+    }, { onConflict: 'phone' });
+    return !error;
+  };
+  P.fetchConfig = async function (key) {
+    if (!this.isReady) return undefined;
+    const { data, error } = await this.client.from('customers').select('history').eq('phone', `__APP_CONFIG_${key}__`).maybeSingle();
+    if (error || !data || !Array.isArray(data.history) || !data.history.length) return undefined;
+    return data.history[0].value;
   };
 
   // --- Store owner (Supabase Auth) ---

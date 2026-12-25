@@ -438,6 +438,7 @@
             Already have a pass? <button type="button" id="switchToLoginBtn" style="background: none; border: none; color: var(--gold-primary); font-weight: 700; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: inherit; padding: 0;">Sign in here</button>
           </div>
         </form>
+        <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       </div>
 
       <!-- =====================================================================
@@ -948,7 +949,6 @@
               <div style="font-size: 1.6rem;">🎁</div>
               <div style="font-size: 0.98rem; font-weight: 800; color: #e7b57c; margin-top: 4px;">HAPPY BIRTHDAY!</div>
               <div style="font-size: 0.8rem; margin-top: 2px;">Get 1 FREE Dessert of Your Choice</div>
-              <div id="scBdayVoucherCode" style="font-size: 0.74rem; font-family: monospace; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 8px; margin-top: 8px;">BDAY-GIFT</div>
               <canvas id="scBdayScratchCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none;"></canvas>
               <div id="scBdayLockedOverlay" style="position: absolute; inset: 0; background: rgba(23,13,8,0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 6px;">
                 <span style="font-size: 1.4rem;">🔒</span>
@@ -1497,6 +1497,7 @@
         </div>
       </div>
 
+      <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
       <!-- Bottom Done Action Button -->
       <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #ede5da;">
         <button type="button" id="doneSettingsModalBtn" class="modal-close-trigger primary-btn"
@@ -2427,6 +2428,13 @@
     })();
   </script>
 <script src="js/update-gate.js"></script>
+  <script id="sc-reg-bday">
+    // Keep the birthday chosen at sign-up, so the birthday page has it.
+    document.getElementById('registerForm')?.addEventListener('submit', function () {
+      const d = Number(document.getElementById('regBdayDay')?.value), m = Number(document.getElementById('regBdayMonth')?.value);
+      if (d && m) localStorage.setItem('sc_customer_bday', JSON.stringify({ day: d, month: m }));
+    });
+  </script>
 </body>
 
 </html>

@@ -278,6 +278,39 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         decisionHandler(.grant)
     }
 
+    // MARK: - alert(), confirm() and prompt()
+    // WKWebView shows nothing for these unless the app does, so confirm() would always answer "no".
+    private func showDialog(_ dialog: UIAlertController, else fallback: () -> Void) {
+        guard view.window != nil, presentedViewController == nil else { return fallback() }
+        present(dialog, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let dialog = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        dialog.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        showDialog(dialog, else: completionHandler)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let dialog = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+        dialog.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+        showDialog(dialog, else: { completionHandler(false) })
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let dialog = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+        dialog.addTextField { $0.text = defaultText }
+        dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+        dialog.addAction(UIAlertAction(title: "OK", style: .default) { [weak dialog] _ in
+            completionHandler(dialog?.textFields?.first?.text ?? "")
+        })
+        showDialog(dialog, else: { completionHandler(nil) })
+    }
+
     // MARK: - WKNavigationDelegate
     func webView(
         _ webView: WKWebView,

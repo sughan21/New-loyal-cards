@@ -16,7 +16,23 @@ serve(async (req) => {
   }
 
   try {
-    const { message, customerName = "friend", botName = "Sugar", ticks = 0, history = [] } = await req.json();
+    const body = await req.json();
+    // Anyone can call this, so keep what reaches the paid model small.
+    const cut = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+    const name = (v: unknown, fallback: string) => cut(v, 30).replace(/[\r\n]+/g, " ").trim() || fallback;
+    const message = cut(body.message, 500).trim();
+    const customerName = name(body.customerName, "friend");
+    const botName = name(body.botName, "Sugar");
+    const ticks = Math.min(11, Math.max(0, Math.trunc(Number(body.ticks)) || 0));
+    const history = (Array.isArray(body.history) ? body.history.slice(-8) : [])
+      .map((h: { role?: string; text?: string }) => ({ role: h?.role, text: cut(h?.text, 500) }))
+      .filter((h: { text: string }) => h.text);
+    if (!message) {
+      return new Response(JSON.stringify({ error: "empty message" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) {
       return new Response(JSON.stringify({ error: "GEMINI_API_KEY not configured" }), {
@@ -50,19 +66,27 @@ serve(async (req) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
-          generationConfig: { temperature: 0.85, maxOutputTokens: 180 },
+          generationConfig: { temperature: 0.85, maxOutputTokens: 300 },
         }),
       }
     );
 
     const data = await geminiRes.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Hey! Tell me more.";
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!geminiRes.ok || !reply) {
+      // The app then answers with its built-in replies.
+      return new Response(JSON.stringify({ error: "chat unavailable" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify({ reply }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+    console.error(err);
+    return new Response(JSON.stringify({ error: "chat unavailable" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
