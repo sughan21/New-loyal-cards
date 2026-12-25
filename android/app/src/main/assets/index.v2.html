@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Loyalty Reward - Digital Loyalty Card</title>
+  <meta name="description"
+    content="Digital store loyalty card. Scan QR codes after each purchase to collect 11 ticks and unlock exciting milestone rewards & gifts!">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Loyalty Pass">
+  <meta name="application-name" content="Loyalty Pass">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261022f">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png?v=20261022f">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261022f">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261022f">
+  <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=20261022f">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=20261022f">
+
+  <script>
+    // Bypass browser tab favicon cache immediately
+    (function () {
+      try {
+        const link = document.createElement('link');
+        link.type = 'image/png';
+        link.rel = 'shortcut icon';
+        link.href = 'favicon-64.png?v=' + Date.now();
+        document.head.appendChild(link);
+      } catch (e) { }
+    })();
+
+    // Bulletproof Customer Update Handlers (Available immediately before any scripts load)
+    window.triggerCustomerAppUpdate = function() {
+      var app = window.customerApp || window.loyaltyApp;
+      if (app && typeof app.handleApplyUpdate === 'function') {
+        app.handleApplyUpdate();
+      } else if (window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        window.location.reload();
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.downloadApk === 'function') {
+        var actionBtn = document.getElementById('ownerUpdateModalActionBtn');
+        var progressBox = document.getElementById('ownerUpdateProgressBox');
+        if (actionBtn) {
+          actionBtn.innerHTML = '⏳ Downloading Update...';
+          actionBtn.style.opacity = '0.85';
+          actionBtn.style.pointerEvents = 'none';
+        }
+        if (progressBox) progressBox.style.display = 'block';
+        window.AndroidBridge.downloadApk('https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk');
+      } else {
+        window.location.href = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
+      }
+    };
+    window.triggerCustomerRemindLater = function() {
+      var app = window.customerApp || window.loyaltyApp;
+      if (app && typeof app.remindLaterUpdate === 'function') {
+        app.remindLaterUpdate();
+      } else {
+        var m = document.getElementById('customerOwnerUpdateModal');
+        if (m) {
+          m.classList.remove('active');
+          m.style.setProperty('display', 'none', 'important');
+        }
+      }
+    };
+    window.triggerCustomerCloseUpdateModal = function() {
+      var app = window.customerApp || window.loyaltyApp;
+      if (app && typeof app.closeOwnerUpdateModal === 'function') {
+        app.closeOwnerUpdateModal();
+      } else {
+        var m = document.getElementById('customerOwnerUpdateModal');
+        if (m) {
+          m.classList.remove('active');
+          m.style.setProperty('display', 'none', 'important');
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Stylesheet (Supports both nested css/ and root uploads) -->
+  <link rel="stylesheet" href="css/style.css?v=20261118_v1620">
+  <link rel="stylesheet" href="style.css?v=20261118_v1620">
+
+  <style>
+    /* Critical Mobile Fix for Version Comparison Strip */
+    .update-version-strip.has-update {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      padding: 10px 8px !important;
+      background: #ffffff !important;
+      border: 1.5px solid #e7ded2 !important;
+      border-radius: 16px !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      position: relative !important;
+    }
+    .update-version-strip.has-update .version-chip {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      background: #fbf9f6 !important;
+      border: 1.5px solid #ebd9c8 !important;
+      border-radius: 12px !important;
+      padding: 8px 4px !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+    .update-version-strip.has-update .version-chip.new-version-chip {
+      background: #fefce8 !important;
+      border-color: #fde68a !important;
+    }
+    .update-version-strip.has-update .version-chip-label {
+      font-size: 0.58rem !important;
+      font-weight: 800 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.05em !important;
+      color: #8c7260 !important;
+      white-space: nowrap !important;
+      margin-bottom: 2px !important;
+      text-align: center !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .update-version-strip.has-update .version-chip.new-version-chip .version-chip-label {
+      color: #b45309 !important;
+    }
+    .update-version-strip.has-update .version-chip-val {
+      font-size: 1.15rem !important;
+      font-weight: 900 !important;
+      color: #1c120c !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      width: 100% !important;
+      text-align: center !important;
+    }
+    .update-version-strip.has-update .version-num {
+      font-size: 1.12rem !important;
+      font-weight: 900 !important;
+      color: #1c120c !important;
+      line-height: 1.1 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+    }
+    .update-version-strip.has-update .version-chip-badge {
+      font-size: 0.60rem !important;
+      padding: 2px 6px !important;
+      border-radius: 6px !important;
+      font-weight: 800 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+      line-height: 1.2 !important;
+      box-sizing: border-box !important;
+    }
+    .update-version-strip.has-update .version-chip-arrow {
+      width: 28px !important;
+      height: 28px !important;
+      min-width: 28px !important;
+      min-height: 28px !important;
+      border-radius: 50% !important;
+      background: #fef3c7 !important;
+      color: #d97706 !important;
+      font-size: 0.82rem !important;
+      font-weight: 900 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border: 1.5px solid #fde68a !important;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.15) !important;
+      grid-column: 2 !important;
+      margin: 0 auto !important;
+      z-index: 2 !important;
+      box-sizing: border-box !important;
+    }
+  </style>
+
+  <!-- External Libraries with Local + CDN Fallbacks -->
+  <script src="js/vendor/qrcode.min.js" onerror="this.onerror=null;this.src='qrcode.min.js'"></script>
+  <script>if(!window.QRCode)document.write('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>');</script>
+
+  <script src="js/vendor/html5-qrcode.min.js" onerror="this.onerror=null;this.src='html5-qrcode.min.js'"></script>
+  <script>if(!window.Html5Qrcode)document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');</script>
+
+  <script src="js/vendor/confetti.browser.min.js" onerror="this.onerror=null;this.src='confetti.browser.min.js'"></script>
+  <script>if(!window.confetti)document.write('<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"><\/script>');</script>
+</head>
+
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="brand-badge">
+      <img src="assets/logo.png?v=20261022e" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Sugar Cubes Hopes Brand Logo" class="brand-logo-img"
+        style="object-fit: contain; background: transparent; border: none;">
+      <div>
+        <div class="brand-title">SUGAR CUBES HOPES <span>✦</span></div>
+        <div class="brand-subtitle">11-Tick Loyalty &amp; Sweet Chat</div>
+        <div id="appHeaderSubtitle" style="display: none;">Digital Store Pass (11-Tick Rewards)</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- App Settings & Updates Trigger Button -->
+      <button id="openSettingsBtn" class="header-icon-btn" title="Settings & Updates" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span id="settingsUpdateBadge" class="settings-update-badge" style="display: none;"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Application Wrapper -->
+  <main class="main-wrapper">
+    <div class="app-container">
+
+      <!-- =====================================================================
+           VIEW 1: AUTHENTICATION (CUSTOMER SIGN IN, REGISTER & STORE OWNER)
+           ===================================================================== -->
+      <div id="authView" class="glass-panel auth-panel">
+        <div class="auth-hero" style="position: relative;">
+          <!-- Settings Icon for Mobile/Desktop Auth View -->
+          <button id="authSettingsBtn" class="header-icon-btn" title="Settings & Updates" aria-label="Settings"
+            style="position: absolute; top: 0; right: 0; width: 36px; height: 36px; border-radius: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span id="authSettingsBadge" class="settings-update-badge" style="display: none;"></span>
+          </button>
+          <img src="assets/logo.png?v=20261022e" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Sugar Cubes Hopes Logo" class="auth-hero-img"
+            style="object-fit: contain; background: transparent;">
+          <h2>Welcome to Loyalty Reward</h2>
+          <p>Scan in-store, collect 11 ticks for milestone offers (20%, 50%) &amp; a free gift!</p>
+        </div>
+
+        <!-- Auth Tabs: Customer Sign In & Register -->
+        <div class="auth-tabs">
+          <button id="loginTabBtn" class="auth-tab-btn active">Customer Sign In</button>
+          <button id="registerTabBtn" class="auth-tab-btn">New Customer</button>
+        </div>
+
+        <!-- Pending Scan Notification Banner (Active Store QR Detected) -->
+        <div id="pendingScanAlert" class="pending-scan-alert" style="display: none;">
+          <div class="pending-scan-icon">🏪</div>
+          <div class="pending-scan-body">
+            <strong>Store Purchase QR Active!</strong>
+            <span id="pendingScanAlertMsg">Sign in or register below to instantly collect your loyalty tick!</span>
+          </div>
+          <button id="clearPendingScanBtn" type="button" class="pending-scan-clear" title="Dismiss">&times;</button>
+        </div>
+
+        <!-- 1. Customer Sign In Form -->
+        <form id="loginForm" class="auth-form">
+          <div class="input-group">
+            <label for="loginPhone">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                </path>
+              </svg>
+              Customer Mobile Number
+            </label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">📞</span>
+              <input type="tel" id="loginPhone" class="custom-input" placeholder="Enter 10-digit mobile number"
+                maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <label for="loginPassword" style="margin-bottom: 0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Password
+              </label>
+              <button type="button" id="customerForgotBtn" class="forgot-link-btn">Forgot Password?</button>
+            </div>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔒</span>
+              <input type="password" id="loginPassword" class="custom-input has-toggle" placeholder="Enter your password" required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Account Not Found Inline Alert -->
+          <div id="loginUserNotFoundAlert" class="auth-not-found-alert" style="display: none;">
+            <div class="auth-not-found-header">
+              <span class="auth-not-found-icon">⚠️</span>
+              <div class="auth-not-found-title-group">
+                <strong class="auth-not-found-title">Account Not Found</strong>
+                <span class="auth-not-found-sub">Mobile number is not registered yet.</span>
+              </div>
+            </div>
+            <p id="loginUserNotFoundMsg" class="auth-not-found-desc">
+              No loyalty pass found for <strong id="notFoundPhoneDisplay">this number</strong>. Tap below to create your pass and claim your 1st Welcome Stamp!
+            </p>
+            <button type="button" id="loginCreateAccountPromptBtn" class="auth-prompt-create-btn">
+              <span>Create New Account</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+
+          <button type="submit" class="primary-btn">
+            <span>Sign In to Loyalty Pass</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <div class="auth-switch-prompt" style="text-align: center; margin-top: 14px; font-size: 0.84rem; color: var(--text-secondary);">
+            New customer? <button type="button" id="switchToRegisterBtn" style="background: none; border: none; color: var(--gold-primary); font-weight: 700; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: inherit; padding: 0;">Create a Loyalty Pass</button>
+          </div>
+        </form>
+
+        <!-- 2. Customer Register Form -->
+        <form id="registerForm" class="auth-form" style="display: none;">
+          <div class="input-group">
+            <label for="regName">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              Full Name
+            </label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">👤</span>
+              <input type="text" id="regName" class="custom-input" placeholder="Enter your full name" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regPhone">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                </path>
+              </svg>
+              Mobile Number
+            </label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">📞</span>
+              <input type="tel" id="regPhone" class="custom-input" placeholder="Enter 10-digit mobile number"
+                maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regPassword">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Create Password
+            </label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔒</span>
+              <input type="password" id="regPassword" class="custom-input has-toggle" placeholder="Create a secure password"
+                required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regBdayDay">
+              <span>🎂</span>
+              Date of Birth (Optional — Free Birthday Dessert)
+            </label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <select id="regBdayDay" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Day</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                <option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option>
+                <option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option>
+                <option value="31">31</option>
+              </select>
+              <select id="regBdayMonth" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Month</option>
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regSetupCode">Setup code (only if you already have a card)</label>
+            <div class="input-field-wrapper">
+              <input type="text" id="regSetupCode" class="custom-input" inputmode="numeric" maxlength="6" autocomplete="off"
+                placeholder="6-digit code from the cashier">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regConfirmPassword">Confirm Password</label>
+            <div class="input-field-wrapper">
+              <span class="input-field-icon">🔒</span>
+              <input type="password" id="regConfirmPassword" class="custom-input has-toggle" placeholder="Confirm your password"
+                required>
+              <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" tabindex="-1">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn">
+            <span>Create 11-Tick Loyalty Pass</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <div class="auth-switch-prompt" style="text-align: center; margin-top: 14px; font-size: 0.84rem; color: var(--text-secondary);">
+            Already have a pass? <button type="button" id="switchToLoginBtn" style="background: none; border: none; color: var(--gold-primary); font-weight: 700; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: inherit; padding: 0;">Sign in here</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 2: CUSTOMER DASHBOARD (ACTIVE 11-TICK DIGITAL LOYALTY CARD)
+           ===================================================================== -->
+      <div id="customerDashboard" class="customer-dashboard" style="display: none; flex-direction: column; gap: 16px;">
+
+        <!-- Store Owner Push Update Alert Top Banner -->
+        <div id="customerUpdateTopBanner" class="customer-update-top-banner" style="display: none;" onclick="window.customerApp.showOwnerUpdateAlertModal()">
+          <span class="banner-pulse">⚡</span>
+          <span class="banner-text">Store Owner sent an update alert! <strong>Tap to update to v1.6.9</strong></span>
+          <span class="banner-arrow">➔</span>
+        </div>
+
+        <!-- Customer Top Profile Bar -->
+        <div class="customer-header-bar">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="owner-badge-icon"
+              style="width: 40px; height: 40px; padding: 2px; background: transparent; border: none;">
+              <img src="assets/logo.png?v=20261022e" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Sugar Cubes Hopes Logo" class="owner-badge-logo-img"
+                style="width: 100%; height: 100%; object-fit: contain;">
+            </div>
+            <div class="customer-greeting">
+              <span class="greeting-sub">Sugar Cubes Hopes</span>
+              <span class="greeting-name" style="font-size: 0.96rem;">Loyalty &amp; Sweet Chat</span>
+              <span id="customerGreetingName" style="display: none;">Loyalty Member</span>
+            </div>
+          </div>
+
+          <div class="customer-actions">
+            <!-- Mobile & Desktop Customer Settings Button -->
+            <button id="customerSettingsBtn" class="icon-button" title="Settings & Updates" aria-label="Settings"
+              style="position: relative; display: inline-flex; align-items: center; justify-content: center;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span id="customerSettingsBadge" class="settings-update-badge" style="display: none; top: 1px; right: 1px;"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: HOME (Moods + Loyalty Summary + Today's Special + Scan QR) -->
+        <div id="tabViewHome" class="sc-tab-panel active">
+          <div class="sc-home-header">
+            <div>
+              <div id="scHomeTimeGreet" class="sc-home-greet-sub">Good evening</div>
+              <div class="sc-home-greet-name">Hi <span id="scHomeName">Loyalty Member</span></div>
+            </div>
+            <button type="button" class="sc-bell-btn" onclick="window.scSwitchTab('chat')" title="Sweet Alerts & Chat" aria-label="Sweet Alerts">
+              <span>🔔</span>
+              <span class="sc-bell-dot"></span>
+            </button>
+          </div>
+
+          <!-- Dark Espresso Summary Card -->
+          <div class="sc-home-summary" onclick="window.scSwitchTab('card')">
+            <div class="sc-home-summary-top">
+              <span>SUGAR CUBES HOPES</span>
+              <span id="scHomeTicks">0 / 11 ticks</span>
+            </div>
+            <div id="scHomeDots" class="sc-home-dots">
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span><span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="5 ticks = 20% off"></span>
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="8 ticks = 50% off"></span>
+              <span class="sc-home-dot"></span><span class="sc-home-dot"></span>
+              <span class="sc-home-dot milestone" title="11 ticks = Free Gift"></span>
+            </div>
+            <div id="scHomeNextReward" class="sc-home-summary-foot">5 ticks = 20% off · Tap to view full card →</div>
+          </div>
+
+          <div id="scHomeOrderBanner" style="display: none; border-radius: 16px; padding: 12px 14px; font-size: 0.82rem; font-weight: 700;"></div>
+
+          <!-- How are you feeling? Mood Chips -->
+          <div class="sc-card-panel">
+            <div class="sc-mood-title">How are you feeling?</div>
+            <div class="sc-mood-grid">
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Low')">Low</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Stressed')">Stressed</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Tired')">Tired</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Happy')">Happy</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Celebrating')">Celebrating</button>
+              <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Missing home')">Missing home</button>
+            </div>
+            <button type="button" class="sc-cta-gold" onclick="window.scSwitchTab('chat')">Open Sweet chat</button>
+          </div>
+
+          <!-- Today's Special Card -->
+          <div class="sc-special-card" onclick="window.scSwitchTab('order')" style="flex-direction: column; align-items: stretch; gap: 10px;">
+            <div id="scSpecialVideoWrap" style="position:relative;background:#1c120c;border-radius:14px;overflow:hidden;display:block;">
+              <video id="scSpecialVideo" src="assets/videos/hot-choc.mp4" autoplay loop muted playsinline style="width:100%;height:155px;object-fit:cover;display:block;" onerror="this.parentElement.style.display='none'"></video>
+              <span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.58);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:0.02em;">▶ Today's Special</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scSpecialThumb" class="sc-special-thumb">🍫</div>
+              <div style="min-width: 0; flex: 1;">
+                <div class="sc-special-kicker">TODAY'S SPECIAL</div>
+                <div id="scSpecialTitle" class="sc-special-title">Warm Biscoff Brownie</div>
+                <div id="scSpecialMeta" class="sc-special-meta">Chef's Daily Pick · Tap to order →</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Most Ordered Favorite Card (Home) -->
+          <div id="scHomeFavOrderCard" class="sc-special-card" onclick="window.scOrderMostOrdered()" style="display:none;flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="scHomeFavIcon" class="sc-special-thumb">🍮</div>
+              <div style="min-width:0;flex:1;">
+                <div class="sc-special-kicker">YOUR MOST ORDERED</div>
+                <div id="scHomeFavTitle" class="sc-special-title">Classic Tres Leches</div>
+                <div id="scHomeFavMeta" class="sc-special-meta">Ordered 2× · Tap to order again →</div>
+              </div>
+            </div>
+            <div id="scHomeFavQuote" style="font-size:0.74rem;font-style:italic;color:#6f5a47;background:rgba(184,119,55,0.08);padding:7px 10px;border-radius:10px;">“Life is uncertain. Eat dessert first.”</div>
+          </div>
+
+          <!-- At the shop? Scan QR -->
+          <button type="button" class="sc-qr-outline-btn" onclick="document.getElementById('openScannerBtn')?.click()">
+            <span>📷</span>
+            <span>At the shop? Scan QR for a tick</span>
+          </button>
+
+          <!-- Website & Instagram Quick Links -->
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px;width:100%;box-sizing:border-box;">
+            <a id="scHomeWebsiteLink" href="https://sugarcubeshopes.com/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:9px;padding:11px 11px;border-radius:18px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 4px 14px rgba(42,27,18,0.06);min-width:0;overflow:hidden;box-sizing:border-box;">
+              <span style="width:32px;height:32px;border-radius:10px;background:rgba(184,119,55,0.14);display:inline-flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">🌐</span>
+              <span style="min-width:0;flex:1;">
+                <span style="display:block;font-weight:800;font-size:0.8rem;color:#1c120c;line-height:1.2;">Website</span>
+                <span style="display:block;font-size:0.66rem;color:#6f5a47;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">sugarcubeshopes.com ↗</span>
+              </span>
+            </a>
+            <a id="scHomeInstagramLink" href="https://www.instagram.com/hopes_desserts_cbe/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:9px;padding:11px 11px;border-radius:18px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 4px 14px rgba(42,27,18,0.06);min-width:0;overflow:hidden;box-sizing:border-box;">
+              <span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;">📸</span>
+              <span style="min-width:0;flex:1;">
+                <span style="display:block;font-weight:800;font-size:0.8rem;color:#1c120c;line-height:1.2;">Instagram</span>
+                <span style="display:block;font-size:0.66rem;color:#6f5a47;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@hopes_desserts_cbe ↗</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <!-- TAB 2: SWEET CHAT (Multi-Turn WhatsApp/Meta-Style AI Assistant) -->
+        <div id="tabViewChat" class="sc-tab-panel">
+          <div class="sc-chat-header" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <div id="scBotAvatar" class="sc-chat-avatar">S</div>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.96rem; font-weight: 800; color: var(--text-pure); display: flex; align-items: center; gap: 6px;">
+                  <span id="scBotNameDisplay">Sugar AI</span>
+                  <span id="scChatModeBadge" style="font-size: 0.65rem; font-weight: 700; color: #059669; background: rgba(5,150,105,0.12); padding: 2px 7px; border-radius: 999px;">Online</span>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary);">Ask anything · Voice &amp; menu AI</div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button type="button" class="sc-chat-icon-btn" onclick="window.scRenameChat()" title="Change AI or Your Name">✏️ Name</button>
+              <button type="button" class="sc-chat-icon-btn" onclick="window.scClearChat()" title="Start Fresh Chat">🗑️</button>
+            </div>
+          </div>
+
+          <div id="scChatThread" class="sc-chat-thread-scroll">
+            <!-- Rendered dynamically as a multi-turn conversation -->
+          </div>
+
+          <div style="font-size: 0.69rem; color: var(--text-muted); text-align: center;">
+            If you're struggling a lot, please talk to someone you trust too.
+          </div>
+
+          <div class="sc-mood-grid" style="margin-bottom: 2px;">
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Low')">Low</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Stressed')">Stressed</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Tired')">Tired</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scOpenChatMood('Happy')">Happy</button>
+            <button type="button" class="sc-mood-chip" onclick="window.scAskPrompt('How many ticks do I have?')">My ticks?</button>
+          </div>
+
+          <form class="sc-chat-composer" onsubmit="event.preventDefault(); window.scSendChat();">
+            <button type="button" id="scChatMicBtn" class="sc-chat-mic" onclick="window.scToggleVoice()" title="Speak to AI" aria-label="Voice input">🎤</button>
+            <input id="scChatInput" type="text" placeholder="Ask or speak to Sugar AI..." autocomplete="off" />
+            <button type="submit" class="sc-chat-send" aria-label="Send">➤</button>
+          </form>
+        </div>
+
+        <!-- TAB 3: ORDER (Menu & Counter Pickup / Delivery) -->
+        <div id="tabViewOrder" class="sc-tab-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-pure); margin: 0;">Order</h2>
+            <button type="button" onclick="window.scOpenOrderHistoryPage()" style="font-size: 0.74rem; font-weight: 800; color: #1c120c; background: rgba(255,255,255,0.82); border: 1px solid #e5dac9; padding: 6px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(42,27,18,0.06);">🕒 Order History</button>
+          </div>
+
+          <div class="sc-order-toggle">
+            <button type="button" id="scFulfillPickup" class="active" onclick="window.scSetFulfillment('pickup')">Pickup</button>
+            <button type="button" id="scFulfillDelivery" onclick="window.scSetFulfillment('delivery')">Delivery</button>
+          </div>
+
+          <div class="sc-order-cats" id="scOrderCats">
+            <button type="button" class="sc-order-cat active" onclick="window.scFilterMenu('All', this)">All</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Tres Leches', this)">Tres Leches</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Cakes', this)">Cakes</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Brownies', this)">Brownies</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Hot Choco', this)">Hot Choco</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Shakes', this)">Shakes</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Savoury', this)">Savoury</button>
+            <button type="button" class="sc-order-cat" onclick="window.scFilterMenu('Platters', this)">Platters</button>
+          </div>
+
+          <div id="scCustomerOrderBanner" style="display: none; border-radius: 16px; padding: 12px 14px; font-size: 0.82rem; font-weight: 700;"></div>
+
+          <div id="scOrderList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+          <!-- Pickup Time Slot Selector -->
+          <div id="scPickupSlotWrap" class="sc-card-panel" style="padding: 12px 14px;">
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-pure); margin-bottom: 8px;">⏰ When will you pick up?</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+              <button type="button" class="sc-order-cat active" onclick="window.scSelectPickupSlot('Now (~15 min)', this)">Now (~15 min)</button>
+              <button type="button" class="sc-order-cat" onclick="window.scSelectPickupSlot('6:30 PM', this)">6:30 PM</button>
+              <button type="button" class="sc-order-cat" onclick="window.scSelectPickupSlot('7:30 PM', this)">7:30 PM</button>
+              <button type="button" id="scCustomSlotBtn" class="sc-order-cat" onclick="window.scShowCustomTime(this)">🕒 Custom Time</button>
+            </div>
+            <div id="scCustomTimeRow" style="display: none; margin-top: 10px; gap: 8px; align-items: center;">
+              <input id="scCustomPickupTime" type="time" class="custom-input" style="flex: 1; padding: 8px 10px; font-size: 0.82rem;" onchange="window.scApplyCustomTime(this.value)" />
+              <span style="font-size: 0.72rem; color: var(--text-secondary);">Pick any time</span>
+            </div>
+          </div>
+
+          <div id="scOrderPrepNote" style="font-size: 0.76rem; color: var(--text-secondary); text-align: center;">
+            Ready in about 15 min — we will notify you.
+          </div>
+
+          <div id="scOrderStickyBar" class="sc-order-sticky" style="display:none;position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom, 0px));z-index:95;box-shadow:0 12px 28px rgba(28,18,12,0.28);max-width:440px;margin:0 auto;">
+            <div>
+              <div id="scCartTotal" style="font-size: 1.08rem; font-weight: 800;">Ready to order</div>
+            </div>
+            <button type="button" class="sc-btn-amber" onclick="window.scPlaceOrder()">Place order</button>
+          </div>
+
+          <!-- Dedicated Order History Page Overlay -->
+          <div id="scOrderHistoryPage" style="display:none;position:fixed;inset:0;z-index:220;background:linear-gradient(180deg,#f6ede0 0%,#efe2d0 100%);overflow-y:auto;padding:94px 16px 36px;">
+            <div style="max-width:440px;margin:0 auto;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                <button type="button" onclick="window.scCloseOrderHistoryPage()" style="padding:8px 14px;border-radius:999px;border:1px solid #e5dac9;background:rgba(255,255,255,0.85);color:#1c120c;font-weight:800;font-size:0.82rem;cursor:pointer;">← Back</button>
+                <span style="font-size:0.95rem;font-weight:800;color:#1c120c;">Order History</span>
+                <span style="width:64px;"></span>
+              </div>
+              <div id="scOrderHistoryPageList" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: MY CARD (Full 11-Tick Loyalty Pass, Vouchers, Stats & History) -->
+        <div id="tabViewCard" class="sc-tab-panel">
+
+        <!-- 3D Luxury Loyalty Card Container -->
+        <div class="card-perspective-container">
+          <div id="loyaltyCard3D" class="loyalty-card">
+            <!-- Dynamic Holographic Sheen -->
+            <div class="card-sheen"></div>
+
+            <!-- Card Header Row -->
+            <div class="card-top-row">
+              <div class="card-store-info">
+                <img src="assets/logo.png?v=20261022e" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}" alt="Sugar Cubes Hopes Logo" class="card-logo"
+                  style="width: 44px; height: 44px; object-fit: contain; background: transparent; border: none;">
+                <div>
+                  <div id="cardStoreName" class="card-store-name">LOYALTY REWARD</div>
+                  <div style="font-size: 0.65rem; color: var(--gold-light); letter-spacing: 0.08em; font-weight:600;">
+                    11-TICK VIP REWARDS PASS</div>
+                </div>
+              </div>
+              <div class="card-tier-badge">GOLD VIP</div>
+            </div>
+
+            <!-- 11 Loyalty Stamp Slots Grid (Row 1: 1-6 with Slot 5 as 20% OFF; Row 2: 7-10 + Slot 11 Free Gift Box) -->
+            <div class="stamps-grid">
+              <!-- Slot 1 -->
+              <div id="slot1" class="stamp-slot">
+                <span class="stamp-number">1</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 2 -->
+              <div id="slot2" class="stamp-slot">
+                <span class="stamp-number">2</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 3 -->
+              <div id="slot3" class="stamp-slot">
+                <span class="stamp-number">3</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 4 -->
+              <div id="slot4" class="stamp-slot">
+                <span class="stamp-number">4</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 5: Milestone 1 -> 20% OFF Offer -->
+              <div id="slot5" class="stamp-slot slot-offer-20" title="5 Stamps: 20% OFF Offer">
+                <span class="stamp-number">5</span>
+                <span class="stamp-label">20% OFF</span>
+              </div>
+
+              <!-- Slot 6 -->
+              <div id="slot6" class="stamp-slot">
+                <span class="stamp-number">6</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 7 -->
+              <div id="slot7" class="stamp-slot">
+                <span class="stamp-number">7</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 8: Milestone 2 -> 50% OFF Offer -->
+              <div id="slot8" class="stamp-slot slot-offer-50" title="8 Stamps: 50% OFF Offer">
+                <span class="stamp-number">8</span>
+                <span class="stamp-label">50% OFF</span>
+              </div>
+
+              <!-- Slot 9 -->
+              <div id="slot9" class="stamp-slot">
+                <span class="stamp-number">9</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 10 -->
+              <div id="slot10" class="stamp-slot">
+                <span class="stamp-number">10</span>
+                <span class="stamp-label">TICK</span>
+              </div>
+
+              <!-- Slot 11: Milestone 3 -> The Grand Free Gift! (Spans 2 columns) -->
+              <div id="slot11Gift" class="stamp-slot slot-gift locked" title="11 Stamps: Free Gift!">
+                <svg class="gift-icon-svg" viewBox="0 0 24 24">
+                  <path d="M20 12v10H4V12"></path>
+                  <path d="M2 7h20v5H2z"></path>
+                  <path d="M12 22V7"></path>
+                  <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                  <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+                </svg>
+                <span class="stamp-label">FREE GIFT</span>
+              </div>
+            </div>
+
+            <!-- Card Bottom Row: Member Details & Barcode -->
+            <div class="card-bottom-row">
+              <div class="card-member-info">
+                <span id="cardMemberName" class="card-member-name">Loyalty Member</span>
+                <span id="cardMemberPhone" class="card-member-phone"></span>
+              </div>
+
+              <div class="card-barcode-wrap">
+                <div class="card-barcode-lines">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span id="cardIdText" class="card-id-text">GP-92841</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Milestone 3-Tier Journey Summary Card -->
+        <div class="milestones-tier-strip">
+          <div id="tierStrip5" class="milestone-strip-item">
+            <span class="milestone-strip-icon">🏷️</span>
+            <span class="milestone-strip-target">5 Stamps</span>
+            <span class="milestone-strip-reward">20% OFF</span>
+          </div>
+          <div id="tierStrip8" class="milestone-strip-item">
+            <span class="milestone-strip-icon">⚡</span>
+            <span class="milestone-strip-target">8 Stamps</span>
+            <span class="milestone-strip-reward">50% OFF</span>
+          </div>
+          <div id="tierStrip11" class="milestone-strip-item">
+            <span class="milestone-strip-icon">🎁</span>
+            <span class="milestone-strip-target">11 Stamps</span>
+            <span class="milestone-strip-reward">Free Gift</span>
+          </div>
+        </div>
+
+        <!-- Progress Tracker Bar (Out of 11) -->
+        <div class="glass-panel progress-card">
+          <div class="progress-header">
+            <span class="progress-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold-primary)"
+                stroke-width="2.2">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z">
+                </path>
+              </svg>
+              Loyalty Progress (11 Ticks Total)
+            </span>
+            <span id="progressCount" class="progress-count">0 / 11</span>
+          </div>
+
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <div id="progressSubtext" class="progress-subtext">
+            Collect stamps to unlock <strong>20% OFF (5)</strong>, <strong>50% OFF (8)</strong>, and <strong>Free Gift (11)</strong>!
+          </div>
+        </div>
+
+        <!-- UNLOCKED REWARD BANNER (Visible when milestone rewards unlocked) -->
+        <div id="rewardUnlockedBanner" class="reward-unlocked-banner" style="display: none;">
+          <span id="rewardBannerBadge" class="reward-banner-badge">🎉 Congratulations!</span>
+          <h3 id="rewardBannerTitle" class="reward-banner-title">Milestone Reward Unlocked!</h3>
+          <p id="rewardBannerDesc" class="reward-banner-desc">Claim your reward at the store counter!</p>
+          <button id="claimRewardBannerBtn" class="claim-reward-btn">
+            <span id="claimRewardBannerBtnText">🎁 View Reward Voucher & Claim</span>
+          </button>
+        </div>
+
+        <!-- Big Scan Store QR Action Button -->
+        <div class="scan-action-wrap">
+          <button id="openScannerBtn" class="scan-main-btn">
+            <div class="scan-btn-icon-wrap">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <rect x="7" y="7" width="10" height="10" rx="1"></rect>
+              </svg>
+            </div>
+            <span>Scan Store QR to Stamp</span>
+          </button>
+          <p class="scan-hint">Show or scan after purchasing your order at the store counter</p>
+        </div>
+
+        <!-- Lifetime Stats -->
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-icon gold">★</div>
+            <div class="stat-info">
+              <h5 id="totalVisitsCount">5</h5>
+              <p>Store Purchases</p>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-icon emerald">🎁</div>
+            <div class="stat-info">
+              <h5 id="totalGiftsCount">1</h5>
+              <p>Gifts Claimed</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smart Customer Feedback (2-Path: Happy -> Google, Unhappy -> Private to Owner) -->
+        <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">How was your treat today?</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('happy')">😍 Loved it</button>
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('happy')">😊 Good</button>
+            <button type="button" class="sc-mood-chip" style="text-align:center; padding:8px 6px;" onclick="window.scRateVisit('sad')">😐 Could be better</button>
+          </div>
+          <div id="scFbHappyBox" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; font-size: 0.76rem; color: #065f46;">
+            Thank you! Tap the Google card below to share your 5★ review!
+          </div>
+          <div id="scFbSadBox" style="display: none; flex-direction: column; gap: 8px;">
+            <textarea id="scFbPrivateInput" rows="2" class="custom-input" placeholder="Tell the owner privately what we can improve..." style="font-size: 0.8rem;"></textarea>
+            <button type="button" class="sc-btn-dark" onclick="window.scSendPrivateFeedback()">Send Privately to Owner</button>
+          </div>
+          <div id="scFbSentMsg" style="display: none; font-size: 0.76rem; font-weight: 700; color: #059669;">✓ Sent privately to the store owner. Thank you!</div>
+        </div>
+
+        <!-- Birthday Gift & Scratch Card Entry Button -->
+        <button type="button" class="sc-card-panel" onclick="window.scOpenBirthdayPage()" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <div style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #c58441, #8f561f); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;">🎂</div>
+            <div>
+              <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">Birthday Gift &amp; Scratch Card</div>
+              <div style="font-size: 0.74rem; color: var(--text-secondary);">Get 1 FREE dessert on your birthday →</div>
+            </div>
+          </div>
+          <span style="font-size: 1rem; font-weight: 800; color: var(--gold-primary);">›</span>
+        </button>
+
+        <!-- Google Review Prompt Card -->
+        <a id="customerGoogleReviewBtn" href="https://share.google/q0NPPENHYIeZs7ReR" target="_blank" rel="noopener" class="customer-google-review-box">
+          <div class="google-badge-circle">
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+            </svg>
+          </div>
+          <div style="flex: 1; text-align: left; min-width: 0;">
+            <div style="font-size: 0.88rem; font-weight: 800; color: var(--text-pure); display: flex; align-items: center; gap: 6px;">
+              <span>Love Sugar Cubes?</span>
+              <span style="color: #f59e0b; font-size: 0.82rem; letter-spacing: 1.5px;">★★★★★</span>
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px;">Rate us on Google Maps • Tap to Review ↗</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold-primary)" stroke-width="2.5" style="flex-shrink: 0;">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+
+        <!-- Visit History / Activity Log -->
+        <div class="glass-panel" style="padding: 18px;">
+          <div
+            style="font-size: 0.88rem; font-weight: 700; color: var(--text-pure); margin-bottom: 12px; display:flex; align-items:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Card Stamp History
+          </div>
+          <div id="customerHistoryList">
+            <!-- Dynamic stamps & reward redemption list -->
+          </div>
+        </div>
+
+        </div><!-- /#tabViewCard -->
+
+        <!-- TAB 5: BIRTHDAY GIFT & SCRATCH CARD PAGE -->
+        <div id="tabViewBirthday" class="sc-tab-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button type="button" onclick="window.scSwitchTab('card')" style="border: none; background: transparent; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); cursor: pointer;">← Back to My Card</button>
+            <span style="font-size: 0.66rem; font-weight: 800; color: var(--gold-primary); background: var(--gold-subtle); padding: 4px 10px; border-radius: 999px;">BIRTHDAY GIFT</span>
+          </div>
+
+          <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-pure);">🎂 Your Birthday Treat</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+              Save your birthday below! When it's your birthday, scratch the card to collect <strong>1 FREE Dessert of Your Choice</strong> at Sugar Cubes Hopes.
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
+              <select id="scBdayDay" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;"></select>
+              <select id="scBdayMonth" class="custom-input" style="padding: 9px 10px; font-size: 0.8rem;">
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+              <button type="button" class="sc-btn-dark" onclick="window.scSaveBirthday()" style="padding: 9px 14px;">Save</button>
+            </div>
+            <div id="scBdaySavedMsg" style="display: none; font-size: 0.75rem; font-weight: 700; color: #059669;">✓ Birthday saved!</div>
+          </div>
+
+          <div class="sc-card-panel" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.9rem; font-weight: 800; color: var(--text-pure);">✨ Birthday Scratch Card</span>
+              <span id="scBdayLockBadge" style="font-size: 0.7rem; font-weight: 700; color: var(--text-secondary);">Save birthday first</span>
+            </div>
+            <div style="position: relative; height: 165px; border-radius: 18px; overflow: hidden; background: linear-gradient(145deg, #241711, #170d08); color: #faf6ef; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; border: 2px solid #d89b56;">
+              <div style="font-size: 1.6rem;">🎁</div>
+              <div style="font-size: 0.98rem; font-weight: 800; color: #e7b57c; margin-top: 4px;">HAPPY BIRTHDAY!</div>
+              <div style="font-size: 0.8rem; margin-top: 2px;">Get 1 FREE Dessert of Your Choice</div>
+              <div id="scBdayVoucherCode" style="font-size: 0.74rem; font-family: monospace; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 8px; margin-top: 8px;">BDAY-GIFT</div>
+              <canvas id="scBdayScratchCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none;"></canvas>
+              <div id="scBdayLockedOverlay" style="position: absolute; inset: 0; background: rgba(23,13,8,0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 6px;">
+                <span style="font-size: 1.4rem;">🔒</span>
+                <span id="scBdayLockedText" style="font-size: 0.8rem; font-weight: 700; color: #e7b57c;">Unlocks on your birthday!</span>
+              </div>
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin: 0;">Show the revealed gift at the counter to collect your free dessert.</p>
+          </div>
+        </div><!-- /#tabViewBirthday -->
+
+        <!-- Order App Redirect Pop-up (Swiggy, Zomato, Porter) -->
+        <div id="scOrderAppModal" style="display:none;position:fixed;inset:0;z-index:80;background:rgba(23,13,8,0.48);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+          <div style="width:100%;max-width:420px;background:rgba(255,255,255,0.92);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,0.95);border-radius:26px;padding:18px 16px;box-shadow:0 18px 40px rgba(23,13,8,0.28);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:0.98rem;font-weight:800;color:var(--text-pure);">Order Sugar Cubes Hopes</div>
+                <div id="scOrderAppSubtitle" style="font-size:0.74rem;color:var(--text-secondary);">Choose your delivery app</div>
+              </div>
+              <button type="button" onclick="document.getElementById('scOrderAppModal').style.display='none'" style="border:none;background:transparent;font-size:1.1rem;color:var(--text-secondary);cursor:pointer;">✕</button>
+            </div>
+
+            <a href="https://www.swiggy.com/menu/1488728?source=sharing" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#fc8019;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">S</span>
+                <span>Order on Swiggy</span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#fc8019;color:#fff;">Open ↗</span>
+            </a>
+
+            <a href="https://zomato.onelink.me/xqzv/l19p4g1f" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#e23744;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;">Z</span>
+                <span>Order on Zomato</span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#e23744;color:#fff;">Open ↗</span>
+            </a>
+
+            <a href="tel:9698970896" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:rgba(255,255,255,0.92);border:1px solid #e5dac9;gap:10px;">
+              <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#2962ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.9rem;flex-shrink:0;">📞</span>
+                <span style="min-width:0;">
+                  <span style="display:block;font-weight:800;font-size:0.84rem;color:#1c120c;">Direct Porter Delivery</span>
+                  <span style="display:block;font-size:0.72rem;color:#6f5a47;font-weight:600;">Call our shop: 9698970896</span>
+                </span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:5px 11px;border-radius:999px;background:#1c120c;color:#fff;flex-shrink:0;">Call ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Fixed 4-Tab Bottom Navigation -->
+        <nav id="customerBottomNav" class="sc-bottom-nav" aria-label="Customer Navigation">
+          <span id="scCustomerNavSlider" class="sc-nav-slider"></span>
+          <button type="button" class="sc-bottom-tab active" data-sc-tab="home" onclick="window.scSwitchTab('home')">
+            <span>🏠</span><span>Home</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="chat" onclick="window.scSwitchTab('chat')">
+            <span>💬</span><span>Sweet chat</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="order" onclick="window.scSwitchTab('order')">
+            <span>🛍️</span><span>Order</span>
+          </button>
+          <button type="button" class="sc-bottom-tab" data-sc-tab="card" onclick="window.scSwitchTab('card')">
+            <span>💳</span><span>My card</span>
+          </button>
+        </nav>
+
+      </div>
+
+
+
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       MODAL 1: CAMERA QR SCANNER MODAL
+       ========================================================================= -->
+  <div id="scannerModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <button class="modal-close-btn modal-close-trigger">&times;</button>
+
+      <div class="modal-header">
+        <h3>Scan Store QR Code</h3>
+        <p>Align the store counter QR code within the viewfinder</p>
+      </div>
+
+      <!-- Live Video Viewfinder -->
+      <div class="scanner-viewport-wrap">
+        <div id="qr-reader-container"></div>
+        <div class="scanner-laser"></div>
+        <div class="scanner-viewfinder-corners"></div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="scanner-controls">
+        <button id="switchCameraBtn" class="scanner-opt-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+          </svg>
+          Flip Camera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: UNLOCKED MILESTONE REWARD VOUCHER MODAL (20% OFF, 50% OFF, FREE GIFT)
+       ========================================================================= -->
+  <div id="rewardModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <button class="modal-close-btn modal-close-trigger">&times;</button>
+
+      <div class="modal-header" style="text-align: center;">
+        <span id="rewardModalIcon" style="font-size: 2.5rem; animation: giftWiggle 1.4s ease infinite; display: inline-block;">🎁</span>
+        <h3 id="rewardModalTitle" style="font-size: 1.4rem; color: var(--gold-light);">Congratulations!</h3>
+        <p id="rewardModalSubtitle">You have unlocked a milestone reward!</p>
+      </div>
+
+      <div class="reward-voucher-box">
+        <div id="rewardVoucherTitle" class="voucher-title">Free Gift Reward</div>
+        <div id="rewardVoucherDesc" class="voucher-desc">Free Signature Beverage or Gourmet Pastry of your choice!</div>
+
+        <div style="font-size: 0.7rem; color: var(--text-dark); text-transform: uppercase; letter-spacing: 0.1em;">Show
+          this code to the store cashier:</div>
+        <div id="rewardVoucherCode" class="voucher-code-badge">GIFT-9821-44</div>
+
+        <div id="rewardVoucherQr" class="voucher-qr-wrap">
+          <!-- Dynamically generated claim QR -->
+        </div>
+
+        <input type="password" id="rewardPinInput" class="custom-input" inputmode="numeric" maxlength="8" autocomplete="off"
+          placeholder="Cashier enters PIN here" aria-label="Cashier PIN" style="width: 100%; margin-bottom: 8px; text-align: center;">
+        <button id="redeemRewardActionBtn" class="primary-btn" style="width: 100%;">
+          <span id="redeemRewardBtnText">Approve & Redeem with Cashier</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <p id="rewardModalFooterNotice" style="font-size: 0.72rem; color: var(--text-dark); text-align: center;">
+        Show this voucher code or QR to the cashier to claim your reward!
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: STORE COUNTER QR ACTION MODAL (ONE-QR UNIVERSAL FLOW)
+       ========================================================================= -->
+  <div id="storeScanModal" class="modal-backdrop" style="display: none !important;">
+    <div class="modal-dialog store-scan-dialog">
+      <button class="modal-close-btn modal-close-trigger">&times;</button>
+
+      <div class="modal-header" style="text-align: center;">
+        <div class="store-scan-badge">🏪 STORE COUNTER QR SCANNED</div>
+        <h3 id="storeScanTitle" style="font-size: 1.35rem; color: var(--text-pure); margin-top: 8px;">Store Visit
+          Detected</h3>
+        <p id="storeScanSubtitle" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Choose your
+          action to proceed with Loyalty Reward</p>
+      </div>
+
+      <!-- State 1: When user is ALREADY LOGGED IN -->
+      <div id="scanLoggedInContent" style="display: none;">
+        <div class="scan-user-card">
+          <div class="scan-user-avatar">👤</div>
+          <div>
+            <div id="scanUserName" style="font-weight: 700; color: var(--text-pure); font-size: 0.95rem;">Customer</div>
+            <div id="scanUserTicks" style="font-size: 0.8rem; color: var(--gold-light); font-weight: 600;">0 of 11 Ticks
+              Collected</div>
+          </div>
+        </div>
+
+        <div class="scan-options-list">
+          <!-- Action 1: Add Purchase Stamp -->
+          <button id="scanAddStampBtn" class="scan-option-btn primary-action" type="button">
+            <div class="opt-icon">⭐</div>
+            <div class="opt-details">
+              <span class="opt-title">Add Loyalty Stamp for Today (+1 Tick)</span>
+              <span class="opt-desc">Collect 1 loyalty tick for your store purchase</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+
+          <!-- Action 2: Redeem Loyalty Gift -->
+          <button id="scanRedeemGiftBtn" class="scan-option-btn gift-action" type="button">
+            <div class="opt-icon">🎁</div>
+            <div class="opt-details">
+              <span class="opt-title">Need to Redeem Loyalty Gift</span>
+              <span id="scanRedeemGiftDesc" class="opt-desc">Unlock and show voucher code to cashier (11/11 ticks
+                required)</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+
+          <!-- Action 3: Open Card -->
+          <button id="scanViewPassBtn" class="scan-option-btn subtle-action" type="button">
+            <div class="opt-icon">💳</div>
+            <div class="opt-details">
+              <span class="opt-title">Open My Loyalty Card</span>
+              <span class="opt-desc">View card progress, visits & transaction history</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- State 2: When user is GUEST / NOT LOGGED IN (User requirement: "they ask already installed app r u need to redeem loyalty") -->
+      <div id="scanGuestContent" style="display: none;">
+        <div class="scan-guest-banner">
+          <span style="font-size: 1.25rem;">✨</span>
+          <span>Earn 1 tick per purchase! Unlock 20% OFF (5), 50% OFF (8) &amp; Free Gift (11)!</span>
+        </div>
+
+        <div class="scan-options-list">
+          <!-- Choice 1: Already installed app / existing member -->
+          <button id="guestHasAccountBtn" class="scan-option-btn primary-action" type="button">
+            <div class="opt-icon">📱</div>
+            <div class="opt-details">
+              <span class="opt-title">Already Installed App / Member</span>
+              <span class="opt-desc">Sign in with mobile number to collect today's purchase tick</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+
+          <!-- Choice 2: Need to Redeem Loyalty -->
+          <button id="guestRedeemGiftBtn" class="scan-option-btn gift-action" type="button">
+            <div class="opt-icon">🎁</div>
+            <div class="opt-details">
+              <span class="opt-title">Need to Redeem Loyalty Gift</span>
+              <span class="opt-desc">Sign in to show your completed 11/11 gift voucher code to cashier</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+
+          <!-- Choice 3: New customer -->
+          <button id="guestNewCustomerBtn" class="scan-option-btn new-user-action" type="button">
+            <div class="opt-icon">✨</div>
+            <div class="opt-details">
+              <span class="opt-title">I'm a New Customer (Sign Up)</span>
+              <span class="opt-desc">Create your digital loyalty pass & claim your first purchase tick</span>
+            </div>
+            <span class="opt-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5: 2ND VISIT TODAY — CASHIER APPROVAL MODAL
+       ========================================================================= -->
+  <div id="repeatApprovalModal" class="modal-backdrop">
+    <div class="modal-dialog owner-approval-dialog" style="max-width: 400px;">
+      <button class="modal-close-btn modal-close-trigger" type="button" aria-label="Close dialog">&times;</button>
+
+      <div class="owner-modal-header">
+        <div class="owner-modal-bell-icon">🔔</div>
+        <div class="owner-modal-badge">✦ STAMP REQUEST ✦</div>
+      </div>
+
+      <div class="owner-modal-cust-card">
+        <h3 style="font-size: 1.3rem; color: var(--text-pure); margin: 4px 0 2px; font-weight: 800;">Approval Sent to
+          Cashier</h3>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 10px;">
+          Show your bill to the cashier. They approve your stamp on the store screen or with their PIN.
+        </p>
+      </div>
+
+      <!-- Waiting Status Box -->
+      <div id="approvalWaitingBox" class="owner-modal-info-panel"
+        style="text-align: center; align-items: center; background: #f8f6f2 !important; border: 1px solid #e7dfd4 !important;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+          <div
+            style="width: 20px; height: 20px; border: 2.5px solid rgba(184, 119, 55, 0.25); border-top-color: #b87737; border-radius: 50%; animation: spin 0.8s linear infinite;">
+          </div>
+          <span style="font-size: 0.88rem; font-weight: 700; color: var(--gold-light);">Waiting for Cashier
+            Confirmation...</span>
+        </div>
+        <p style="font-size: 0.74rem; color: var(--text-secondary); margin: 0;">
+          Please show your purchase order/bill to the cashier to approve.
+        </p>
+      </div>
+
+      <!-- Cashier can approve right here on the customer's phone -->
+      <div style="display: flex; gap: 8px; margin-top: 12px;">
+        <input type="password" id="manualCashierPinInput" class="custom-input" inputmode="numeric" maxlength="8" autocomplete="off"
+          placeholder="Cashier PIN" aria-label="Cashier PIN" style="flex: 1; min-width: 0; text-align: center;">
+        <button type="button" id="verifyPinBtn" class="primary-btn" style="margin: 0; width: auto;"><span>Approve</span></button>
+      </div>
+
+      <!-- Bottom Close Button -->
+      <div style="margin-top: 14px;">
+        <button type="button" class="modal-close-trigger primary-btn"
+          style="width: 100%; margin: 0; padding: 12px; font-weight: 800; font-size: 0.92rem; border-radius: 14px; background: linear-gradient(135deg, #2b1810 0%, #170d08 100%); color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(35, 20, 10, 0.15);">
+          ✓ Close &amp; Wait for Cashier
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 6: APP SETTINGS & IN-APP VERSION UPDATER
+       ========================================================================= -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-dialog settings-dialog">
+      <button type="button" id="closeSettingsModalBtn" class="modal-close-btn modal-close-trigger" aria-label="Close Settings">✕</button>
+
+      <div class="modal-header" style="text-align: center;">
+        <div class="settings-modal-icon">⚙️</div>
+        <h3>Settings & Updates</h3>
+        <p>Preferences, build version & backend updates</p>
+      </div>
+
+      <!-- Update Status Card -->
+      <div id="updateStatusCard" class="update-status-card">
+        <div class="update-card-header">
+          <div class="update-icon-pulse" id="updateIconPulse">
+            <span id="updateIconSymbol">✅</span>
+          </div>
+          <div style="flex: 1; text-align: left;">
+            <div class="update-status-title" id="updateStatusTitle">App is up to date</div>
+            <div class="update-status-subtitle" id="updateStatusSubtitle">You have the latest version installed</div>
+          </div>
+        </div>
+
+        <!-- Current & New Version Comparison Strip -->
+        <div class="update-version-strip" id="updateVersionStrip">
+          <div class="version-chip current-version-chip">
+            <span class="version-chip-label">Current Version</span>
+            <span class="version-chip-val" id="currentVerDisplay"><span class="version-num">v1.0.6</span> <span class="version-chip-badge latest" id="currentVerBadge">Latest ✅</span></span>
+          </div>
+          <div class="version-chip-arrow" id="versionChipArrow" style="display: none;">➔</div>
+          <div class="version-chip new-version-chip" id="newVersionChip" style="display: none;">
+            <span class="version-chip-label">New Version</span>
+            <span class="version-chip-val" id="newVerDisplay"><span class="version-num">v1.0.6</span> <span class="version-chip-badge update">⚡ New</span></span>
+          </div>
+        </div>
+
+        <!-- Banner shown when a new update is detected -->
+        <div id="newUpdateBanner" class="new-update-banner" style="display: none !important;">
+          <div class="new-update-tag">⚡ NEW UPDATE AVAILABLE</div>
+          <div class="new-update-ver" id="newUpdateVerText">New Version Available</div>
+          <p class="new-update-notes" id="newUpdateNotesText" style="display: none;"></p>
+          
+          <!-- What's New Feature Highlights Box -->
+          <div id="newUpdateChangelogBox" class="new-update-changelog-box">
+            <div class="new-update-changelog-title">✨ What's New in this update:</div>
+            <div id="newUpdateFeatureList" class="new-update-feature-list">
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Seamless 1-tap app updates without uninstalling</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Instant cloud stamp &amp; reward sync</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Apple iPhone Safari pass &amp; Android dual mode</span>
+              </div>
+              <div class="new-update-feature-item">
+                <span class="new-update-feature-dot">✓</span>
+                <span>Verified release security &amp; performance fixes</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="applyUpdateBtn" class="btn-update-now">
+            <span>🚀 Update App Now</span>
+          </button>
+        </div>
+
+        <!-- Manual Check Button -->
+        <button id="manualCheckUpdateBtn" class="check-update-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </svg>
+          <span id="checkUpdateBtnText">Check for Updates</span>
+        </button>
+      </div>
+
+      <!-- Customer Profile Section (Name Only Editable) -->
+      <div id="settingsProfileSection" class="settings-section">
+        <div class="settings-section-title">Customer Profile</div>
+        <div class="setting-profile-card">
+          <div class="profile-card-header">
+            <label for="editCustomerNameInput" class="profile-card-label">Customer Name</label>
+            <span id="editNameSaveStatus" class="profile-save-status">Saved! ✓</span>
+          </div>
+          <div class="profile-input-row">
+            <input type="text" id="editCustomerNameInput" class="profile-name-input custom-input" placeholder="Enter your full name" maxlength="40">
+            <button type="button" id="saveCustomerNameBtn" class="profile-save-btn primary-btn">
+              <span>💾 Save</span>
+            </button>
+          </div>
+          <div class="profile-phone-row">
+            <div class="profile-phone-meta">
+              <span class="profile-phone-label">🔒 Registered Phone:</span>
+              <strong id="settingsCustomerPhoneDisplay" class="profile-phone-val">-</strong>
+            </div>
+            <span class="profile-phone-badge">🔒 Locked</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Preferences List -->
+      <div class="settings-section">
+        <div class="settings-section-title">Preferences</div>
+
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Sound Effects & Chimes</div>
+            <div class="setting-hint">Play celebratory audio when stamps & gifts are earned</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="settingSoundToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Fast Offline Cache</div>
+            <div class="setting-hint">Force clear stored cache and refresh backend assets</div>
+          </div>
+          <button id="clearCacheReloadBtn" class="setting-action-btn">
+            Clear Cache
+          </button>
+        </div>
+      </div>
+
+      <!-- Account & Sign Out Section -->
+      <div id="settingsAccountSection" class="settings-section">
+        <div class="settings-section-title">Account</div>
+        <div class="setting-item-row">
+          <div class="setting-info">
+            <div class="setting-label">Customer Sign Out</div>
+            <div class="setting-hint">Exit pass and return to sign in screen</div>
+          </div>
+          <button id="logoutBtn" type="button" class="setting-action-btn"
+            style="background: #fee2e2 !important; border: 1.5px solid #fca5a5 !important; color: #b91c1c !important; font-weight: 800 !important; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; cursor: pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Done Action Button -->
+      <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #ede5da;">
+        <button type="button" id="doneSettingsModalBtn" class="modal-close-trigger primary-btn"
+          style="width: 100%; margin: 0; padding: 13px; font-weight: 800; font-size: 0.95rem; border-radius: 14px; background: linear-gradient(135deg, #2b1810 0%, #170d08 100%); color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(35, 20, 10, 0.2);">
+          ✓ Done
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Dedicated Store Owner Update Alert Modal Backdrop -->
+  <div id="customerOwnerUpdateModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog update-alert-dialog">
+      <button type="button" class="modal-close-btn" data-action="close-update-modal" onclick="window.triggerCustomerCloseUpdateModal ? window.triggerCustomerCloseUpdateModal() : (window.customerApp||window.loyaltyApp)?.closeOwnerUpdateModal()" title="Close">&times;</button>
+      <div style="width: 58px; height: 58px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 2px solid #f59e0b; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 12px;">
+        ⚡
+      </div>
+      <div style="display: inline-block; padding: 4px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        Store Owner Update Notice
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: #1c120c; margin-bottom: 6px;" id="ownerUpdateModalTitle">
+        New Update Available
+      </h3>
+      <p style="font-size: 0.85rem; color: #695547; line-height: 1.45; margin-bottom: 18px;" id="ownerUpdateModalDesc">
+        The store owner has pushed an update alert. Please update your Loyalty Pass to stay in sync with store purchases, rewards, and stamps!
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn-update-now" id="ownerUpdateModalActionBtn" data-action="apply-update" onclick="window.triggerCustomerAppUpdate ? window.triggerCustomerAppUpdate() : (window.customerApp||window.loyaltyApp)?.handleApplyUpdate()" style="width: 100%; padding: 13px; font-size: 0.95rem; font-weight: 700; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          🚀 Update &amp; Install Now
+        </button>
+        <button type="button" data-action="remind-later" onclick="window.triggerCustomerRemindLater ? window.triggerCustomerRemindLater() : (window.customerApp||window.loyaltyApp)?.remindLaterUpdate()" style="width: 100%; padding: 11px; font-size: 0.85rem; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif !important; background: transparent; color: #78716c; border: 1.5px solid #e7e5e4; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          🕒 Remind Me Later
+        </button>
+      </div>
+
+      <!-- In-Place Download Progress / Status Indicator -->
+      <div id="ownerUpdateProgressBox" style="display: none; margin-top: 14px; text-align: left; background: #fdfaf6; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span id="ownerUpdateProgressStatus" style="font-size: 0.78rem; font-weight: 700; color: #9a3412;">Downloading update package (10.3 MB)...</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: #ffedd5; border-radius: 999px; overflow: hidden;">
+          <div id="ownerUpdateProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; border-radius: 999px;"></div>
+        </div>
+        <div style="margin-top: 8px; text-align: center;">
+          <a href="https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk" download="LoyaltyPass-Customer.apk" style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK Download Link (if prompt doesn't open)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Cloud Database Scripts (Single script load with fallback) -->
+  <script src="js/vendor/supabase.min.js" onerror="this.onerror=null;this.src='supabase.min.js'"></script>
+  <script>if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');</script>
+
+  <script src="js/v2/supabase-client.js?v=1627"></script>
+
+  <!-- Application Scripts -->
+  <script src="js/v2/account.js?v=1627"></script>
+  <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
+  <script src="js/v2/app.js?v=1627"></script>
+  <script>
+    (function () {
+      const DEFAULT_MENU_ITEMS = [
+        // Tres Leches
+        { id: 'classic-tres', name: 'Classic Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🥛', mustTry: true, reply: 'Classic Tres Leches is soft, milky, and comforting — feels just like home.' },
+        { id: 'biscoff-tres', name: 'Biscoff Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Celebrating', icon: '🍮', mustTry: true, reply: 'Biscoff Tres Leches is rich, spiced caramel perfection!' },
+        { id: 'rose-tres', name: 'Rose Milk Tres Leches', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Missing home', icon: '🌹', mustTry: false, reply: 'Rose Milk Tres Leches has that nostalgic, floral warmth.' },
+        { id: 'mango-tres', name: 'Mango Tres Leches (Seasonal Only)', cat: 'Tres Leches', price: 160, enabled: true, mood: 'Happy', icon: '🥭', mustTry: false, reply: 'Fresh, sunny Mango Tres Leches to match your mood!' },
+        // Cakes
+        { id: 'tiramisu', name: 'Tiramisu', cat: 'Cakes', price: 180, enabled: true, mood: 'Tired', icon: '☕', mustTry: true, reply: 'Tiramisu gives you a smooth coffee-cocoa lift when you\'re tired.' },
+        { id: 'triple-choco-cake', name: 'Triple Chocolate Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Deep, rich Triple Chocolate Cake melts stress right away.' },
+        { id: 'cloud-cake', name: 'Cloud Cake', cat: 'Cakes', price: 175, enabled: true, mood: 'Happy', icon: '☁️', mustTry: true, reply: 'Light, dreamy Cloud Cake — pure happiness in every bite.' },
+        { id: 'matilda-cake', name: 'Matilda Cake', cat: 'Cakes', price: 170, enabled: true, mood: 'Stressed', icon: '🍰', mustTry: true, reply: 'Matilda Cake is ultra-fudgy dark chocolate comfort.' },
+        { id: 'cheesecake', name: 'Cheesecake (Classic, Chocolate, Nutella)', cat: 'Cakes', price: 160, enabled: true, mood: 'Celebrating', icon: '🧀', mustTry: false, reply: 'Creamy Cheesecake is always a great treat!' },
+        { id: 'london-caramel', name: 'London Caramell Cake', cat: 'Cakes', price: 150, enabled: true, mood: 'Happy', icon: '🍯', mustTry: false, reply: 'Sweet, velvety London Caramell Cake!' },
+        // Brownies & Chocolate Treats
+        { id: 'triple-choco-cubes', name: 'Triple Choco Brownie Cubes', cat: 'Brownies', price: 150, enabled: true, mood: 'Stressed', icon: '🧊', mustTry: true, reply: 'Triple Choco Brownie Cubes — rich cocoa comfort!' },
+        { id: 'triple-choco-banana', name: 'Triple Chocolate Banana', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍌', mustTry: false, reply: 'Sweet banana drizzled in triple chocolate!' },
+        { id: 'triple-choco-strawberry', name: 'Triple Chocolate Strawberry', cat: 'Brownies', price: 140, enabled: true, mood: 'Celebrating', icon: '🍓', mustTry: false, reply: 'Juicy strawberries dipped in triple chocolate!' },
+        { id: 'triple-choco-brownie', name: 'Triple Choco Brownie', cat: 'Brownies', price: 100, enabled: true, mood: 'Stressed', icon: '🍫', mustTry: true, reply: 'Rich Triple Choco Brownie — the ultimate stress-melter.' },
+        { id: 'classic-brownie', name: 'Classic Brownie', cat: 'Brownies', price: 70, enabled: true, mood: 'Low', icon: '🟫', mustTry: false, reply: 'Simple, warm, fudgy Classic Brownie.' },
+        { id: 'hot-choco-brownie', name: 'Hot Chocolate Brownie', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🔥', mustTry: false, reply: 'Warm Hot Chocolate Brownie — cosy comfort for a slow day.' },
+        { id: 'triple-choco-marshmallow', name: 'Triple Chocolate Marshmallow', cat: 'Brownies', price: 70, enabled: true, mood: 'Happy', icon: '🍡', mustTry: false, reply: 'Gooey marshmallows with triple chocolate!' },
+        { id: 'puddle-cake', name: 'Puddle Cake', cat: 'Brownies', price: 150, enabled: true, mood: 'Low', icon: '🥣', mustTry: false, reply: 'Warm, molten Puddle Cake!' },
+        { id: 'brownie-icecream', name: 'Brownie with Ice-Cream', cat: 'Brownies', price: 100, enabled: true, mood: 'Happy', icon: '🍨', mustTry: false, reply: 'Warm brownie + cold ice cream — unbeatable!' },
+        // Hot Chocolate & Cookies
+        { id: 'hot-choc', name: 'Hot Chocolate', cat: 'Hot Choco', price: 120, enabled: true, mood: 'Low', icon: '☕', mustTry: true, reply: 'A warm cup of Belgian Hot Chocolate — slow, cosy comfort.' },
+        { id: 'hot-choc-cookies', name: 'Hot Chocolate with Cookies', cat: 'Hot Choco', price: 140, enabled: true, mood: 'Low', icon: '🍪', mustTry: false, reply: 'Warm Hot Chocolate paired with fresh baked cookies!' },
+        { id: 'scoop-cookie', name: 'Scoop Cookie', cat: 'Hot Choco', price: 150, enabled: true, mood: 'Happy', icon: '🍪', mustTry: false, reply: 'Soft, chewy Scoop Cookie!' },
+        { id: 'scoop-cookie-icecream', name: 'Scoop Cookie Ice-Cream', cat: 'Hot Choco', price: 180, enabled: true, mood: 'Celebrating', icon: '🍦', mustTry: false, reply: 'Warm Scoop Cookie topped with creamy ice cream!' },
+        // Shakes & Drinks
+        { id: 'cold-milo', name: 'Cold Milo', cat: 'Shakes', price: 140, enabled: true, mood: 'Tired', icon: '🥤', mustTry: false, reply: 'Chilled Cold Milo for a quick, chocolatey energy boost!' },
+        { id: 'nutella-shake', name: 'Nutella Shake', cat: 'Shakes', price: 140, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Thick, creamy Nutella Shake!' },
+        { id: 'biscoff-shake', name: 'Biscoff Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🥤', mustTry: false, reply: 'Rich, caramelized Biscoff Shake!' },
+        { id: 'strawberry-shake', name: 'Strawberry Shake', cat: 'Shakes', price: 160, enabled: true, mood: 'Happy', icon: '🍓', mustTry: false, reply: 'Sweet, refreshing Strawberry Shake!' },
+        { id: 'brownie-shake', name: 'Brownie Shake', cat: 'Shakes', price: 150, enabled: true, mood: 'Stressed', icon: '🥤', mustTry: false, reply: 'Thick Brownie Shake blended with real brownie!' },
+        // Savoury Bites
+        { id: 'korean-cheese-bun', name: 'Korean Cheese Bun', cat: 'Savoury', price: 120, enabled: true, mood: 'Low', icon: '🧀', mustTry: false, reply: 'Warm, garlicky, cheesy Korean Cheese Bun!' },
+        { id: 'fried-veg-momos', name: 'Fried Veg Momos', cat: 'Savoury', price: 70, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy golden Fried Veg Momos!' },
+        { id: 'fried-chicken-momos', name: 'Fried Chicken Momos', cat: 'Savoury', price: 89, enabled: true, mood: 'Happy', icon: '🥟', mustTry: false, reply: 'Crispy Fried Chicken Momos!' },
+        { id: 'classic-fries', name: 'Classic French Fries', cat: 'Savoury', price: 79, enabled: true, mood: 'Happy', icon: '🍟', mustTry: false, reply: 'Crispy Classic French Fries!' },
+        { id: 'peri-peri-fries', name: 'Peri Peri Fries', cat: 'Savoury', price: 99, enabled: true, mood: 'Tired', icon: '🌶️', mustTry: false, reply: 'Spicy Peri Peri Fries to wake up your taste buds!' },
+        // Platters
+        { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
+      ];
+      function getLiveMenuItems() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
+          if (Array.isArray(saved) && saved.length > 0) return saved;
+        } catch (e) {}
+        return DEFAULT_MENU_ITEMS;
+      }
+      let MENU_ITEMS = getLiveMenuItems();
+
+      let activeCategory = 'All';
+      let fulfillment = 'pickup';
+      let pickupSlot = 'Now (~15 min)';
+      let currentPick = MENU_ITEMS[0];
+      const cart = { 'hot-choc': 1 };
+
+      function getBotName() {
+        return localStorage.getItem('sc_bot_name') || 'Sugar AI';
+      }
+
+      function getCustomerCallName() {
+        const custom = localStorage.getItem('sc_chat_user_name');
+        if (custom && custom.trim()) return custom.trim();
+        const el = document.getElementById('customerGreetingName');
+        const txt = el ? el.textContent.trim() : '';
+        return (txt && txt !== 'Loyalty Member') ? txt.split(' ')[0] : 'friend';
+      }
+
+      function getLiveTicks() {
+        const progSrc = document.getElementById('progressCount');
+        const m = progSrc ? progSrc.textContent.match(/(\d+)/) : null;
+        return m ? parseInt(m[1], 10) : 0;
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function loadChatHistory() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_chat_history') || 'null');
+          if (Array.isArray(saved) && saved.length) return saved;
+        } catch (e) {}
+        return [{
+          role: 'bot',
+          text: 'Hey ' + getCustomerCallName() + '! How\'s your day going?',
+          time: nowTime()
+        }];
+      }
+
+      let chatMessages = loadChatHistory();
+
+      function saveChatHistory() {
+        try { localStorage.setItem('sc_chat_history', JSON.stringify(chatMessages.slice(-40))); } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+
+      function renderChatThread(showTyping) {
+        const thread = document.getElementById('scChatThread');
+        const botDisp = document.getElementById('scBotNameDisplay');
+        const botAvatar = document.getElementById('scBotAvatar');
+        const bName = getBotName();
+        if (botDisp) botDisp.textContent = bName;
+        if (botAvatar) botAvatar.textContent = bName.charAt(0).toUpperCase();
+        if (!thread) return;
+
+        let html = chatMessages.map(function (msg) {
+          if (msg.role === 'user') {
+            return '<div class="sc-chat-bubble user">' + escapeHtml(msg.text) +
+              '<span class="sc-chat-time">' + escapeHtml(msg.time || '') + '</span></div>';
+          }
+          let cardHtml = '';
+          if (msg.pick) {
+            const vidSrc = msg.pick.video || ('assets/videos/' + msg.pick.id + '.mp4');
+            cardHtml = '<div style="margin-top:8px;border-radius:16px;overflow:hidden;border:1px solid rgba(184,119,55,0.28);background:#fff;">' +
+              '<div style="position:relative;background:#1c120c;display:none;" data-vid-wrap>' +
+                '<video src="' + escapeHtml(vidSrc) + '" autoplay loop muted playsinline style="width:100%;max-height:175px;object-fit:cover;display:block;" onloadeddata="this.parentElement.style.display=\'block\'" onerror="this.parentElement.style.display=\'none\'"></video>' +
+                '<span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;">▶ Dessert Clip</span>' +
+              '</div>' +
+              '<div class="sc-chat-pick-card" style="margin-top:0;border:none;border-radius:0;" onclick="window.scOrderSpecific(\'' + msg.pick.id + '\')">' +
+                '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.25rem;border-radius:12px;">' + msg.pick.icon + '</div>' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="sc-special-kicker">' + escapeHtml(bName.toUpperCase()) + '\'S PICK</div>' +
+                  '<div class="sc-special-title" style="font-size:0.88rem;">' + escapeHtml(msg.pick.name) + '</div>' +
+                  '<div class="sc-special-meta">' + escapeHtml(msg.pick.cat) + ' · Tap to order →</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sc-chat-actions" style="margin-top:6px;">' +
+              '<button type="button" class="sc-btn-dark" onclick="document.getElementById(\'openScannerBtn\')?.click()">Come to shop</button>' +
+              '<button type="button" class="sc-btn-amber" onclick="window.scOrderSpecific(\'' + msg.pick.id + '\')">Order now</button>' +
+            '</div>';
+          }
+          return '<div class="sc-chat-bubble bot">' + escapeHtml(msg.text) + cardHtml +
+            '<span class="sc-chat-time">' + escapeHtml(msg.time || '') + '</span></div>';
+        }).join('');
+
+        if (showTyping) {
+          html += '<div class="sc-chat-bubble bot"><div class="sc-typing-dots"><span></span><span></span><span></span></div></div>';
+        }
+        thread.innerHTML = html;
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickById(id) {
+        return MENU_ITEMS.find(function (m) { return m.id === id; }) || MENU_ITEMS[0];
+      }
+
+      function generateSmartReply(userText) {
+        const lower = userText.toLowerCase().trim();
+        const uName = getCustomerCallName();
+        const bName = getBotName();
+        const ticks = getLiveTicks();
+
+        // 1. Greetings — natural human WhatsApp vibe
+        if (/^(hi+|hello+|hey+|hlo+|yo+|sup|good morning|good evening|good afternoon|namaste)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Hey ' + uName + '! How\'s your day going?',
+              'Hey ' + uName + ', what\'s up? Everything good today?',
+              'Hi ' + uName + '! How are you feeling today?'
+            ]),
+            pick: null
+          };
+        }
+
+        // 2. Casual check-in & everyday human chat ("good", "what about u", "wbu", "nothing", "work", etc.)
+        if (/^(good|fine|ok|okay|great|not bad|doing good|all good|cool|nice|super|alright)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Nice, glad to hear that! Doing anything fun today or just relaxing?',
+              'Good to know! Busy day or taking it easy?'
+            ]),
+            pick: null
+          };
+        }
+        if (/how are you|hru|how r u|what about you|what about u\??|wbu|and you|and u\??|how about u|how about you/i.test(lower)) {
+          return {
+            text: pickOne([
+              'I\'m doing great, ' + uName + '! Just enjoying the chill vibes here. What are you up to right now?',
+              'Pretty good on my side! Just hanging out. How\'s your day been so far?'
+            ]),
+            pick: null
+          };
+        }
+        if (/^(yes|yeah|yep|yup|sure|ok sure|haan|ha)[!. ]*$/i.test(lower)) {
+          return {
+            text: 'Awesome! Tell me what kind of mood you\'re in — something warm, chilled, or chocolatey?',
+            pick: null
+          };
+        }
+        if (/^(no|nope|nah|not really|nothing|nthg|nothing much|nm)[!. ]*$/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Haha fair enough! Sometimes doing nothing is the best plan.',
+              'Got it, just taking it slow today. Anything good happening this week?'
+            ]),
+            pick: null
+          };
+        }
+        if (/work|office|college|class|study|exam|project|busy|coding|meeting/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Oof, sounds like a busy day! Hope it wraps up smoothly for you.',
+              'Keep pushing through, ' + uName + '! Make sure you take a little break too.'
+            ]),
+            pick: null
+          };
+        }
+        if (/movie|music|song|game|sleep|rest|chill|home|tv|series/i.test(lower)) {
+          return {
+            text: pickOne([
+              'Oh nice, that sounds super relaxing!',
+              'Solid plan honestly. Enjoy your downtime, ' + uName + '!'
+            ]),
+            pick: null
+          };
+        }
+        if (/bored|free/i.test(lower)) {
+          return {
+            text: 'Haha slow days happen. Watching anything good or just scrolling?',
+            pick: null
+          };
+        }
+
+        // 3. Loyalty / Ticks / Rewards queries
+        if (/(tick|stamp|point|card|reward|offer|discount|20%|50%|gift|scan|qr)/i.test(lower)) {
+          let nextMsg = '';
+          if (ticks >= 11) nextMsg = 'You\'ve got all 11 ticks, ' + uName + ' — your free gift is ready! Just show the counter.';
+          else if (ticks >= 8) nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks (50% off is unlocked!). Just ' + (11 - ticks) + ' more for your free gift.';
+          else if (ticks >= 5) nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks, so 20% off is ready. Only ' + (8 - ticks) + ' more for 50% off!';
+          else nextMsg = 'You\'re at ' + ticks + ' out of 11 ticks right now. ' + (5 - ticks) + ' more and you hit 20% off!';
+          if (/2nd|second|twice|again/.test(lower)) {
+            nextMsg += ' Every stamp just needs a quick tap from the cashier.';
+          }
+          return { text: nextMsg, pick: null };
+        }
+
+        // 4. Today's Special & Menu queries (only when explicitly asked, not when "today" appears in a mood)
+        if (/(today'?s\s*special|what'?s\s*special|\bspecial\b)/i.test(lower)) {
+          const spTitle = document.getElementById('scSpecialTitle')?.textContent || 'Triple Chocolate Cake';
+          const spNorm = spTitle.toLowerCase().trim();
+          const spMatch = MENU_ITEMS.find(function (m) {
+            const n = m.name.toLowerCase();
+            return n === spNorm || n.includes(spNorm) || spNorm.includes(n);
+          });
+          return {
+            text: 'Today\'s special is ' + spTitle + ' — really good if you want something fresh!',
+            pick: spMatch || pickById('triple-choco-cake')
+          };
+        }
+        if (/menu|price|cost|list|what do you have|sell/i.test(lower)) {
+          const listStr = MENU_ITEMS.slice(0, 8).map(function (m) { return m.name; }).join(', ');
+          return { text: 'We have 34 treats including: ' + listStr + ' — check the Order tab for the full menu!', pick: null };
+        }
+        if (/warm|hot|cozy|cosy|winter|rain/i.test(lower)) {
+          return { text: 'Oh, definitely go for something warm — Belgian Hot Chocolate hits the spot.', pick: pickById('hot-choc') };
+        }
+        if (/cold|chill|ice|shake|cool|summer/i.test(lower)) {
+          return { text: 'Chilled sounds great right now. Have you tried our Biscoff Shake?', pick: pickById('biscoff-shake') };
+        }
+        if (/cake|brownie|bake|suggest|recommend|craving|hungry|sweet|give me|want something|order|dessert/i.test(lower)) {
+          return { text: 'If you want something really satisfying right now, our Triple Chocolate Brownie is a huge favorite.', pick: pickById('triple-choco-brownie') };
+        }
+
+        // 5. Moods & feelings — empathetic, human
+        if (/low|sad|down|cry|upset|bad|rough|heavy|depress/.test(lower)) {
+          return { text: 'Aw, I\'m sorry ' + uName + '. Rough days are exhausting. Want to vent about it, or should I pick a warm Hot Chocolate for you?', pick: pickById('hot-choc') };
+        }
+        if (/stress|anxious|work|busy|pressure|tense/.test(lower)) {
+          return { text: 'Sounds like a lot on your plate right now. Rich dark chocolate helps melt stress away — try our Triple Chocolate Cake.', pick: pickById('triple-choco-cake') };
+        }
+        if (/tired|sleepy|exhaust|long day|drain/.test(lower)) {
+          return { text: 'You\'ve earned a proper break today. Something rich with a touch of espresso like Tiramisu might give you a nice little lift.', pick: pickById('tiramisu') };
+        }
+        if (/celebrat|party|birthday|win|promo|anniversary/.test(lower)) {
+          return { text: 'Wait, what are we celebrating?! Congrats ' + uName + '! Definitely calls for a Triple Delight Platter.', pick: pickById('triple-delight-platter') };
+        }
+        if (/happy|awesome|excited/.test(lower)) {
+          return { text: 'Love that! Good days deserve a creamy Biscoff Shake too.', pick: pickById('biscoff-shake') };
+        }
+        if (/home|miss|nostalg|family/.test(lower)) {
+          return { text: 'Missing home hits different. Biscoff Tres Leches always feels warm, milky, and comforting.', pick: pickById('biscoff-tres') };
+        }
+
+        // 6. Identity / Name / Thanks / Bye
+        if (/who are you|your name|ur name|u name|what.*name|call u|call you|what can you do/i.test(lower)) {
+          return { text: 'I\'m ' + bName + '! You can also rename me anytime using the ✏️ Name button at the top.', pick: null };
+        }
+        if (/thank|thx|nice|cool|ok cool/i.test(lower)) {
+          return { text: pickOne(['Anytime ' + uName + '!', 'Of course! Let me know whenever you feel like chatting.']), pick: null };
+        }
+        if (/bye|see ya|later|gn|good night/i.test(lower)) {
+          return { text: 'Take care ' + uName + '! Catch you later.', pick: null };
+        }
+
+        // 7. Natural conversational fallback (stays in human conversation)
+        return {
+          text: pickOne([
+            'Haha got you, ' + uName + '! Tell me more about that.',
+            'Oh really? How\'s that going for you?',
+            'I hear you! Anything else fun happening today?'
+          ]),
+          pick: null
+        };
+      }
+
+      async function fetchAiReplyIfConfigured(userText) {
+        const isLocalServer = location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1' ||
+          location.port === '8085' ||
+          location.port === '8080' ||
+          /^(192\.168\.|10\.|172\.)/.test(location.hostname) ||
+          location.hostname.includes('trycloudflare.com');
+        const endpoint = window.SC_AI_ENDPOINT ||
+          (isLocalServer
+            ? '/api/sweet-chat'
+            : 'https://rhqpiskqgfmotazjzbnm.supabase.co/functions/v1/sweet-chat');
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: userText,
+              customerName: getCustomerCallName(),
+              botName: getBotName(),
+              ticks: getLiveTicks(),
+              history: chatMessages.slice(-9, -1).map(function (m) { return { role: m.role, text: m.text }; })
+            })
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          if (data && data.reply) {
+            const matchedPick = data.pickId ? MENU_ITEMS.find(function (m) { return m.id === data.pickId; }) : null;
+            return { text: data.reply, pick: matchedPick || null };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function pushUserAndReply(userText) {
+        chatMessages.push({ role: 'user', text: userText, time: nowTime() });
+        saveChatHistory();
+        renderChatThread(true);
+        (async function () {
+          let res = await fetchAiReplyIfConfigured(userText);
+          const badge = document.getElementById('scChatModeBadge');
+          if (res) {
+            if (badge) { badge.textContent = 'Gemini AI'; badge.style.color = '#059669'; }
+          } else {
+            if (badge) { badge.textContent = 'Online'; badge.style.color = '#059669'; }
+            await new Promise(function (r) { setTimeout(r, 420); });
+            res = generateSmartReply(userText);
+          }
+          if (res.pick) currentPick = res.pick;
+          chatMessages.push({ role: 'bot', text: res.text, pick: res.pick, time: nowTime() });
+          saveChatHistory();
+          renderChatThread(false);
+        })();
+      }
+
+      window.scSwitchTab = function (tab) {
+        const map = { home: 'tabViewHome', chat: 'tabViewChat', order: 'tabViewOrder', card: 'tabViewCard', birthday: 'tabViewBirthday' };
+        const idxMap = { home: 0, chat: 1, order: 2, card: 3, birthday: 3 };
+        Object.keys(map).forEach(function (k) {
+          const el = document.getElementById(map[k]);
+          if (el) el.classList.toggle('active', k === tab);
+        });
+        document.querySelectorAll('#customerBottomNav .sc-bottom-tab').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.scTab === tab);
+        });
+        const slider = document.getElementById('scCustomerNavSlider');
+        if (slider && idxMap[tab] !== undefined) {
+          slider.style.transform = 'translateX(' + (idxMap[tab] * 100) + '%)';
+        }
+        if (tab === 'chat') renderChatThread(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.scOpenChatMood = function (mood) {
+        window.scSwitchTab('chat');
+        pushUserAndReply('Feeling ' + mood.toLowerCase() + ' today.');
+      };
+
+      window.scAskPrompt = function (promptText) {
+        window.scSwitchTab('chat');
+        pushUserAndReply(promptText);
+      };
+
+      window.scSendChat = function () {
+        const input = document.getElementById('scChatInput');
+        if (!input || !input.value.trim()) return;
+        const txt = input.value.trim();
+        input.value = '';
+        pushUserAndReply(txt);
+      };
+
+      window.scRenameChat = function () {
+        const newBot = prompt('Name your AI assistant (e.g. Sugar AI, Choco, Sweetie):', getBotName());
+        if (newBot !== null && newBot.trim()) {
+          localStorage.setItem('sc_bot_name', newBot.trim());
+        }
+        const newUser = prompt('What name should the AI call you?', getCustomerCallName());
+        if (newUser !== null && newUser.trim()) {
+          localStorage.setItem('sc_chat_user_name', newUser.trim());
+        }
+        renderChatThread(false);
+      };
+
+      window.scClearChat = function () {
+        chatMessages = [{
+          role: 'bot',
+          text: 'Fresh start, ' + getCustomerCallName() + '! I\'m ' + getBotName() + '. What are you craving or how are you feeling today?',
+          time: nowTime()
+        }];
+        saveChatHistory();
+        renderChatThread(false);
+      };
+
+      let recognition = null;
+      window.scToggleVoice = function () {
+        const micBtn = document.getElementById('scChatMicBtn');
+        const input = document.getElementById('scChatInput');
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          alert('Voice input is not supported in this browser view. You can type your message below!');
+          return;
+        }
+        if (recognition) {
+          recognition.stop();
+          recognition = null;
+          if (micBtn) micBtn.classList.remove('listening');
+          return;
+        }
+        recognition = new SpeechRec();
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        if (micBtn) micBtn.classList.add('listening');
+        recognition.onresult = function (e) {
+          const transcript = e.results[0][0].transcript;
+          if (input) input.value = transcript;
+          window.scSendChat();
+        };
+        recognition.onerror = function () {
+          if (micBtn) micBtn.classList.remove('listening');
+          recognition = null;
+        };
+        recognition.onend = function () {
+          if (micBtn) micBtn.classList.remove('listening');
+          recognition = null;
+        };
+        recognition.start();
+      };
+
+      window.scOrderSpecific = function (id) {
+        const item = MENU_ITEMS.find(function (m) { return m.id === id; });
+        const sub = document.getElementById('scOrderAppSubtitle');
+        if (sub) sub.textContent = item ? ('Order ' + item.name + ' on:') : 'Choose your delivery app';
+        const modal = document.getElementById('scOrderAppModal');
+        if (modal) modal.style.display = 'flex';
+      };
+
+      window.scOrderPick = function () {
+        if (currentPick) window.scOrderSpecific(currentPick.id);
+        else window.scSwitchTab('order');
+      };
+
+      window.scSetFulfillment = function (mode) {
+        fulfillment = mode;
+        const p = document.getElementById('scFulfillPickup');
+        const d = document.getElementById('scFulfillDelivery');
+        const note = document.getElementById('scOrderPrepNote');
+        if (p) p.classList.toggle('active', mode === 'pickup');
+        if (d) d.classList.toggle('active', mode === 'delivery');
+        const slotWrap = document.getElementById('scPickupSlotWrap');
+        if (slotWrap) slotWrap.style.display = mode === 'pickup' ? 'block' : 'none';
+        if (note) {
+          note.textContent = mode === 'pickup'
+            ? 'Ready at ' + pickupSlot + ' — we will notify you.'
+            : 'Delivered warm in about 30–40 min — pay on arrival or counter.';
+        }
+      };
+
+      window.scSelectPickupSlot = function (slot, btn) {
+        pickupSlot = slot;
+        document.querySelectorAll('#scPickupSlotWrap .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        const customRow = document.getElementById('scCustomTimeRow');
+        if (customRow && btn?.id !== 'scCustomSlotBtn') customRow.style.display = 'none';
+        const note = document.getElementById('scOrderPrepNote');
+        if (note && fulfillment === 'pickup') {
+          note.textContent = 'Ready at ' + pickupSlot + ' — we will notify you.';
+        }
+      };
+
+      window.scShowCustomTime = function (btn) {
+        document.querySelectorAll('#scPickupSlotWrap .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        const customRow = document.getElementById('scCustomTimeRow');
+        if (customRow) customRow.style.display = 'flex';
+        const inp = document.getElementById('scCustomPickupTime');
+        if (inp && inp.value) window.scApplyCustomTime(inp.value);
+      };
+
+      window.scApplyCustomTime = function (val) {
+        if (!val) return;
+        const parts = val.split(':');
+        let h = parseInt(parts[0], 10);
+        const m = parts[1] || '00';
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        pickupSlot = h + ':' + m + ' ' + ampm;
+        const btn = document.getElementById('scCustomSlotBtn');
+        if (btn) btn.textContent = '🕒 ' + pickupSlot;
+        const note = document.getElementById('scOrderPrepNote');
+        if (note && fulfillment === 'pickup') {
+          note.textContent = 'Ready at ' + pickupSlot + ' — we will notify you.';
+        }
+      };
+
+      window.scRateVisit = function (type) {
+        const happy = document.getElementById('scFbHappyBox');
+        const sad = document.getElementById('scFbSadBox');
+        const sent = document.getElementById('scFbSentMsg');
+        if (sent) sent.style.display = 'none';
+        if (happy) happy.style.display = type === 'happy' ? 'block' : 'none';
+        if (sad) sad.style.display = type === 'sad' ? 'flex' : 'none';
+      };
+
+      const sayError = function (m) {
+        if (window.loyaltyApp && window.loyaltyApp.showToast) window.loyaltyApp.showToast(m, 'error');
+        else alert(m);
+      };
+
+      window.scSendPrivateFeedback = async function () {
+        const input = document.getElementById('scFbPrivateInput');
+        const msg = input ? input.value.trim() : '';
+        if (!msg) return;
+        const res = window.loyaltyDb ? await window.loyaltyDb.sendFeedback(msg) : { ok: false };
+        if (!res.ok) {
+          sayError(res.error === 'signin' ? 'Please sign in, then send your message again.'
+            : res.error === 'limit' ? 'You have sent a lot of messages today. Please try tomorrow.'
+            : 'Not sent. Check your connection and try again.');
+          return;
+        }
+        input.value = '';
+        const sad = document.getElementById('scFbSadBox');
+        const sent = document.getElementById('scFbSentMsg');
+        if (sad) sad.style.display = 'none';
+        if (sent) sent.style.display = 'block';
+      };
+
+      window.scOpenBirthdayPage = function () {
+        window.scSwitchTab('birthday');
+        initBirthdayScratchCard();
+      };
+
+      function initBirthdayScratchCard() {
+        const lockOverlay = document.getElementById('scBdayLockedOverlay');
+        const lockText = document.getElementById('scBdayLockedText');
+        const lockBadge = document.getElementById('scBdayLockBadge');
+        const voucherEl = document.getElementById('scBdayVoucherCode');
+        const canvas = document.getElementById('scBdayScratchCanvas');
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null'); } catch (e) {}
+
+        const now = new Date();
+        const isTodayBday = saved && Number(saved.day) === now.getDate() && Number(saved.month) === (now.getMonth() + 1);
+        if (voucherEl && saved) {
+          voucherEl.textContent = 'BDAY-' + String(saved.day).padStart(2, '0') + String(saved.month).padStart(2, '0');
+        }
+        if (isTodayBday) {
+          if (lockOverlay) lockOverlay.style.display = 'none';
+          if (lockBadge) { lockBadge.textContent = '🎉 Unlocked Today!'; lockBadge.style.color = '#059669'; }
+        } else {
+          if (lockOverlay) lockOverlay.style.display = 'flex';
+          if (lockText) lockText.textContent = saved ? ('Unlocks on your birthday (Day ' + saved.day + ')!') : 'Save your birthday above to unlock!';
+          if (lockBadge) { lockBadge.textContent = saved ? '🔒 Locked' : 'Save birthday first'; lockBadge.style.color = 'var(--text-secondary)'; }
+        }
+
+        if (!canvas || canvas.dataset.init === '1') return;
+        canvas.dataset.init = '1';
+        const ctx = canvas.getContext('2d');
+        canvas.width = 330;
+        canvas.height = 165;
+        const grad = ctx.createLinearGradient(0, 0, 330, 165);
+        grad.addColorStop(0, '#d89b56');
+        grad.addColorStop(1, '#9e642c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 330, 165);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎂 SCRATCH FOR FREE DESSERT', 165, 86);
+
+        let drawing = false;
+        function scratch(e) {
+          if (!drawing) return;
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          const x = (clientX - rect.left) * (canvas.width / rect.width);
+          const y = (clientY - rect.top) * (canvas.height / rect.height);
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.arc(x, y, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        canvas.addEventListener('mousedown', function () { drawing = true; });
+        window.addEventListener('mouseup', function () { drawing = false; });
+        canvas.addEventListener('mousemove', scratch);
+        canvas.addEventListener('touchstart', function () { drawing = true; }, { passive: true });
+        canvas.addEventListener('touchend', function () { drawing = false; });
+        canvas.addEventListener('touchmove', function (e) { e.preventDefault(); scratch(e); }, { passive: false });
+      }
+
+      window.scSaveBirthday = function (source) {
+        const dEl = document.getElementById(source === 'settings' ? 'scSettingsBdayDay' : 'scBdayDay');
+        const mEl = document.getElementById(source === 'settings' ? 'scSettingsBdayMonth' : 'scBdayMonth');
+        const d = dEl?.value;
+        const m = mEl?.value;
+        if (!d || !m) return;
+        try { localStorage.setItem('sc_customer_bday', JSON.stringify({ day: parseInt(d, 10), month: parseInt(m, 10) })); } catch (e) {}
+        ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(d); });
+        ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(m); });
+        const msg = document.getElementById('scBdaySavedMsg');
+        if (msg) {
+          msg.style.display = 'block';
+          setTimeout(function () { msg.style.display = 'none'; }, 2500);
+        }
+        initBirthdayScratchCard();
+        if (source === 'settings') alert('🎂 Birthday saved!');
+      };
+
+      (function initBdaySelect() {
+        ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) {
+          const daySel = document.getElementById(id);
+          if (daySel && daySel.options.length === 0) {
+            for (let i = 1; i <= 31; i++) {
+              const opt = document.createElement('option');
+              opt.value = String(i);
+              opt.textContent = 'Day ' + i;
+              daySel.appendChild(opt);
+            }
+          }
+        });
+        try {
+          const saved = JSON.parse(localStorage.getItem('sc_customer_bday') || 'null');
+          if (saved) {
+            ['scBdayDay', 'scSettingsBdayDay'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.day); });
+            ['scBdayMonth', 'scSettingsBdayMonth'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = String(saved.month); });
+          }
+        } catch (e) {}
+      })();
+
+      window.scFilterMenu = function (cat, btn) {
+        activeCategory = cat;
+        document.querySelectorAll('#scOrderCats .sc-order-cat').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderOrderList();
+      };
+
+      window.scStepQty = function (id, delta) {
+        cart[id] = Math.max(0, (cart[id] || 0) + delta);
+        renderOrderList();
+      };
+
+      window.scPlaceOrder = async function () {
+        let count = 0;
+        let total = 0;
+        const orderedItems = [];
+        MENU_ITEMS.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          if (q > 0) {
+            count += q;
+            total += q * item.price;
+            orderedItems.push(q + '× ' + item.name);
+          }
+        });
+        if (count === 0) {
+          alert('Please add at least 1 item to place an order.');
+          return;
+        }
+        if (placingOrder) return;
+        placingOrder = true;
+        let res;
+        try {
+          res = window.loyaltyDb ? await window.loyaltyDb.placeOrder({
+            items: orderedItems, total: total, fulfillment: fulfillment,
+            pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery'
+          }) : { ok: false };
+        } finally {
+          placingOrder = false;
+        }
+        if (!res.ok) {
+          sayError(res.error === 'signin' ? 'Please sign in, then place your order again.'
+            : res.error === 'too many open orders' ? 'You already have several open orders. Please check with the store.'
+            : 'Your order was NOT placed. Check your connection and try again.');
+          return;
+        }
+        localStorage.setItem('sc_active_order_id', res.order.id);
+        localStorage.setItem('sc_active_order_status', 'placed');
+        renderCustomerOrderBanner(res.order);
+        Object.keys(cart).forEach(function (k) { cart[k] = 0; });
+        renderOrderList();
+        if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+          window.loyaltyApp.showToast('✅ Order ' + res.order.id + ' placed!', 'success');
+        }
+        pollMyOrderStatus();
+      };
+      let placingOrder = false;
+
+      function renderCustomerOrderBanner(order) {
+        const b1 = document.getElementById('scCustomerOrderBanner');
+        const b2 = document.getElementById('scHomeOrderBanner');
+        if (!order || order.status === 'delivered') {
+          if (b1) b1.style.display = 'none';
+          if (b2) b2.style.display = 'none';
+          return;
+        }
+        const isReady = order.status === 'ready';
+        const bg = isReady ? '#ecfdf5' : '#fef3c7';
+        const border = isReady ? '1.5px solid #10b981' : '1.5px solid #f59e0b';
+        const color = isReady ? '#065f46' : '#92400e';
+        const title = isReady
+          ? '🎉 Order ' + escapeHtml(order.id) + ' is READY!'
+          : '⏳ Order ' + escapeHtml(order.id) + ' Placed (' + escapeHtml(order.items || '') + ')';
+        const step1 = '<span style="padding:2px 8px;border-radius:999px;background:#059669;color:#fff;">1. Placed</span>';
+        const line1 = '<span style="flex:1;height:2px;background:' + (isReady ? '#059669' : '#d1d5db') + ';"></span>';
+        const step2 = '<span style="padding:2px 8px;border-radius:999px;' + (isReady ? 'background:#059669;color:#fff;' : 'background:#fff;color:#6b7280;border:1px solid #d1d5db;') + '">2. Ready</span>';
+        const line2 = '<span style="flex:1;height:2px;background:#d1d5db;"></span>';
+        const step3 = '<span style="padding:2px 8px;border-radius:999px;background:#fff;color:#6b7280;border:1px solid #d1d5db;">3. Picked</span>';
+        const html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span>' + title + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:700;">' + step1 + line1 + step2 + line2 + step3 + '</div>';
+        [b1, b2].forEach(function (el) {
+          if (!el) return;
+          el.style.display = 'block';
+          el.style.background = bg;
+          el.style.border = border;
+          el.style.color = color;
+          el.innerHTML = html;
+        });
+      }
+
+      async function pollMyOrderStatus() {
+        // The store's copy is the truth; the saved list is only shown while offline.
+        let orders = window.loyaltyDb ? await window.loyaltyDb.myOrders() : null;
+        try {
+          if (orders) localStorage.setItem('sc_orders', JSON.stringify(orders));
+          else orders = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+        } catch (e) {}
+        if (!Array.isArray(orders)) orders = [];
+
+        const activeId = localStorage.getItem('sc_active_order_id');
+        if (activeId) {
+          const mine = orders.find(function (o) { return o && o.id === activeId; });
+          if (mine) {
+            const prevStatus = localStorage.getItem('sc_active_order_status');
+            renderCustomerOrderBanner(mine);
+            if (mine.status === 'ready' && prevStatus !== 'ready') {
+              localStorage.setItem('sc_active_order_status', 'ready');
+              if (window.audioPlayer && typeof window.audioPlayer.playChime === 'function') {
+                try { window.audioPlayer.playChime(); } catch (e) {}
+              }
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Sugar Cubes Hopes', { body: 'Your order ' + mine.id + ' is READY for pickup!' });
+              }
+            } else if (mine.status === 'delivered') {
+              localStorage.removeItem('sc_active_order_id');
+              localStorage.removeItem('sc_active_order_status');
+            }
+          }
+        }
+
+        const pageListEl = document.getElementById('scOrderHistoryPageList');
+        const cardsHtml = orders.slice(0, 20).map(function (o) {
+          const st = (o.status || 'placed').toLowerCase();
+          const pill = st === 'delivered'
+            ? '<span style="font-size:0.68rem;font-weight:800;color:#475569;background:#e2e8f0;padding:3px 8px;border-radius:999px;">✓ Picked Up</span>'
+            : st === 'ready'
+              ? '<span style="font-size:0.68rem;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:999px;">✓ Ready</span>'
+              : '<span style="font-size:0.68rem;font-weight:800;color:#92400e;background:#fef3c7;padding:3px 8px;border-radius:999px;">⏳ Placed</span>';
+          return '<div style="background:rgba(255,255,255,0.86);border:1px solid #e5dac9;border-radius:16px;padding:13px 14px;box-shadow:0 2px 10px rgba(42,27,18,0.04);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">' +
+              '<span style="font-size:0.86rem;font-weight:800;color:#1c120c;">' + escapeHtml(o.id) + '</span>' +
+              pill +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:#5a4636;line-height:1.4;">' + escapeHtml(o.items || '') + '</div>' +
+          '</div>';
+        }).join('');
+        if (pageListEl) {
+          pageListEl.innerHTML = orders.length === 0
+            ? '<div style="padding:28px 16px;text-align:center;color:#6f5a47;font-size:0.85rem;background:rgba(255,255,255,0.75);border-radius:16px;border:1px solid #e5dac9;">No orders placed yet. Add your favorite treats from the Order tab!</div>'
+            : cardsHtml;
+        }
+
+        // Compute most-ordered item for Home tab
+        const favCard = document.getElementById('scHomeFavOrderCard');
+        if (favCard) {
+          const counts = {};
+          orders.forEach(function (o) {
+            String(o.items || '').split(',').forEach(function (part) {
+              const m = part.trim().match(/^(\d+)\s*[×x]\s*(.+)$/i);
+              const qty = m ? parseInt(m[1], 10) : 1;
+              const name = (m ? m[2] : part).trim();
+              if (name) counts[name] = (counts[name] || 0) + qty;
+            });
+          });
+          const topEntry = Object.entries(counts).sort(function (a, b) { return b[1] - a[1]; })[0];
+          if (topEntry) {
+            const favName = topEntry[0];
+            const favQty = topEntry[1];
+            const menuMatch = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+              ? SC_MENU.find(function (it) { return it.name.toLowerCase() === favName.toLowerCase(); })
+              : null;
+            const quotes = [
+              '“Life is uncertain. Eat dessert first.”',
+              '“Good days start with your favorite sweet treat.”',
+              '“A little sweetness makes everything better.”',
+              '“Happiness is just one bite away.”'
+            ];
+            const iconEl = document.getElementById('scHomeFavIcon');
+            const titleEl = document.getElementById('scHomeFavTitle');
+            const metaEl = document.getElementById('scHomeFavMeta');
+            const quoteEl = document.getElementById('scHomeFavQuote');
+            if (iconEl && menuMatch && menuMatch.icon) iconEl.textContent = menuMatch.icon;
+            if (titleEl) titleEl.textContent = favName;
+            if (metaEl) metaEl.textContent = 'Ordered ' + favQty + '× · Tap to order again →';
+            if (quoteEl) quoteEl.textContent = quotes[favName.length % quotes.length];
+            favCard.style.display = 'flex';
+          } else {
+            favCard.style.display = 'none';
+          }
+        }
+      }
+
+      window.scOrderMostOrdered = function () {
+        const favTitle = document.getElementById('scHomeFavTitle')?.textContent?.trim();
+        const match = (typeof MENU_ITEMS !== 'undefined' && Array.isArray(MENU_ITEMS) && favTitle)
+          ? MENU_ITEMS.find(function (m) { return m.name.toLowerCase() === favTitle.toLowerCase(); })
+          : null;
+        if (match) {
+          cart[match.id] = (cart[match.id] || 0) + 1;
+          renderOrderList();
+        }
+        window.scSwitchTab('order');
+      };
+
+      window.scOpenOrderHistoryPage = function () {
+        const pg = document.getElementById('scOrderHistoryPage');
+        if (pg) pg.style.display = 'block';
+        pollMyOrderStatus();
+      };
+      window.scCloseOrderHistoryPage = function () {
+        const pg = document.getElementById('scOrderHistoryPage');
+        if (pg) pg.style.display = 'none';
+      };
+      setInterval(pollMyOrderStatus, 4000);
+      pollMyOrderStatus();
+
+      function renderOrderList() {
+        MENU_ITEMS = getLiveMenuItems();
+        const listEl = document.getElementById('scOrderList');
+        if (!listEl) return;
+        const enabledItems = MENU_ITEMS.filter(function (i) { return i && i.enabled !== false; });
+        const visible = activeCategory === 'All'
+          ? enabledItems
+          : enabledItems.filter(function (i) { return i.cat === activeCategory; });
+        listEl.innerHTML = visible.map(function (item) {
+          const qty = cart[item.id] || 0;
+          const tag = item.mustTry
+            ? '<span style="font-size:0.62rem;font-weight:800;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--gold-subtle);color:var(--gold-primary);margin-left:6px;">Must Try</span>'
+            : '';
+          return '<div class="sc-order-item">' +
+            '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+              '<div class="sc-special-thumb" style="width:46px;height:46px;font-size:1.2rem;border-radius:12px;">' + (item.icon || '🍰') + '</div>' +
+              '<div><div style="font-size:0.88rem;font-weight:800;color:var(--text-pure);">' + escapeHtml(item.name) + tag + '</div>' +
+              '<div style="font-size:0.74rem;color:var(--text-secondary);">₹' + (item.price || 0) + ' · ' + escapeHtml(item.cat) + ' · ~15 min</div></div>' +
+            '</div>' +
+            '<div class="sc-order-stepper">' +
+              '<button type="button" class="sc-step-btn" onclick="window.scStepQty(\'' + item.id + '\', -1)">−</button>' +
+              '<span style="font-size:0.86rem;font-weight:800;min-width:16px;text-align:center;">' + qty + '</span>' +
+              '<button type="button" class="sc-step-btn plus" onclick="window.scStepQty(\'' + item.id + '\', 1)">+</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        let count = 0;
+        let total = 0;
+        enabledItems.forEach(function (item) {
+          const q = cart[item.id] || 0;
+          count += q;
+          total += q * (item.price || 0);
+        });
+        const totalEl = document.getElementById('scCartTotal');
+        const stickyBar = document.getElementById('scOrderStickyBar');
+        if (totalEl) totalEl.textContent = count > 0 ? ('₹' + total + ' · Ready to order') : 'Select items';
+        if (stickyBar) stickyBar.style.display = count > 0 ? 'flex' : 'none';
+      }
+
+      function syncHomeSummary() {
+        const nameSrc = document.getElementById('customerGreetingName');
+        const nameDst = document.getElementById('scHomeName');
+        if (nameSrc && nameDst && nameSrc.textContent.trim()) {
+          nameDst.textContent = nameSrc.textContent.trim();
+        }
+        const progSrc = document.getElementById('progressCount');
+        const ticksDst = document.getElementById('scHomeTicks');
+        const nextDst = document.getElementById('scHomeNextReward');
+        const dots = document.querySelectorAll('#scHomeDots .sc-home-dot');
+        if (progSrc) {
+          const m = progSrc.textContent.match(/(\d+)/);
+          const count = m ? parseInt(m[1], 10) : 0;
+          if (ticksDst) ticksDst.textContent = count + ' / 11 ticks';
+          dots.forEach(function (dot, i) {
+            dot.classList.toggle('filled', i < count);
+          });
+          if (nextDst) {
+            if (count >= 11) nextDst.textContent = 'Free Gift unlocked! Tap to claim →';
+            else if (count >= 8) nextDst.textContent = (11 - count) + ' more for Free Gift · Tap to view card →';
+            else if (count >= 5) nextDst.textContent = (8 - count) + ' more for 50% off · Tap to view card →';
+            else nextDst.textContent = (5 - count) + ' more for 20% off · Tap to view card →';
+          }
+        }
+        try {
+          const savedSpecial = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          const spName = (savedSpecial && savedSpecial.name) ? savedSpecial.name : 'Warm Biscoff Brownie';
+          const t = document.getElementById('scSpecialTitle');
+          const m = document.getElementById('scSpecialMeta');
+          const th = document.getElementById('scSpecialThumb');
+          const vid = document.getElementById('scSpecialVideo');
+          if (t) t.textContent = spName;
+          if (m) m.textContent = "Chef's Daily Pick · Tap to order →";
+
+          const norm = spName.toLowerCase().trim();
+          const matchedItem = (typeof SC_MENU !== 'undefined' && Array.isArray(SC_MENU))
+            ? SC_MENU.find(function (it) {
+                const n = it.name.toLowerCase();
+                return n === norm || n.includes(norm) || norm.includes(n);
+              })
+            : null;
+          if (th && matchedItem && matchedItem.icon) th.textContent = matchedItem.icon;
+          const vidSrc = (savedSpecial && savedSpecial.video)
+            || (matchedItem && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
+            || (norm.includes('hot choc') ? 'assets/videos/hot-choc.mp4' : 'assets/videos/triple-choco-brownie.mp4');
+          if (vid && vidSrc && vid.getAttribute('src') !== vidSrc) {
+            if (vid.parentElement) vid.parentElement.style.display = 'block';
+            vid.setAttribute('src', vidSrc);
+            vid.load();
+          }
+
+          if (savedSpecial && savedSpecial.name) {
+            const seenKey = spName + '|' + (savedSpecial.updatedAt || '');
+            const prevSeen = localStorage.getItem('sc_seen_special_key');
+            if (prevSeen !== seenKey && window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
+              localStorage.setItem('sc_seen_special_key', seenKey);
+              window.loyaltyApp.showToast("✨ Today's Special: " + spName, 'info');
+              if ('Notification' in window && Notification.permission === 'granted') {
+                try { new Notification('Sugar Cubes Hopes', { body: "✨ Today's Special: " + spName }); } catch (e) {}
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      const hr = new Date().getHours();
+      const greetEl = document.getElementById('scHomeTimeGreet');
+      if (greetEl) {
+        greetEl.textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      }
+
+      renderOrderList();
+      syncHomeSummary();
+      window.addEventListener('storage', function (e) {
+        if (!e || e.key === 'sc_todays_special') syncHomeSummary();
+      });
+      window.addEventListener('focus', syncHomeSummary);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncHomeSummary();
+      });
+      setInterval(syncHomeSummary, 3000);
+
+      function syncHeaderVisibility() {
+        const dash = document.getElementById('customerDashboard');
+        const topHdr = document.querySelector('header.app-header');
+        if (topHdr && dash) {
+          topHdr.style.display = (dash.style.display !== 'none') ? 'none' : '';
+        }
+      }
+
+      const observer = new MutationObserver(function () { syncHomeSummary(); syncHeaderVisibility(); });
+      const progEl = document.getElementById('progressCount');
+      const greetNameEl = document.getElementById('customerGreetingName');
+      const dashEl = document.getElementById('customerDashboard');
+      if (progEl) observer.observe(progEl, { childList: true, characterData: true, subtree: true });
+      if (greetNameEl) observer.observe(greetNameEl, { childList: true, characterData: true, subtree: true });
+      if (dashEl) observer.observe(dashEl, { attributes: true, attributeFilter: ['style'] });
+      syncHeaderVisibility();
+    })();
+  </script>
+<script src="js/update-gate.js"></script>
+</body>
+
+</html>

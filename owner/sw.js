@@ -1,6 +1,11 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v19';
+const CACHE_NAME = 'loyalty-apps-cache-v20';
 const ASSETS_TO_CACHE = [
+  './js/switch.js',
+  './js/v2/supabase-client.js',
+  './js/v2/owner.js',
+  './index.v2.html',
+  './owner.v2.html',
   './',
   './index.html',
   './manifest.json',

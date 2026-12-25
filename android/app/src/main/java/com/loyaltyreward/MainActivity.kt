@@ -52,6 +52,10 @@ class MainActivity : AppCompatActivity() {
         val baseUrl = "https://appassets.androidplatform.net/assets/$startFile"
         val data = intent?.data
         if (data != null) {
+            // Coming back from Google or an email link: hand the whole query to the web page.
+            if (data.scheme == "loyaltypass" && data.host == "auth-callback") {
+                return "$baseUrl?authflow=1&" + (data.encodedQuery ?: "")
+            }
             val storeScan = data.getQueryParameter("store_scan")
                 ?: data.getQueryParameter("token")
                 ?: data.getQueryParameter("code")
@@ -674,6 +678,12 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
             }.start()
         }
+
+        @JavascriptInterface
+        fun getAuthRedirect(): String = "loyaltypass://auth-callback"
+
+        @JavascriptInterface
+        fun getAppFlavor(): String = BuildConfig.FLAVOR
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
