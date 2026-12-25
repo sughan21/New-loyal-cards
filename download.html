@@ -601,7 +601,7 @@
 
       <!-- PRIMARY: Customer Download Card -->
       <div class="download-card-highlight">
-        <a id="apkDownloadLink" href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk" class="btn-download-apk" download="LoyaltyPass-Customer.apk" target="_blank" rel="noopener">
+        <a id="apkDownloadLink" href="https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk" class="btn-download-apk" download="LoyaltyPass-Customer.apk" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
@@ -774,8 +774,8 @@
 
     // 4. Reliable Customer APK Download URL (Permanent 24/7 High-Speed GitHub CDN)
     // Always serve APK from GitHub CDN regardless of hosting environment to ensure 100% full, uninterrupted downloads
-    const githubApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
-    let customerApkUrl = isFile ? 'LoyaltyPass-Customer.apk' : githubApkUrl;
+    const githubApkUrl = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
+    const customerApkUrl = githubApkUrl;
 
     // Wire up Web Pass button
     const webPassBtn = document.getElementById('webPassBtn');

@@ -65,7 +65,7 @@ class StoreOwnerApp {
     this.expandedCustomerPhones = new Set();
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.25";
+      : "1.6.26";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
       : 54;
@@ -700,7 +700,7 @@ class StoreOwnerApp {
     // Cashier Terminal APK Download
     const cashierApkBtn = document.getElementById('ownerTerminalApkDownloadLink');
     if (cashierApkBtn) {
-      const ownerApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk';
+      const ownerApkUrl = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/StoreTerminal-Owner.apk';
       cashierApkBtn.href = ownerApkUrl;
       cashierApkBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1472,7 +1472,7 @@ class StoreOwnerApp {
         actionBtn.style.opacity = '1';
         actionBtn.style.pointerEvents = 'auto';
         actionBtn.onclick = () => {
-          window.location.href = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk';
+          window.location.href = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/StoreTerminal-Owner.apk';
         };
       }
       if (progressStatus) {
@@ -1538,7 +1538,7 @@ class StoreOwnerApp {
 
   handleApplyUpdate() {
     const isAndroid = !!window.AndroidBridge || /android/i.test(navigator.userAgent);
-    const ownerApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/StoreTerminal-Owner.apk';
+    const ownerApkUrl = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/StoreTerminal-Owner.apk';
     const actionBtn = document.getElementById('ownerAppUpdateModalActionBtn');
     const progressBox = document.getElementById('ownerAppUpdateProgressBox');
     const progressBar = document.getElementById('ownerAppUpdateProgressBar');
@@ -2473,7 +2473,7 @@ class StoreOwnerApp {
     const targetVer = this.getTargetCustomerVersion();
     const cleanPhone = String(phone).replace(/\D/g, '');
     const intlPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-    const downloadUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
+    const downloadUrl = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
     const webPassUrl = 'https://sughan21.github.io/New-loyal-cards/';
 
     const cust = this.users.find(u => u.phone === phone);

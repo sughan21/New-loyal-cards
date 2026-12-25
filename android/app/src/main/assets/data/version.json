@@ -1,18 +1,18 @@
-﻿{
-    "version": "1.6.25",
-    "versionCode": 54,
+{
+    "version": "1.6.26",
+    "versionCode": 55,
     "target": "customer",
-    "customerVersion": "1.6.25",
-    "customerVersionCode": 54,
-    "ownerVersion": "1.6.25",
-    "ownerVersionCode": 54,
-    "releaseDate": "2026-12-05",
-    "title": "Sugar Cubes Hopes v1.6.25 Update",
-    "notes": "Official Update v1.6.25: Full sync across Web, Customer APK & Owner APK with PDF menu prices, Menu Manager, Order History, and 1-tap Reorder.",
+    "customerVersion": "1.6.26",
+    "customerVersionCode": 55,
+    "ownerVersion": "1.6.26",
+    "ownerVersionCode": 55,
+    "releaseDate": "2026-12-25",
+    "title": "Sugar Cubes Hopes v1.6.26 Update",
+    "notes": "Security update: your account is better protected. Also adds Date of Birth for a free birthday dessert and fixes app downloads and offline support. Please update to keep using your loyalty pass.",
     "features": [
-        "Exact 34-item Sugar Cubes Hopes PDF menu with live prices",
-        "Owner Menu Manager (edit name/price, slide toggle, add & remove)",
-        "Dedicated Order History page & 1-tap Your Most Ordered card on Home"
+        "Stronger protection for your account",
+        "Optional Date of Birth for a free birthday dessert",
+        "Fixed app update downloads and offline support"
     ],
     "customerApk": "LoyaltyPass-Customer.apk",
     "ownerApk": "StoreTerminal-Owner.apk",

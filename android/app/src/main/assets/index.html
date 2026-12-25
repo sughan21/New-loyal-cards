@@ -50,9 +50,9 @@
           actionBtn.style.pointerEvents = 'none';
         }
         if (progressBox) progressBox.style.display = 'block';
-        window.AndroidBridge.downloadApk('https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk');
+        window.AndroidBridge.downloadApk('https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk');
       } else {
-        window.location.href = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
+        window.location.href = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
       }
     };
     window.triggerCustomerRemindLater = function() {
@@ -404,6 +404,32 @@
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regBdayDay">
+              <span>🎂</span>
+              Date of Birth (Optional — Free Birthday Dessert)
+            </label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <select id="regBdayDay" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Day</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                <option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option>
+                <option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option>
+                <option value="31">31</option>
+              </select>
+              <select id="regBdayMonth" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Month</option>
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
             </div>
           </div>
 
@@ -1308,6 +1334,32 @@
           </div>
 
           <div class="input-group">
+            <label for="regBdayDay">
+              <span>🎂</span>
+              Date of Birth (Optional — Free Birthday Dessert)
+            </label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <select id="regBdayDay" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Day</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                <option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option>
+                <option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option>
+                <option value="31">31</option>
+              </select>
+              <select id="regBdayMonth" class="custom-input" style="padding: 11px 12px; font-size: 0.88rem;">
+                <option value="">Month</option>
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
             <label for="custConfirmNewPassword">Confirm New Password</label>
             <div class="input-field-wrapper">
               <span class="input-field-icon">🔒</span>
@@ -1579,7 +1631,7 @@
           <div id="ownerUpdateProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; border-radius: 999px;"></div>
         </div>
         <div style="margin-top: 8px; text-align: center;">
-          <a href="https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk" download="LoyaltyPass-Customer.apk" style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK Download Link (if prompt doesn't open)</a>
+          <a href="https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk" download="LoyaltyPass-Customer.apk" style="font-size: 0.74rem; color: #b45309; text-decoration: underline; font-weight: 600;">Direct APK Download Link (if prompt doesn't open)</a>
         </div>
       </div>
     </div>

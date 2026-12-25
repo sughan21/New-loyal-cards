@@ -71,7 +71,7 @@ class LoyaltyApp {
     this.repeatApprovalPollTimer = null;
     this.appVersion = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionName === 'function')
       ? window.AndroidBridge.getAppVersionName()
-      : "1.6.25";
+      : "1.6.26";
     this.versionCode = (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.getAppVersionCode === 'function')
       ? Number(window.AndroidBridge.getAppVersionCode())
       : 54;
@@ -3268,7 +3268,7 @@ class LoyaltyApp {
         actionBtn.style.opacity = '1';
         actionBtn.style.pointerEvents = 'auto';
         actionBtn.onclick = () => {
-          window.location.href = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
+          window.location.href = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
         };
       }
       if (progressStatus) {
@@ -3348,7 +3348,7 @@ class LoyaltyApp {
   handleApplyUpdate() {
     const isIos = !!window.IosBridge || /iphone|ipad|ipod/i.test(navigator.userAgent);
     const isAndroid = !isIos && (!!window.AndroidBridge || /android/i.test(navigator.userAgent));
-    const customerApkUrl = 'https://raw.githubusercontent.com/sughan21/New-loyal-cards/main/LoyaltyPass-Customer.apk';
+    const customerApkUrl = 'https://github.com/sughan21/New-loyal-cards/releases/latest/download/LoyaltyPass-Customer.apk';
     const actionBtn = document.getElementById('ownerUpdateModalActionBtn');
     const progressBox = document.getElementById('ownerUpdateProgressBox');
     const progressBar = document.getElementById('ownerUpdateProgressBar');

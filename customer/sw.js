@@ -1,48 +1,34 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v18-secure';
+const CACHE_NAME = 'loyalty-apps-cache-v19';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './owner.html',
-  './download.html',
-  './decode.html',
-  './customer/index.html',
-  './owner/index.html',
   './manifest.json',
-  './manifest-owner.json',
   './style.css',
   './css/style.css',
-  './customer/css/style.css',
-  './owner/css/style.css',
-  './data/cravings.json',
   './favicon.ico',
   './favicon.png',
   './favicon-64.png',
   './favicon.svg',
   './js/audio.js',
-  './js/app.js',
-  './js/owner.js',
-  './customer/js/app.js',
-  './owner/js/owner.js',
   './js/vendor/confetti.browser.min.js',
-  './js/vendor/html5-qrcode.min.js',
   './js/vendor/qrcode.min.js',
   './js/vendor/supabase.min.js',
   './js/supabase-client.js',
+  './assets/logo.png',
+  './js/app.js',
+  './js/vendor/html5-qrcode.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/owner-icon-192.png',
-  './icons/owner-icon-512.png',
-  './assets/logo.png',
   './assets/store_bg.jpg'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch((err) => {
-        console.warn('Cache prefetch warning:', err);
-      });
+      return Promise.all(ASSETS_TO_CACHE.map((url) => cache.add(url).catch((err) => {
+        console.warn('Cache prefetch warning:', url, err);
+      })));
     })
   );
   self.skipWaiting();

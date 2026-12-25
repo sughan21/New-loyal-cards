@@ -13,7 +13,8 @@ Copy-Item "$PSScriptRoot\index.html", "$PSScriptRoot\owner.html", "$PSScriptRoot
 Copy-Item "$PSScriptRoot\css\*" -Destination "$PSScriptRoot\android\app\src\main\assets\css\" -Recurse -Force
 Copy-Item "$PSScriptRoot\js\*" -Destination "$PSScriptRoot\android\app\src\main\assets\js\" -Recurse -Force
 if (-not (Test-Path "$PSScriptRoot\android\app\src\main\assets\data")) { New-Item -ItemType Directory -Path "$PSScriptRoot\android\app\src\main\assets\data" -Force | Out-Null }
-Copy-Item "$PSScriptRoot\data\*" -Destination "$PSScriptRoot\android\app\src\main\assets\data\" -Force
+# Only public data goes into the APK - never customer records
+Copy-Item "$PSScriptRoot\data\version.json", "$PSScriptRoot\data\cravings.json" -Destination "$PSScriptRoot\android\app\src\main\assets\data\" -Force
 
 $gradleTasks = @()
 if ($Target -eq 'all' -or $Target -eq 'customer') { $gradleTasks += 'assembleCustomerRelease' }

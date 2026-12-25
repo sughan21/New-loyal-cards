@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,8 +20,8 @@ android {
         create("customer") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.customer"
-            versionCode = 54
-            versionName = "1.6.25"
+            versionCode = 55
+            versionName = "1.6.26"
             manifestPlaceholders["appName"] = "Loyalty Reward"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_customer"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_customer_round"
@@ -29,8 +31,8 @@ android {
         create("owner") {
             dimension = "appType"
             applicationId = "com.loyaltyreward.owner"
-            versionCode = 54
-            versionName = "1.6.25"
+            versionCode = 55
+            versionName = "1.6.26"
             manifestPlaceholders["appName"] = "Store Terminal"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_owner"
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_owner_round"
@@ -42,7 +44,7 @@ android {
     signingConfigs {
         create("release") {
             // Signing details live in android/keystore.properties (never committed).
-            val props = java.util.Properties()
+            val props = Properties()
             val propsFile = rootProject.file("keystore.properties")
             if (propsFile.exists()) props.load(propsFile.inputStream())
             storeFile = file(props.getProperty("storeFile", "upload.keystore"))

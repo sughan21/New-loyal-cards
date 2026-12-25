@@ -154,6 +154,30 @@ function Save-JsonFile($path, $list) {
     [System.IO.File]::WriteAllText($path, $json, [System.Text.Encoding]::UTF8)
 }
 
+# Only the web app itself is public. Everything else in this folder (.env.local,
+# customer data, keystores, scripts, source projects) is refused.
+$publicDirs = @("assets", "css", "js", "icons", "customer", "owner", "download", "docs", "apks")
+$publicExtensions = @(".html", ".css", ".js", ".json", ".webmanifest", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".mp4", ".woff", ".woff2", ".ttf", ".apk")
+$publicDataFiles = @("version.json", "cravings.json")
+
+function Test-PublicFile($filePath) {
+    $full = [System.IO.Path]::GetFullPath($filePath)
+    $rootPrefix = $root.TrimEnd('\') + '\'
+    if (-not $full.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { return $false }
+
+    $parts = @($full.Substring($rootPrefix.Length).Split('\'))
+    foreach ($part in $parts) {
+        # Hidden files, and Windows aliases such as short names or alternate streams
+        if ($part.StartsWith('.') -or $part.Contains('~') -or $part.Contains(':')) { return $false }
+    }
+    if ($parts.Count -gt 1 -and $publicDirs -notcontains $parts[0] -and $parts[0] -ne "data") { return $false }
+    if ($publicExtensions -notcontains [System.IO.Path]::GetExtension($full)) { return $false }
+    for ($i = 0; $i -lt $parts.Count - 1; $i++) {
+        if ($parts[$i] -eq "data" -and ($i -ne $parts.Count - 2 -or $publicDataFiles -notcontains $parts[-1])) { return $false }
+    }
+    return $true
+}
+
 while ($listener.IsListening) {
     try {
         $context = $listener.GetContext()
@@ -169,6 +193,13 @@ while ($listener.IsListening) {
             $res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
             $res.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
             $res.OutputStream.Close()
+            continue
+        }
+
+        # The customer list is for this PC only, never for visitors coming through the public tunnel
+        $viaTunnel = [bool]($req.Headers["Cf-Connecting-Ip"] -or $req.Headers["X-Forwarded-For"])
+        if ($viaTunnel -and ($path -eq "/api/customers" -or $path -eq "/api/customer/delete")) {
+            Send-JsonResponse $res 403 @{ error = "Not available over the public link" }
             continue
         }
 
@@ -710,7 +741,7 @@ Never give medical advice.
             $filePath = Join-Path $filePath "index.html"
         }
 
-        if (Test-Path $filePath -PathType Leaf) {
+        if ((Test-PublicFile $filePath) -and (Test-Path $filePath -PathType Leaf)) {
             $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
             $mime = "application/octet-stream"
             if ($mimeTypes.ContainsKey($ext)) {
