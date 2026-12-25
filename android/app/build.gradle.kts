@@ -41,10 +41,14 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("release.keystore")
-            storePassword = "loyaltyreward2026"
-            keyAlias = "loyaltykey"
-            keyPassword = "loyaltyreward2026"
+            // Signing details live in android/keystore.properties (never committed).
+            val props = java.util.Properties()
+            val propsFile = rootProject.file("keystore.properties")
+            if (propsFile.exists()) props.load(propsFile.inputStream())
+            storeFile = file(props.getProperty("storeFile", "upload.keystore"))
+            storePassword = props.getProperty("storePassword", "")
+            keyAlias = props.getProperty("keyAlias", "upload")
+            keyPassword = props.getProperty("keyPassword", "")
             enableV1Signing = true
             enableV2Signing = true
         }
