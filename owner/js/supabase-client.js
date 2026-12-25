@@ -1009,6 +1009,30 @@ if (typeof window !== 'undefined' && !window.loyaltyDb) {
   window.loyaltyDb = new LoyaltySupabaseRepository();
 }
 
+// --- Send the current login with calls to this site's own /api/ (never to other hosts) ---
+if (typeof window !== 'undefined' && window.fetch && !window.__loyaltyApiAuth) {
+  window.__loyaltyApiAuth = true;
+  const plainFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    try {
+      const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
+      if (url.origin === window.location.origin && url.pathname.startsWith('/api/') &&
+          !/(github\.io|androidplatform\.net)$/.test(url.hostname)) {
+        const headers = new Headers((init && init.headers) || (typeof input === 'string' ? undefined : input.headers));
+        const customer = localStorage.getItem('loyalty_cust_token_v1');
+        if (customer) headers.set('X-Customer-Token', customer);
+        const db = window.loyaltyDb;
+        if (db && db.client) {
+          const { data } = await db.client.auth.getSession();
+          if (data && data.session) headers.set('Authorization', 'Bearer ' + data.session.access_token);
+        }
+        init = Object.assign({}, init, { headers });
+      }
+    } catch (_) {}
+    return plainFetch(input, init);
+  };
+}
+
 // --- Universal Device Info & Unique Hardware ID Detector ---
 window.detectDeviceInfo = async function() {
   let userDeviceName = '';

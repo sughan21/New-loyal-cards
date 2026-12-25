@@ -2200,11 +2200,16 @@
         const custName = document.getElementById('customerGreetingName')?.textContent?.trim() || 'Customer';
         const custPhone = document.getElementById('cardMemberPhone')?.textContent?.trim() || '';
         try {
-          await fetch('/api/feedback', {
+          const resp = await fetch('/api/feedback', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ customerName: custName, customerPhone: custPhone, message: msg })
           });
+          if (resp.status === 401) {
+            if (window.loyaltyApp && window.loyaltyApp.showToast) window.loyaltyApp.showToast('Please sign out and sign in again, then retry.', 'error');
+            else alert('Please sign out and sign in again, then retry.');
+            return;
+          }
         } catch (e) {}
         if (input) input.value = '';
         const sad = document.getElementById('scFbSadBox');
@@ -2378,11 +2383,18 @@
           }
         } catch (e) {}
         try {
-          await fetch('/api/orders', {
+          const resp = await fetch('/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(Object.assign({ action: 'create' }, orderPayload))
           });
+          if (resp.status === 401 || resp.status === 503) {
+            const saved = JSON.parse(localStorage.getItem('sc_orders') || '[]').filter(function (o) { return o.id !== orderId; });
+            localStorage.setItem('sc_orders', JSON.stringify(saved));
+            if (window.loyaltyApp && window.loyaltyApp.showToast) window.loyaltyApp.showToast('Please sign out and sign in again, then retry.', 'error');
+            else alert('Please sign out and sign in again, then retry.');
+            return;
+          }
         } catch (e) {}
         localStorage.setItem('sc_active_order_id', orderId);
         localStorage.setItem('sc_active_order_status', 'placed');

@@ -1,6 +1,9 @@
 # Ultra-lightweight HTTP & REST Server for Loyalty Card App
 param(
-    [int]$Port = 8085
+    [int]$Port = 8085,
+    # Where logins are checked. Only change this for testing.
+    [string]$SupabaseUrl = "https://rhqpiskqgfmotazjzbnm.supabase.co",
+    [string]$SupabaseKey = "sb_publishable_Jf7gwY9zb3exmw8RD98ERQ_o66Pq2xY"
 )
 
 $root = $PSScriptRoot
@@ -115,7 +118,7 @@ function Send-JsonResponse($res, $statusCode, $obj) {
     $res.ContentType = "application/json; charset=utf-8"
     $res.AddHeader("Access-Control-Allow-Origin", "*")
     $res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-    $res.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+    $res.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Customer-Token")
     $res.AddHeader("Cache-Control", "no-cache, no-store, must-revalidate")
     $res.ContentLength64 = $bytes.Length
     $res.OutputStream.Write($bytes, 0, $bytes.Length)
@@ -178,6 +181,50 @@ function Test-PublicFile($filePath) {
     return $true
 }
 
+# --- Logins for orders, feedback and stamp approvals ---
+# The app sends the owner's Supabase sign-in or the customer's session token; Supabase checks it.
+$loginCache = @{}
+
+function Get-Last10($phone) {
+    $digits = [string]$phone -replace '\D'
+    if ($digits.Length -gt 10) { return $digits.Substring($digits.Length - 10) }
+    return $digits
+}
+
+function Invoke-SupabaseRpc($name, $bearer, $body) {
+    Invoke-RestMethod -Uri "$SupabaseUrl/rest/v1/rpc/$name" -Method Post -TimeoutSec 8 -ContentType "application/json" `
+        -Headers @{ apikey = $SupabaseKey; Authorization = "Bearer $bearer" } -Body $body
+}
+
+# Returns @{ role = "owner" | "customer" | "none" | "unknown"; phone = "..." }
+function Get-Caller($req) {
+    $ownerToken = ([string]$req.Headers["Authorization"]) -replace '^Bearer\s+', ''
+    $custToken = [string]$req.Headers["X-Customer-Token"]
+    $key = "$ownerToken|$custToken"
+    if ($key -eq "|") { return @{ role = "none" } }
+    $hit = $loginCache[$key]
+    if ($hit -and $hit.until -gt (Get-Date)) { return $hit.caller }
+
+    $caller = @{ role = "none" }
+    $unreachable = $false
+    if ($ownerToken) {
+        try {
+            if ((Invoke-SupabaseRpc "is_owner" $ownerToken "{}") -eq $true) { $caller = @{ role = "owner" } }
+        } catch { if (-not $_.Exception.Response) { $unreachable = $true } }
+    }
+    if ($caller.role -eq "none" -and $custToken) {
+        try {
+            $row = Invoke-SupabaseRpc "cust_get" $SupabaseKey (@{ p_token = $custToken } | ConvertTo-Json -Compress)
+            if ($row -and (Get-Last10 $row.phone)) { $caller = @{ role = "customer"; phone = (Get-Last10 $row.phone) } }
+        } catch { if (-not $_.Exception.Response) { $unreachable = $true } }
+    }
+    if ($caller.role -eq "none" -and $unreachable) { return @{ role = "unknown" } }
+    if ($loginCache.Count -gt 500) { $loginCache.Clear() }
+    $seconds = if ($caller.role -eq "none") { 10 } else { 60 }
+    $loginCache[$key] = @{ caller = $caller; until = (Get-Date).AddSeconds($seconds) }
+    return $caller
+}
+
 while ($listener.IsListening) {
     try {
         $context = $listener.GetContext()
@@ -191,7 +238,7 @@ while ($listener.IsListening) {
             $res.StatusCode = 204
             $res.AddHeader("Access-Control-Allow-Origin", "*")
             $res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-            $res.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+            $res.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Customer-Token")
             $res.OutputStream.Close()
             continue
         }
@@ -201,6 +248,17 @@ while ($listener.IsListening) {
         if ($viaTunnel -and ($path -eq "/api/customers" -or $path -eq "/api/customer/delete")) {
             Send-JsonResponse $res 403 @{ error = "Not available over the public link" }
             continue
+        }
+
+        # --- Login requirement ---
+        $caller = $null
+        if ($path -match '^/api/(orders|feedback|stamp-request|stamp-requests|stamp-request/resolve|stamp-request/status|verify-cashier-pin)$') {
+            $caller = Get-Caller $req
+            if ($caller.role -eq "unknown") { Send-JsonResponse $res 503 @{ error = "Could not check the login. Try again." }; continue }
+            if ($caller.role -eq "none") { Send-JsonResponse $res 401 @{ error = "Please sign in" }; continue }
+            $ownerOnly = $path -in @("/api/stamp-requests", "/api/stamp-request/resolve", "/api/verify-cashier-pin") -or
+                ($path -eq "/api/feedback" -and $req.HttpMethod -eq "GET")
+            if ($ownerOnly -and $caller.role -ne "owner") { Send-JsonResponse $res 403 @{ error = "Store owner only" }; continue }
         }
 
         # --- REST API: /api/customers ---
@@ -328,6 +386,7 @@ while ($listener.IsListening) {
                 $body = Read-RequestBody $req
                 try {
                     $reqObj = $body | ConvertFrom-Json
+                    if ($caller.role -eq "customer") { $reqObj | Add-Member -NotePropertyName phone -NotePropertyValue $caller.phone -Force }
                     $requests = Load-JsonFile $requestsFile
 
                     $id = "req_" + ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) + "_" + (Get-Random -Minimum 1000 -Maximum 9999)
@@ -443,7 +502,7 @@ while ($listener.IsListening) {
                 $requests = Load-JsonFile $requestsFile
                 $status = "not_found"
                 foreach ($r in $requests) {
-                    if ($r.id -eq $reqId) {
+                    if ($r.id -eq $reqId -and ($caller.role -eq "owner" -or (Get-Last10 $r.phone) -eq $caller.phone)) {
                         $status = $r.status
                         break
                     }
@@ -538,6 +597,9 @@ while ($listener.IsListening) {
             if ($req.HttpMethod -eq "GET") {
                 try {
                     $orders = Load-JsonFile $ordersFile
+                    if ($caller.role -eq "customer") {
+                        $orders = @($orders | Where-Object { (Get-Last10 $_.customerPhone) -eq $caller.phone })
+                    }
                     Send-JsonResponse $res 200 $orders
                 } catch {
                     Send-JsonResponse $res 200 @()
@@ -548,7 +610,12 @@ while ($listener.IsListening) {
                 try {
                     $body = Read-RequestBody $req
                     $parsed = $body | ConvertFrom-Json
-                    $orders = @(Load-JsonFile $ordersFile)
+                    $orders = @((Load-JsonFile $ordersFile) | ForEach-Object { $_ })
+                    if ($parsed.action -eq "update_status" -and $caller.role -ne "owner") {
+                        Send-JsonResponse $res 403 @{ error = "Store owner only" }
+                        continue
+                    }
+                    if ($caller.role -eq "customer") { $parsed | Add-Member -NotePropertyName customerPhone -NotePropertyValue $caller.phone -Force }
                     if ($parsed.action -eq "create") {
                         $newOrder = [PSCustomObject]@{
                             id = if ($parsed.id) { [string]$parsed.id } else { "ORD-" + (Get-Random -Minimum 100 -Maximum 999) }
@@ -605,7 +672,12 @@ while ($listener.IsListening) {
                 try {
                     $body = Read-RequestBody $req
                     $parsed = $body | ConvertFrom-Json
-                    $items = @(Load-JsonFile $fbFile)
+                    $items = @((Load-JsonFile $fbFile) | ForEach-Object { $_ })
+                    if ($parsed.action -eq "resolve" -and $caller.role -ne "owner") {
+                        Send-JsonResponse $res 403 @{ error = "Store owner only" }
+                        continue
+                    }
+                    if ($caller.role -eq "customer") { $parsed | Add-Member -NotePropertyName customerPhone -NotePropertyValue $caller.phone -Force }
                     if ($parsed.action -eq "resolve") {
                         $rid = [string]$parsed.id
                         $items = @($items | Where-Object { $_.id -ne $rid })
