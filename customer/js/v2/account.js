@@ -5,7 +5,7 @@
   const PENDING = 'sc_auth_pending'; // signed in with Google, but no card linked yet
   const MY_CODE = 'sc_my_code';      // this customer's own setup code, while it lasts
   const DRAFT = 'sc_signup_draft';   // sign-up fields kept while away at Google (never the password)
-  const DRAFT_FIELDS = ['regName', 'regPhone', 'regSetupCode'];
+  const DRAFT_FIELDS = ['regName', 'regPhone', 'regSetupCode', 'regBdayDay', 'regBdayMonth'];
   const db = () => window.loyaltyDb;
   const app = () => window.loyaltyApp || window.customerApp;
   const toast = (m, t) => app() && app().showToast(m, t || 'gold');
@@ -81,9 +81,19 @@
       return toast(`Welcome back, ${customer.name}!`, 'success');
     }
     if (app() && app().currentUser && db().hasCustomerSession()) return link();
-    store(PENDING, '1');
     close();
-    toast('No card is linked to this Google account yet. Tap "Create a Loyalty Pass" to make one.', 'gold');
+    return finishSignup();
+  }
+
+  // Signed in with Google but no card yet: ask for the mobile number and birthday.
+  async function finishSignup() {
+    app().switchAuthTab('register');
+    await showGmailStatus();
+    const name = document.getElementById('regName');
+    if (name && !name.value) name.value = await db().googleName();
+    const phone = document.getElementById('regPhone');
+    if (phone) phone.focus();
+    toast('Almost done. Enter your mobile number and birthday, and choose a password.', 'gold');
   }
 
   async function link() {

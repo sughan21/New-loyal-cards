@@ -1483,6 +1483,13 @@ class LoyaltyApp {
       return;
     }
 
+    const bdayDay = Number(document.getElementById('regBdayDay')?.value) || 0;
+    const bdayMonth = Number(document.getElementById('regBdayMonth')?.value) || 0;
+    if ((bdayDay || bdayMonth) && !(bdayDay && bdayMonth && bdayDay <= new Date(2024, bdayMonth, 0).getDate())) {
+      this.showToast("Please choose a real birthday: both day and month.", "error");
+      return;
+    }
+
     // Button feedback
     const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
     if (submitBtn) {
@@ -1573,8 +1580,8 @@ class LoyaltyApp {
         history: initialHistory,
         lastStampDate: new Date().toLocaleDateString('en-CA'),
         createdAt: fullDateStr,
-        bdayDay: Number(document.getElementById('regBdayDay')?.value) || 0,
-        bdayMonth: Number(document.getElementById('regBdayMonth')?.value) || 0
+        bdayDay,
+        bdayMonth
       };
 
       const res = window.loyaltyDb ? await window.loyaltyDb.register(newUser, setupCode) : { ok: false };

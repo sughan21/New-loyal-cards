@@ -1126,6 +1126,12 @@ class LoyaltySupabaseRepository {
     const email = (data && data.session && data.session.user && data.session.user.email || '').toLowerCase();
     return /@(gmail|googlemail)\.com$/.test(email) ? email : '';
   };
+  P.googleName = async function () {
+    if (!this.auth()) return '';
+    const { data } = await this.auth().auth.getSession();
+    const meta = data && data.session && data.session.user && data.session.user.user_metadata || {};
+    return String(meta.full_name || meta.name || '').trim();
+  };
   P.authSignOut = async function () {
     if (this.auth()) { try { await this.auth().auth.signOut({ scope: 'local' }); } catch (_) {} }
   };

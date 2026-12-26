@@ -1,5 +1,5 @@
 // Service Worker for Loyalty Card & Store Owner Apps (Full Offline Support)
-const CACHE_NAME = 'loyalty-apps-cache-v25';
+const CACHE_NAME = 'loyalty-apps-cache-v26';
 const ASSETS_TO_CACHE = [
   './js/switch.js',
   './js/update-gate.js',
