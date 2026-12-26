@@ -22,6 +22,7 @@ create table if not exists public.orders (
   status text not null default 'placed' check (status in ('placed','ready','delivered')),
   created_at timestamptz not null default now()
 );
+alter table public.orders add column if not exists address text;
 create table if not exists public.feedback (
   id bigint generated always as identity primary key,
   phone text not null,
@@ -720,20 +721,92 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- orders and feedback
+-- The menu the shop saved, or the printed one until they save their own.
+create or replace function public._menu() returns jsonb
+language sql stable set search_path = public as $$
+  select coalesce(
+    (select history->0->'value' from public.customers
+      where phone = '__APP_CONFIG_MENU__'
+        and case when jsonb_typeof(history->0->'value') = 'array' then jsonb_array_length(history->0->'value') > 0 else false end),
+    '[
+  {"id":"classic-tres","name":"Classic Tres Leches","price":160},
+  {"id":"biscoff-tres","name":"Biscoff Tres Leches","price":160},
+  {"id":"rose-tres","name":"Rose Milk Tres Leches","price":160},
+  {"id":"mango-tres","name":"Mango Tres Leches (Seasonal Only)","price":160},
+  {"id":"tiramisu","name":"Tiramisu","price":180},
+  {"id":"triple-choco-cake","name":"Triple Chocolate Cake","price":150},
+  {"id":"cloud-cake","name":"Cloud Cake","price":175},
+  {"id":"matilda-cake","name":"Matilda Cake","price":170},
+  {"id":"cheesecake","name":"Cheesecake (Classic, Chocolate, Nutella)","price":160},
+  {"id":"london-caramel","name":"London Caramell Cake","price":150},
+  {"id":"triple-choco-cubes","name":"Triple Choco Brownie Cubes","price":150},
+  {"id":"triple-choco-banana","name":"Triple Chocolate Banana","price":70},
+  {"id":"triple-choco-strawberry","name":"Triple Chocolate Strawberry","price":140},
+  {"id":"triple-choco-brownie","name":"Triple Choco Brownie","price":100},
+  {"id":"classic-brownie","name":"Classic Brownie","price":70},
+  {"id":"hot-choco-brownie","name":"Hot Chocolate Brownie","price":150},
+  {"id":"triple-choco-marshmallow","name":"Triple Chocolate Marshmallow","price":70},
+  {"id":"puddle-cake","name":"Puddle Cake","price":150},
+  {"id":"brownie-icecream","name":"Brownie with Ice-Cream","price":100},
+  {"id":"hot-choc","name":"Hot Chocolate","price":120},
+  {"id":"hot-choc-cookies","name":"Hot Chocolate with Cookies","price":140},
+  {"id":"scoop-cookie","name":"Scoop Cookie","price":150},
+  {"id":"scoop-cookie-icecream","name":"Scoop Cookie Ice-Cream","price":180},
+  {"id":"cold-milo","name":"Cold Milo","price":140},
+  {"id":"nutella-shake","name":"Nutella Shake","price":140},
+  {"id":"biscoff-shake","name":"Biscoff Shake","price":160},
+  {"id":"strawberry-shake","name":"Strawberry Shake","price":160},
+  {"id":"brownie-shake","name":"Brownie Shake","price":150},
+  {"id":"korean-cheese-bun","name":"Korean Cheese Bun","price":120},
+  {"id":"fried-veg-momos","name":"Fried Veg Momos","price":70},
+  {"id":"fried-chicken-momos","name":"Fried Chicken Momos","price":89},
+  {"id":"classic-fries","name":"Classic French Fries","price":79},
+  {"id":"peri-peri-fries","name":"Peri Peri Fries","price":99},
+  {"id":"triple-delight-platter","name":"Triple Delight Platter","price":300}
+]'::jsonb);
+$$;
+revoke all on function public._menu() from public, anon, authenticated;
+
+-- The phone sends what was picked; names and prices come from the shop's menu and Today's Special.
 create or replace function public.cust_place_order(p_token text, p_order jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare ph text := public._session_phone(p_token); o public.orders; items jsonb := p_order->'items';
+declare ph text := public._session_phone(p_token); o public.orders; lines jsonb := p_order->'lines';
+  menu jsonb := public._menu(); special jsonb; line jsonb; item jsonb;
+  sp_name text; sp_price numeric; nm text; price numeric; qty int; items jsonb := '[]'; total numeric := 0;
+  delivery boolean := coalesce(p_order->>'fulfillment' = 'delivery', false);
+  addr text := btrim(coalesce(p_order->>'address', ''));
 begin
-  if jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items) not between 1 and 50
-     or length(items::text) > 4000 then raise exception 'bad order'; end if;
+  if jsonb_typeof(lines) is distinct from 'array' or jsonb_array_length(lines) not between 1 and 50
+     or length(lines::text) > 4000 then raise exception 'bad order'; end if;
+  if delivery and length(addr) < 10 then raise exception 'need address'; end if;
+  select history->0->'value' into special from public.customers where phone = '__APP_CONFIG_SPECIAL__';
+  sp_name := lower(btrim(coalesce(special->>'name', '')));
+  if special->>'price' ~ '^\d{1,5}(\.\d{1,2})?$' then sp_price := nullif((special->>'price')::numeric, 0); end if;
+  for line in select value from jsonb_array_elements(lines) loop
+    if coalesce(line->>'qty', '') !~ '^\d{1,2}$' or (line->>'qty')::int not between 1 and 20 then raise exception 'bad order'; end if;
+    qty := (line->>'qty')::int;
+    if line->>'id' = 'today-special' then
+      if sp_name = '' or sp_price is null then raise exception 'not on menu'; end if;
+      nm := btrim(special->>'name'); price := sp_price;
+    else
+      select value into item from jsonb_array_elements(menu)
+        where value->>'id' = line->>'id' and coalesce(value->>'enabled', 'true') <> 'false' limit 1;
+      if item is null then raise exception 'not on menu'; end if;
+      nm := item->>'name';
+      price := greatest(coalesce((item->>'price')::numeric, 0), 0);
+      if sp_price is not null and lower(btrim(nm)) = sp_name then price := sp_price; end if;
+    end if;
+    items := items || to_jsonb(qty || '× ' || nm);
+    total := total + qty * price;
+  end loop;
   if (select count(*) from public.orders where phone = ph and status <> 'delivered' and created_at > now() - interval '12 hours') >= 5 then
     raise exception 'too many open orders';
   end if;
-  insert into public.orders(id, phone, customer_name, items, total, fulfillment, pickup_slot)
-  select 'ORD-' || nextval('public.order_no'), ph, coalesce(name,''), items,
-    least(greatest(coalesce((p_order->>'total')::numeric, 0), 0), 100000),
-    case when p_order->>'fulfillment' = 'delivery' then 'delivery' else 'pickup' end,
-    left(p_order->>'pickupSlot', 30)
+  insert into public.orders(id, phone, customer_name, items, total, fulfillment, pickup_slot, address)
+  select 'ORD-' || nextval('public.order_no'), ph, coalesce(name,''), items, total,
+    case when delivery then 'delivery' else 'pickup' end,
+    left(p_order->>'pickupSlot', 30),
+    case when delivery then left(addr, 300) end
   from public.customers where phone = ph
   returning * into o;
   return to_jsonb(o);

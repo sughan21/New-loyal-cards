@@ -1305,6 +1305,7 @@
 
   <!-- Application Scripts -->
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
+  <script src="js/v2/season.js?v=1628"></script>
   <script src="js/v2/owner.js?v=1628"></script>
   <script>
     window.scSwitchOwnerPanel = function (panel) {
@@ -1440,7 +1441,8 @@
             '<span style="font-size:0.92rem;font-weight:800;color:var(--text-pure);">' + o.id + ' · ' + (o.customerName || 'Customer') + '</span>' +
             statusPill +
           '</div>' +
-          '<div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">' + (o.items || '') + ' · <strong>' + ((o.fulfillment || 'pickup').toUpperCase()) + '</strong>' + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">' + (o.items || '') + ' · <strong>' + ((o.fulfillment || 'pickup').toUpperCase()) + '</strong>' + (o.pickupSlot ? ' · ⏰ ' + o.pickupSlot : '') + ' · <strong>₹' + (o.total || 0) + '</strong></div>' +
+          (o.fulfillment === 'delivery' ? '<div style="font-size:0.8rem;color:var(--text-pure);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;">📍 ' + (o.address || 'No address') + '</div>' : '') +
           '<div style="display:flex;align-items:center;gap:8px;width:100%;">' + waBtn + actionBtn + '</div>' +
         '</div>';
       }).join('');
@@ -1605,6 +1607,9 @@
     };
 
     window.scRenderOwnerMenuManager();
+
+    // Opened from a new-order notification.
+    if (/[?&]screen=orders/.test(location.search)) window.scSwitchOwnerPanel('orders');
 
     window.scResolveFeedback = async function (fbId) {
       if (!window.loyaltyDb || !(await window.loyaltyDb.ownerResolveFeedback(fbId))) {

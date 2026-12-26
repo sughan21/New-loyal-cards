@@ -34,14 +34,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- Custom Scheme Intent Filter for QR code scanning from phone cameras -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="loyaltypass" />
-            </intent-filter>
         </activity>
 
         <!-- Secure In-App FileProvider for 1-Tap Updates -->

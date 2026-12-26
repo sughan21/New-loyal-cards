@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity android:name="com.loyaltyreward.MainActivity">
+            <!-- QR codes scanned with the phone camera, and the way back from Google sign-in.
+                 Customer app only: if the shop app took these too, Android would ask which to open. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="loyaltypass" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

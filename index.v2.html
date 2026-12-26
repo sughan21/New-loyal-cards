@@ -698,6 +698,11 @@
             </div>
           </div>
 
+          <div id="scAddressWrap" class="sc-card-panel" style="padding: 12px 14px; display: none;">
+            <label for="scDeliveryAddress" style="display:block;font-size: 0.78rem; font-weight: 800; color: var(--text-pure); margin-bottom: 8px;">📍 Delivery address</label>
+            <textarea id="scDeliveryAddress" class="custom-input" rows="3" maxlength="300" autocomplete="street-address" placeholder="House no., street, area, landmark" style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:0.84rem;resize:vertical;font-family:inherit;"></textarea>
+          </div>
+
           <div id="scOrderPrepNote" style="font-size: 0.76rem; color: var(--text-secondary); text-align: center;">
             Ready in about 15 min — we will notify you.
           </div>
@@ -979,6 +984,9 @@
           </svg>
         </a>
 
+        <!-- The shop's Google reviews (filled by js/v2/extras.js; stays hidden without them) -->
+        <section id="scReviews" style="display:none;flex-direction:column;gap:10px;"></section>
+
         <!-- Visit History / Activity Log -->
         <div class="glass-panel" style="padding: 18px;">
           <div
@@ -1051,6 +1059,14 @@
               </div>
               <button type="button" onclick="document.getElementById('scOrderAppModal').style.display='none'" style="border:none;background:transparent;font-size:1.1rem;color:var(--text-secondary);cursor:pointer;">✕</button>
             </div>
+
+            <button type="button" id="scOrderInAppBtn" onclick="window.scOrderInApp()" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;color:#fff;background:#1c120c;border:1px solid #1c120c;font-weight:800;font-size:0.86rem;cursor:pointer;font-family:inherit;">
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:#d89b56;display:inline-flex;align-items:center;justify-content:center;">🛍️</span>
+                <span style="text-align:left;">Order in this app<span style="display:block;font-size:0.72rem;font-weight:600;opacity:0.8;">Pickup or delivery, straight to our shop</span></span>
+              </span>
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#d89b56;">Order →</span>
+            </button>
 
             <a href="https://www.swiggy.com/menu/1488728?source=sharing" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;text-decoration:none;color:#1c120c;background:#fff;border:1px solid #e5dac9;font-weight:800;font-size:0.86rem;">
               <span style="display:flex;align-items:center;gap:10px;">
@@ -1476,6 +1492,7 @@
       </div>
 
       <p class="privacy-link" style="text-align:center;margin:12px 0 0;font-size:0.8rem;"><a href="https://sughan21.github.io/New-loyal-cards/privacy.html" target="_blank" rel="noopener" style="color:var(--gold-primary,#8a4f1d);">Privacy policy</a></p>
+      <p style="text-align:center;margin:10px 0 0;"><button type="button" id="scReplayTourBtn" style="border:1px solid #e5dac9;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:0.8rem;font-weight:700;cursor:pointer;color:#1c120c;">Show app tour</button></p>
       <!-- Bottom Done Action Button -->
       <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #ede5da;">
         <button type="button" id="doneSettingsModalBtn" class="modal-close-trigger primary-btn"
@@ -1539,6 +1556,8 @@
   <!-- Application Scripts -->
   <script src="js/v2/account.js?v=1628"></script>
   <script src="js/audio.js" onerror="this.onerror=null;this.src='audio.js'"></script>
+  <script src="js/v2/extras.js?v=1628"></script>
+  <script src="js/v2/season.js?v=1628"></script>
   <script src="js/v2/app.js?v=1628"></script>
   <script>
     (function () {
@@ -1585,12 +1604,27 @@
         // Platters
         { id: 'triple-delight-platter', name: 'Triple Delight Platter', cat: 'Platters', price: 300, enabled: true, mood: 'Celebrating', icon: '🎉', mustTry: false, reply: 'Triple Delight Platter — made for celebrating together!' }
       ];
+      function getSpecial() {
+        try {
+          const s = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          const name = s && String(s.name || '').trim();
+          return name ? { name: name, price: Number(s.price) > 0 ? Number(s.price) : 0, video: s.video, updatedAt: s.updatedAt } : null;
+        } catch (e) { return null; }
+      }
+      // The same rule as the server: the special's price applies to the menu item of that name,
+      // and a special that is not on the menu becomes an item of its own.
       function getLiveMenuItems() {
+        let items = DEFAULT_MENU_ITEMS;
         try {
           const saved = JSON.parse(localStorage.getItem('sc_menu_items') || 'null');
-          if (Array.isArray(saved) && saved.length > 0) return saved;
+          if (Array.isArray(saved) && saved.length > 0) items = saved;
         } catch (e) {}
-        return DEFAULT_MENU_ITEMS;
+        const sp = getSpecial();
+        if (!sp || !sp.price) return items;
+        const key = sp.name.toLowerCase();
+        const same = function (m) { return String(m.name || '').trim().toLowerCase() === key; };
+        if (items.some(same)) return items.map(function (m) { return same(m) ? Object.assign({}, m, { price: sp.price }) : m; });
+        return [{ id: 'today-special', name: sp.name, cat: "Today's Special", price: sp.price, enabled: true, mood: 'Happy', icon: '✨', mustTry: false }].concat(items);
       }
       let MENU_ITEMS = getLiveMenuItems();
 
@@ -2008,7 +2042,20 @@
         recognition.start();
       };
 
+      let chatOrderId = null;
+      window.scOrderInApp = function () {
+        const modal = document.getElementById('scOrderAppModal');
+        if (modal) modal.style.display = 'none';
+        MENU_ITEMS = getLiveMenuItems();
+        if (MENU_ITEMS.some(function (m) { return m.id === chatOrderId && m.enabled !== false; })) {
+          cart[chatOrderId] = Math.max(1, cart[chatOrderId] || 0);
+        }
+        window.scFilterMenu('All', document.querySelector('#scOrderCats .sc-order-cat'));
+        window.scSwitchTab('order');
+      };
+
       window.scOrderSpecific = function (id) {
+        chatOrderId = id;
         const item = MENU_ITEMS.find(function (m) { return m.id === id; });
         const sub = document.getElementById('scOrderAppSubtitle');
         if (sub) sub.textContent = item ? ('Order ' + item.name + ' on:') : 'Choose your delivery app';
@@ -2030,6 +2077,10 @@
         if (d) d.classList.toggle('active', mode === 'delivery');
         const slotWrap = document.getElementById('scPickupSlotWrap');
         if (slotWrap) slotWrap.style.display = mode === 'pickup' ? 'block' : 'none';
+        const addrWrap = document.getElementById('scAddressWrap');
+        const addrBox = document.getElementById('scDeliveryAddress');
+        if (addrWrap) addrWrap.style.display = mode === 'delivery' ? 'block' : 'none';
+        if (addrBox && !addrBox.value) addrBox.value = localStorage.getItem('sc_delivery_address') || '';
         if (note) {
           note.textContent = mode === 'pickup'
             ? 'Ready at ' + pickupSlot + ' — we will notify you.'
@@ -2105,7 +2156,11 @@
         const sad = document.getElementById('scFbSadBox');
         const sent = document.getElementById('scFbSentMsg');
         if (sad) sad.style.display = 'none';
-        if (sent) sent.style.display = 'block';
+        if (sent) {
+          sent.style.display = 'block';
+          clearTimeout(window.scFbSentTimer);
+          window.scFbSentTimer = setTimeout(function () { sent.style.display = 'none'; }, 6000);
+        }
       };
 
       // The saved birthday lives with the account; a copy an older version kept on this phone only prefills.
@@ -2243,19 +2298,21 @@
       };
 
       window.scPlaceOrder = async function () {
-        let count = 0;
-        let total = 0;
-        const orderedItems = [];
+        const lines = [];
+        MENU_ITEMS = getLiveMenuItems();
         MENU_ITEMS.forEach(function (item) {
           const q = item.enabled === false ? 0 : cart[item.id] || 0;
-          if (q > 0) {
-            count += q;
-            total += q * item.price;
-            orderedItems.push(q + '× ' + item.name);
-          }
+          if (q > 0) lines.push({ id: item.id, qty: Math.min(q, 20) });
         });
-        if (count === 0) {
+        if (lines.length === 0) {
           alert('Please add at least 1 item to place an order.');
+          return;
+        }
+        const addrBox = document.getElementById('scDeliveryAddress');
+        const address = fulfillment === 'delivery' && addrBox ? addrBox.value.trim() : '';
+        if (fulfillment === 'delivery' && address.length < 10) {
+          sayError('Please type your full delivery address.');
+          if (addrBox) addrBox.focus();
           return;
         }
         if (placingOrder) return;
@@ -2263,7 +2320,7 @@
         let res;
         try {
           res = window.loyaltyDb ? await window.loyaltyDb.placeOrder({
-            items: orderedItems, total: total, fulfillment: fulfillment,
+            lines: lines, fulfillment: fulfillment, address: address,
             pickupSlot: fulfillment === 'pickup' ? pickupSlot : 'Delivery'
           }) : { ok: false };
         } finally {
@@ -2272,16 +2329,19 @@
         if (!res.ok) {
           sayError(res.error === 'signin' ? 'Please sign in, then place your order again.'
             : res.error === 'too many open orders' ? 'You already have several open orders. Please check with the store.'
+            : res.error === 'need address' ? 'Please type your full delivery address.'
+            : res.error === 'not on menu' ? 'Something in your order is no longer available. Please check the menu.'
             : 'Your order was NOT placed. Check your connection and try again.');
           return;
         }
         localStorage.setItem('sc_active_order_id', res.order.id);
         localStorage.setItem('sc_active_order_status', 'placed');
+        if (address) localStorage.setItem('sc_delivery_address', address);
         renderCustomerOrderBanner(res.order);
         Object.keys(cart).forEach(function (k) { cart[k] = 0; });
         renderOrderList();
         if (window.loyaltyApp && typeof window.loyaltyApp.showToast === 'function') {
-          window.loyaltyApp.showToast('✅ Order ' + res.order.id + ' placed!', 'success');
+          window.loyaltyApp.showToast('✅ Order ' + res.order.id + ' placed · ₹' + res.order.total, 'success');
         }
         pollMyOrderStatus();
       };
@@ -2498,24 +2558,30 @@
           }
         }
         try {
-          const savedSpecial = JSON.parse(localStorage.getItem('sc_todays_special') || 'null');
+          const savedSpecial = getSpecial();
           const spName = (savedSpecial && savedSpecial.name) ? savedSpecial.name : 'Warm Biscoff Brownie';
           const t = document.getElementById('scSpecialTitle');
           const m = document.getElementById('scSpecialMeta');
           const th = document.getElementById('scSpecialThumb');
           const vid = document.getElementById('scSpecialVideo');
           if (t) t.textContent = spName;
-          if (m) m.textContent = "Chef's Daily Pick · Tap to order →";
+          if (m) m.textContent = (savedSpecial && savedSpecial.price ? '₹' + savedSpecial.price + ' · ' : '') + "Chef's Daily Pick · Tap to order →";
 
           const norm = spName.toLowerCase().trim();
           const matchedItem = MENU_ITEMS.find(function (it) {
             const n = it.name.toLowerCase();
             return n === norm || n.includes(norm) || norm.includes(n);
           });
-          if (th && matchedItem && matchedItem.icon) th.textContent = matchedItem.icon;
-          const vidSrc = (savedSpecial && savedSpecial.video)
-            || (matchedItem && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
-            || (norm.includes('hot choc') ? 'assets/videos/hot-choc.mp4' : 'assets/videos/triple-choco-brownie.mp4');
+          if (th) th.textContent = (matchedItem && matchedItem.icon) || '✨';
+          // A dish we have no film of gets no film, not somebody else's.
+          const vidSrc = !savedSpecial ? 'assets/videos/hot-choc.mp4'
+            : savedSpecial.video
+            || (matchedItem && matchedItem.id !== 'today-special' && (matchedItem.video || ('assets/videos/' + matchedItem.id + '.mp4')))
+            || (norm.includes('hot choc') ? 'assets/videos/hot-choc.mp4' : '');
+          if (vid && !vidSrc) {
+            vid.removeAttribute('src');
+            if (vid.parentElement) vid.parentElement.style.display = 'none';
+          }
           if (vid && vidSrc && vid.getAttribute('src') !== vidSrc) {
             if (vid.parentElement) vid.parentElement.style.display = 'block';
             vid.setAttribute('src', vidSrc);
@@ -2546,7 +2612,7 @@
       syncHomeSummary();
       window.addEventListener('sc-shop-config', function () { renderOrderList(); syncHomeSummary(); });
       window.addEventListener('storage', function (e) {
-        if (!e || e.key === 'sc_todays_special') syncHomeSummary();
+        if (!e || e.key === 'sc_todays_special') { renderOrderList(); syncHomeSummary(); }
       });
       window.addEventListener('focus', syncHomeSummary);
       document.addEventListener('visibilitychange', function () {

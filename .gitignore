@@ -33,3 +33,7 @@ android/keystore.properties
 **/data/deleted_phones.json
 *.apk
 *.aab
+
+# Firebase settings for order notifications (public repo: keep out of Git)
+google-services.json
+android/firebase.properties

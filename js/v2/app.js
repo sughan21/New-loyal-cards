@@ -1652,6 +1652,10 @@ class LoyaltyApp {
     if (!this.currentUser) return;
     if (!confirm("Delete your account?\n\nYour card, stamps, vouchers, visit history, orders, feedback and sign-in are deleted right away. This cannot be undone.")) return;
     const res = window.loyaltyDb && window.loyaltyDb.deleteMyAccount ? await window.loyaltyDb.deleteMyAccount() : { ok: false };
+    if (res.reason === 'off') {
+      alert("Deleting in the app is not switched on yet, so your account was NOT deleted.\n\nPlease email sugarcubes2326@gmail.com with your mobile number, or ask at the shop.");
+      return;
+    }
     if (!res.ok) {
       this.showToast(res.reason === 'signin' ? "Please sign out, sign in again, then delete your account." : "Your account was NOT deleted. Check your internet and try again.", "error");
       return;
@@ -1662,7 +1666,7 @@ class LoyaltyApp {
     // Clear what this phone kept about the customer, then start afresh.
     [APP_STORAGE_KEY_USERS, APP_STORAGE_KEY_CURRENT, APP_STORAGE_KEY_PROFILE, 'golden_loyalty_is_logged_in', 'golden_device_uuid',
       'loyalty_cust_token_v1', 'loyalty_seen_rewards', 'offline_pending_sync', 'sc_auth_intent', 'sc_signup_draft', 'sc_customer_auth',
-      'sc_customer_bday', 'sc_my_code', 'sc_chat_history', 'sc_chat_user_name', 'sc_bot_name', 'sc_orders', 'sc_active_order_id',
+      'sc_customer_bday', 'sc_delivery_address', 'sc_my_code', 'sc_chat_history', 'sc_chat_user_name', 'sc_bot_name', 'sc_orders', 'sc_active_order_id',
       'sc_active_order_status'].forEach(k => localStorage.removeItem(k));
     sessionStorage.clear();
     location.reload();
@@ -1751,6 +1755,7 @@ class LoyaltyApp {
   }
 
   handleBack(fromPopstate = false) {
+    if (window.scCloseTour && window.scCloseTour()) return true;
     // 1. Check for any active modals in reverse DOM order
     const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.active, .modal-backdrop[style*="display: flex"], .modal-backdrop[style*="display:flex"], .modal-backdrop[style*="display: block"], .modal-backdrop[style*="display:block"]'))
       .filter(m => {
@@ -2019,7 +2024,12 @@ class LoyaltyApp {
       if (!navigator.geolocation) return resolve({ problem: 'unsupported' });
       navigator.geolocation.getCurrentPosition(
         (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-        (e) => resolve({ problem: e.code === 1 ? 'denied' : 'off' }),
+        // A question still open on screen times out too; without the permission that is not "Location off".
+        (e) => {
+          const bridge = window.AndroidBridge;
+          const refused = e.code === 1 || !!(bridge && bridge.hasLocationPermission && !bridge.hasLocationPermission());
+          resolve({ problem: refused ? 'denied' : 'off' });
+        },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     });

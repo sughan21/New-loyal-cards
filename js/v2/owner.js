@@ -336,6 +336,12 @@ class StoreOwnerApp {
           this.renderMetrics();
         }
       }
+
+      // The first answer after sign-in replaces "Loading customers", even if the shop has none yet.
+      if (Array.isArray(remoteUsers) && this.isLoggedIn && !this.customersLoaded) {
+        this.customersLoaded = true;
+        this.renderCustomerList();
+      }
     } catch (e) {
       // Background retry
     }
@@ -399,6 +405,7 @@ class StoreOwnerApp {
       }
       if (this.isLoggedIn) {
         this.fetchPendingApprovalRequests();
+        if (window.loyaltyDb && window.loyaltyDb.ownerRegisterPush) window.loyaltyDb.ownerRegisterPush();
       }
     }, 2500);
   }
@@ -988,6 +995,9 @@ class StoreOwnerApp {
       this.showToast("✦ Welcome, Store Owner! Management Dashboard loaded.", "gold");
       this.render();
       this.loadShopLocation();
+      // Read the customer list now, not at the next background sync.
+      this.lastFullSync = Date.now();
+      this.fetchRemoteCustomers();
     } else {
       if (window.loyaltyDb && window.loyaltyDb.ownerSignOut) await window.loyaltyDb.ownerSignOut();
       if (window.soundEngine) window.soundEngine.playError();
@@ -2544,7 +2554,9 @@ class StoreOwnerApp {
     const inProgress = activeUsers.filter(u => Number(u.stamps || 0) >= 1 && Number(u.stamps || 0) < MAX_STAMPS).length;
     const newCust = activeUsers.filter(u => Number(u.stamps || 0) === 0).length;
     const outdatedCust = activeUsers.filter(u => this.isCustomerOutdated(u)).length;
-    const totalGiftsRedeemed = activeUsers.reduce((acc, u) => acc + (Number(u.giftsEarned) || 0), 0);
+    // Every reward handed over (discounts, gifts, birthdays) has a history line; very old cards only have the gift count.
+    const totalGiftsRedeemed = activeUsers.reduce((acc, u) => acc + Math.max(
+      (u.history || []).filter(h => h && h.type === 'reward').length, Number(u.giftsEarned) || 0), 0);
 
     const elTotal = document.getElementById('ownerTotalCustomers');
     if (elTotal) elTotal.innerText = totalCust;
@@ -2615,7 +2627,7 @@ class StoreOwnerApp {
         listEl.innerHTML = `
           <div style="text-align:center; padding:45px 20px; background:var(--bg-surface-elevated); border:1px dashed var(--border-medium); border-radius:var(--radius-lg); margin:10px 0;">
             <div style="font-size:2.2rem; margin-bottom:8px;">👥</div>
-            <h4 style="font-size:1rem; font-weight:700; color:var(--text-pure); margin-bottom:4px;">No Registered Customers Yet</h4>
+            <h4 style="font-size:1rem; font-weight:700; color:var(--text-pure); margin-bottom:4px;">${this.customersLoaded ? 'No Registered Customers Yet' : 'Loading customers…'}</h4>
             <p style="font-size:0.8rem; color:var(--text-muted); max-width:380px; margin:0 auto;">
               New customers will appear here automatically when they sign up or register at the counter.
             </p>

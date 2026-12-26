@@ -5,6 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Firebase settings for the owner app's order notifications (android/firebase.properties).
+// Without the file the app still builds, with notifications switched off.
+val fcm = Properties().apply {
+    val f = rootProject.file("firebase.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.loyaltyreward"
     compileSdk = 34
@@ -13,6 +20,8 @@ android {
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Downloaded screens are used only if they were signed after this APK was built.
+        buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis() / 1000}L")
     }
 
     flavorDimensions += "appType"
@@ -38,6 +47,9 @@ android {
             manifestPlaceholders["appRoundIcon"] = "@mipmap/ic_launcher_owner_round"
             buildConfigField("String", "START_URL", "\"https://appassets.androidplatform.net/assets/owner.html\"")
             buildConfigField("String", "APP_NAME", "\"Store Terminal\"")
+            for (name in listOf("FCM_PROJECT_ID", "FCM_APP_ID", "FCM_API_KEY", "FCM_SENDER_ID")) {
+                buildConfigField("String", name, "\"${fcm.getProperty(name, "")}\"")
+            }
         }
     }
 
@@ -95,4 +107,5 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    "ownerImplementation"("com.google.firebase:firebase-messaging:24.0.3")
 }

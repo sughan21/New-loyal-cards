@@ -77,12 +77,22 @@ class MainActivity : AppCompatActivity() {
                 return "$baseUrl?store_scan=${Uri.encode(storeScan)}"
             }
         }
+        // A tapped new-order notification carries the screen to open.
+        if (BuildConfig.FLAVOR == "owner" && intent?.getStringExtra("screen") == "orders") return "$baseUrl?screen=orders"
         return baseUrl
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (BuildConfig.FLAVOR == "owner" && intent.getStringExtra("screen") == "orders") {
+            // Already running: switch screens without reloading. If the page is still loading (Android
+            // had closed the app), load it again straight on the Orders screen.
+            webView.evaluateJavascript("window.scSwitchOwnerPanel ? (window.scSwitchOwnerPanel('orders'), true) : false") {
+                if (it != "true") webView.loadUrl(getLaunchUrl(intent))
+            }
+            return
+        }
         val url = getLaunchUrl(intent)
         webView.loadUrl(url)
         if (intent.getStringExtra("action") == "show_update") {
@@ -158,8 +168,12 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(progressBar)
         setContentView(rootLayout)
 
+        // Screens downloaded and verified on an earlier start, or null for the built-in ones.
+        val otaDir = OtaUpdater.activeDir(this)
+        OtaUpdater.checkInBackground(this)
+        val builtIn = WebViewAssetLoader.AssetsPathHandler(this)
         val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/") { path -> OtaUpdater.serve(otaDir, path) ?: builtIn.handle(path) }
             .build()
 
         webView.clearCache(true)
@@ -291,6 +305,13 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 progressBar.visibility = View.GONE
+                if (otaDir != null) {
+                    view?.postDelayed({
+                        view.evaluateJavascript("!!(window.loyaltyApp || window.customerApp || window.ownerApp || window.loyaltyOwnerApp)") {
+                            if (it == "true") OtaUpdater.confirm(this@MainActivity, otaDir)
+                        }
+                    }, 2000)
+                }
                 if (intent?.getStringExtra("action") == "show_update") {
                     view?.postDelayed({
                         view.evaluateJavascript("""
@@ -444,6 +465,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        Push.refresh(this)
         webView.onResume()
     }
 
@@ -621,6 +643,11 @@ class MainActivity : AppCompatActivity() {
             return id
         }
 
+        @JavascriptInterface
+        fun hasLocationPermission(): Boolean =
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
         // For a customer who has said "don't ask again" to Location.
         @JavascriptInterface
         fun openAppSettings() {
@@ -726,6 +753,9 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
             }.start()
         }
+
+        @JavascriptInterface
+        fun getPushToken(): String = Push.token(context)
 
         @JavascriptInterface
         fun getAuthRedirect(): String = "loyaltypass://auth-callback"

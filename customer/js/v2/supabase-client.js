@@ -851,8 +851,13 @@ class LoyaltySupabaseRepository {
 
   // The server deletes the card belonging to this session; no phone number is sent.
   P.deleteMyAccount = async function () {
-    if (!getTok()) return { ok: false, reason: 'signin' };
+    // Without a session, still ask: a database that cannot delete yet answers "no such function".
+    if (!getTok()) {
+      const probe = this.isReady && this.client ? await this.client.rpc('cust_delete_account', { p_token: '' }) : {};
+      return { ok: false, reason: probe.error && probe.error.code === 'PGRST202' ? 'off' : 'signin' };
+    }
     const { data, error } = await this._rpc('cust_delete_account', { p_token: getTok() });
+    if (error && error.code === 'PGRST202') return { ok: false, reason: 'off' };
     if (error) return /auth/.test(error.message || '') ? { ok: false, reason: 'signin' } : { ok: false };
     return data === true ? { ok: true } : { ok: false, reason: 'signin' };
   };
@@ -1064,7 +1069,7 @@ class LoyaltySupabaseRepository {
   const toOrder = (r) => ({
     id: r.id, customerName: r.customer_name || 'Customer', customerPhone: r.phone || '',
     items: Array.isArray(r.items) ? r.items.join(', ') : String(r.items || ''), total: Number(r.total || 0),
-    status: r.status || 'placed', fulfillment: r.fulfillment || 'pickup', pickupSlot: r.pickup_slot || '', createdAt: r.created_at
+    status: r.status || 'placed', fulfillment: r.fulfillment || 'pickup', pickupSlot: r.pickup_slot || '', address: r.address || '', createdAt: r.created_at
   });
   P.placeOrder = async function (order) {
     const { data, error } = await myCall(this, 'cust_place_order', { p_order: order });
@@ -1167,7 +1172,19 @@ class LoyaltySupabaseRepository {
     if (!this.ownerMode) return { ok: false, error: 'This account is not set up as the store owner yet.' };
     return { ok: true, email: data.session.user && data.session.user.email };
   };
+  // New-order notifications: the owner app hands its phone's address to the server.
+  P.ownerRegisterPush = async function () {
+    const bridge = window.AndroidBridge;
+    const token = bridge && bridge.getPushToken ? bridge.getPushToken() : '';
+    if (!token || !this.isReady || !this.ownerMode || this.pushToken === token) return;
+    this.pushToken = token;
+    const { error } = await this.client.rpc('owner_register_push', { p_token: token });
+    if (error) this.pushToken = null;
+  };
   P.ownerSignOut = async function () {
+    // while still signed in, stop this phone getting order notifications
+    if (this.pushToken && this.isReady) { try { await this.client.rpc('owner_unregister_push', { p_token: this.pushToken }); } catch (_) {} }
+    this.pushToken = null;
     this.ownerMode = false;
     if (this.isReady) { try { await this.client.auth.signOut(); } catch (_) {} }
   };
