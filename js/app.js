@@ -387,8 +387,19 @@ class LoyaltyApp {
       if (!this.currentUser) return;
 
       let remoteMe = null;
-      if (window.loyaltyDb && window.loyaltyDb.isReady) {
-        remoteMe = await window.loyaltyDb.fetchCustomer(this.currentUser.phone);
+      const db = window.loyaltyDb;
+      if (db && db.isReady) {
+        // A phone still signed in from an older version has no server session: use the saved password once.
+        const noSession = db.hasCustomerSession && !db.hasCustomerSession();
+        remoteMe = await db.fetchCustomer(this.currentUser.phone, noSession ? this.currentUser.password : undefined);
+        if (!this.currentUser) return;
+        // "This number exists" is not a card; reading it as one showed 0 stamps.
+        if (remoteMe && /^__(exists|wrong_password)__$/.test(remoteMe.password)) {
+          this.customerLogout(true);
+          this.showToast("Please sign in again to see your stamps. They are safe.", "info");
+          return;
+        }
+        if (noSession && remoteMe) this.setupRealtimeCustomerSync();
       }
       if (!remoteMe && !localApiUnavailable) {
         try {
@@ -1851,6 +1862,11 @@ class LoyaltyApp {
       const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
       const fullDateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      if (user && user.password === '__exists__') {
+        this.showToast("Please sign in with your mobile number and password.", "info");
+        return;
+      }
 
       if (user) {
         // Existing user: Link google email and sign in!
