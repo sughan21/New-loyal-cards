@@ -1499,8 +1499,8 @@ class LoyaltyApp {
         return cleanU === cleanT || String(userPhone).trim() === String(targetPhone).trim();
       };
 
-      // Check if already registered in local cache or cloud
-      let existing = this.users.find(u => matchPhone(u.phone, phone));
+      // Only the server says whether a number is taken; a copy saved on the phone may be of a removed card.
+      let existing = window.loyaltyDb ? null : this.users.find(u => matchPhone(u.phone, phone));
       if (!existing && window.loyaltyDb) {
         try {
           existing = await window.loyaltyDb.fetchCustomer(phone);

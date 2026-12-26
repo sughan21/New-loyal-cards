@@ -83,7 +83,7 @@
     if (app() && app().currentUser && db().hasCustomerSession()) return link();
     store(PENDING, '1');
     close();
-    toast('No card is linked to this Google account yet. Sign in with your mobile number and password, or get a code at the shop.', 'gold');
+    toast('No card is linked to this Google account yet. Tap "Create a Loyalty Pass" to make one.', 'gold');
   }
 
   async function link() {
